@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What's New — Data Sanitizer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234c8dff'/%3E%3Cstop offset='1' stop-color='%2339c17f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='url(%23g)'/%3E%3Cg transform='translate(50,50) scale(1.3) translate(-50,-50)'%3E%3Crect x='24' y='34' width='30' height='10' rx='5' fill='%23eafff4'/%3E%3Crect x='58' y='34' width='18' height='10' rx='3' fill='%230d1014'/%3E%3Crect x='24' y='56' width='20' height='10' rx='5' fill='%230d1014'/%3E%3Crect x='48' y='56' width='28' height='10' rx='5' fill='%23eafff4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="./app/icons/icon-192.png">
+<style>
+body{background:#15171b;color:#e7eaef;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;line-height:1.7;max-width:760px;margin:0 auto;padding:40px 22px;}
+h1{font-size:30px;} h2{font-size:16px;margin:0;} a{color:#4c8dff;} .muted{color:#9aa3af;}
+.rel{border-left:2px solid #2e333b;padding:0 0 22px 20px;margin-left:6px;position:relative;}
+.rel::before{content:'';position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:linear-gradient(90deg,#4c8dff,#39c17f);}
+.rel .date{font-size:12px;color:#6f7783;text-transform:uppercase;letter-spacing:.5px;margin:2px 0 8px;}
+ul{margin:8px 0 0;padding-left:18px;} li{margin:5px 0;color:#c9cfd8;font-size:14.5px;}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:10px;margin-left:6px;vertical-align:middle;}
+.new{background:rgba(57,193,127,.15);color:#39c17f;} .fix{background:rgba(230,179,74,.15);color:#e6b34a;}
+</style></head>
+<body>
+<p class="muted"><a href="./">← Back to Data Sanitizer</a></p>
+<h1>What's new</h1>
+<p class="muted">Updates ship automatically — just reload the app.</p>
+
+<div class="rel" style="margin-top:28px">
+  <h2>Enterprise log coverage — audited &amp; expanded</h2>
+  <div class="date">September 2026</div>
+  <ul>
+    <li><span class="tag new">NEW</span> <b>Credentials</b> — quoted, XML (<code>&lt;Password&gt;</code>), connection-string and CLI (<code>curl -u</code>, <code>-p</code>, <code>sshpass</code>) passwords; SendGrid, Google, Vault, Hugging Face, Databricks, Shopify, Docker and other vendor tokens; NTLM / Kerberos / bcrypt hashes; webhook secrets (keeping the service URL readable).</li>
+    <li><span class="tag new">NEW</span> <b>Structured fields</b> — CEF/LEEF (<code>suser</code>, <code>dhost</code>, <code>usrName</code>), Windows EVTX/Sysmon XML (<code>&lt;Data Name="TargetUserName"&gt;</code>), Linux auditd / sshd / sudo phrasing, syslog header hosts and web-log remote users are read and redacted.</li>
+    <li><span class="tag new">NEW</span> <b>Cloud identifiers</b> — AWS account ids, S3/GCS buckets, ARNs, <code>vpce-/tgw-</code> ids, GCP projects &amp; key ids, Azure storage accounts &amp; resource names, Kubernetes secret names, Okta ids.</li>
+    <li><span class="tag new">NEW</span> <b>Local PII</b> — Israeli ID (checksum-validated), Israeli / US / UK phone formats, Cisco dotted MACs, and geolocation (city + coordinates).</li>
+    <li><span class="tag fix">FIX</span> Public cloud endpoints (<code>s3.amazonaws.com</code>, <code>core.windows.net</code>), Cisco/PAN message ids (<code>%ASA-6-302013</code>), PowerShell <code>-EncodedCommand</code> payloads and SSA-invalid SSN lookalikes are kept readable.</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <h2>Fewer wrong tokens, fewer missed names</h2>
+  <div class="date">November 2026</div>
+  <ul>
+    <li><span class="tag fix">FIX</span> Everyday words such as “not”, product names, error codes, MITRE IDs and the nil GUID are no longer turned into tokens. This also applies to values saved in an existing case, which still restore normally.</li>
+    <li><span class="tag fix">FIX</span> Defanged URLs stay whole, and short values no longer change times or larger strings.</li>
+    <li><span class="tag new">NEW</span> Names with accents and hyphens, in “LAST First” or “First LAST” order, in mail headers, field rows, signatures, CSV name columns and tags. All spellings of a person share one token.</li>
+    <li><span class="tag new">NEW</span> French mail headers, phone numbers, addresses, organizations and job titles. One-time codes in subjects, truncated IDs and single-label hostnames in URLs.</li>
+    <li><span class="tag fix">FIX</span> Entra audit rows with <code>"displayName":null</code> no longer produce broken JSON: a name token can no longer swallow the quote and the key after it.</li>
+    <li><span class="tag fix">FIX</span> An application name in <code>"app":{"displayName":…}</code> is no longer treated as a person's name.</li>
+    <li><span class="tag fix">FIX</span> Azure portal links keep their structure: each tenant, subscription and resource name gets its own token, the share-link query becomes one token, and the separators between them are no longer swallowed.</li>
+    <li><span class="tag fix">FIX</span> Entra audit rows: attribute names inside <code>modifiedProperties</code> stay readable, push-token values are masked whole, and hash algorithm names such as <code>HMACSHA256</code> are no longer treated as hostnames.</li>
+    <li><span class="tag new">NEW</span> The leak banner now warns about likely names, phones, addresses and signature blocks left in the output. The review queue shows tokens made from very short or everyday values, and numbers kept readable after a reference word that also pass the ID check.</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <h2>A calmer, more focused workspace</h2>
+  <div class="date">September 2026</div>
+  <ul>
+    <li><span class="tag new">NEW</span> Cleaner header — brand, Sanitize/Restore and a single ⋯ menu for theme, text size, shortcuts, focus mode, feedback and sharing.</li>
+    <li><span class="tag new">NEW</span> One quiet status bar replaces the stats strip and the chip row; line icons instead of emoji throughout.</li>
+    <li><span class="tag new">NEW</span> The mapping panel starts collapsed so your logs get the room — it opens when you click a category, a tab or the arrow, and remembers your choice.</li>
+    <li><span class="tag fix">FIX</span> Shorter labels (Sanitize ⌘↵, Copy), calmer colours, monospace data, better contrast for tokens in the light theme.</li>
+    <li><span class="tag new">NEW</span> Restored text now ends with a short “Sanitized &amp; restored locally via datasanitizer.app” line on the free plan; Pro has the signature off by default and can switch it on in Options.</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <h2>Feedback, sharing &amp; privacy-first usage stats</h2>
+  <div class="date">September 2026</div>
+  <ul>
+    <li><span class="tag new">NEW</span> 🐞 <b>Report a problem</b> right from the app — “it missed a value”, “redacted too much”, bug or idea. Optional diagnostics never include your text.</li>
+    <li><span class="tag new">NEW</span> ↗ <b>Share</b> the tool with a colleague (LinkedIn, X, Reddit, email, copy link).</li>
+    <li><span class="tag new">NEW</span> Optional <b>anonymous usage stats</b> — feature names and counts only, never your content; switch off any time in Options.</li>
+    <li><span class="tag fix">FIX</span> Detection summary counts people once (name variants no longer inflate the count); <code>node-18</code> / <code>Win-Server-2019</code> are no longer treated as hostnames; “Redact all” now handles partial watch-term matches.</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <h2>Hyphenated hostnames, date-safe</h2>
+  <div class="date">September 2026</div>
+  <ul>
+    <li><span class="tag new">NEW</span> Multi-segment hostnames without a known role code (<code>ABCD1-AP-XYZQW</code>, <code>CORP-FS-MAIN</code>, <code>FINSRV-DC01</code>) are detected.</li>
+    <li><span class="tag fix">FIX</span> Dates in any common hyphenated form (<code>16-Sep-2026</code>, <code>Tue-16-Sep-2026</code>, <code>2026-09-16T08…</code>, <code>Q3-2026</code>) are never treated as hostnames; nor are CVE / MITRE / ticket IDs, MACs, SIDs or cloud regions.</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <h2>Clean watch-list tokens &amp; person names</h2>
+  <div class="date">September 2026</div>
+  <ul>
+    <li><span class="tag fix">FIX</span> Watch-list terms match whole words only — <code>ACME = ORG</code> no longer produces <code>soc@ORG_03soc.com</code>; emails and domains containing the term are tokenized whole.</li>
+    <li><span class="tag new">NEW</span> Related tokens — <code>DOMAIN_02 ↔ ORG_01</code> in the mapping table and Copy Legend, so the AI keeps context without seeing values.</li>
+    <li><span class="tag new">NEW</span> Partial matches (e.g. <code>acmeagent</code>) are listed in the leak banner for one-click redaction.</li>
+    <li><span class="tag new">NEW</span> Person names from ticket fields (Assigned to, Cc, Analysts, Name…) and from <code>first.last@</code> emails; “Roe, Jane”, “J. Roe” and “Jane Roe” share one token.</li>
+    <li><span class="tag fix">FIX</span> Person-name detection no longer removes line breaks.</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <h2>Smarter AD &amp; log detection, rock-solid tokens</h2>
+  <div class="date">September 2026</div>
+  <ul>
+    <li><span class="tag new">NEW</span> <b>Hebrew report fields</b> — <code>Display Name</code>, <code>Department</code>, <code>Title</code>, <code>Description</code> (and their Hebrew labels) are tokenized, including Hebrew prefixes like ל/ו/ב.</li>
+    <li><span class="tag new">NEW</span> <b>Free-text logs</b> — usernames and hosts in sentences such as “User X has made failed logins on HOST” are detected.</li>
+    <li><span class="tag new">NEW</span> <b>Machine accounts</b> — AD accounts ending in <code>$</code> (<code>AD01$</code>) become <code>HOST_XX$</code>, not users.</li>
+    <li><span class="tag new">NEW</span> <code>Account Domain</code>, <code>Workstation Name</code> and inline / <code>TargetUserName=</code> style fields; all field matching is case-insensitive.</li>
+    <li><span class="tag new">NEW</span> Change a Watch List term’s category from its row — the output updates instantly.</li>
+    <li><span class="tag fix">FIX</span> System paths and binaries (<code>Windows\system32\lsass.exe</code>) are no longer treated as <code>DOMAIN\USER</code>.</li>
+    <li><span class="tag fix">FIX</span> Tokens are never re-tokenized (no more mixed values like <code>DOMAIN_03 → DOMAIN_02</code>), and <code>DOMAIN\user</code> restores exactly.</li>
+    <li><span class="tag fix">FIX</span> Tokens can’t be added to the Watch List; assigning a category from the selection menu applies immediately.</li>
+    <li><span class="tag fix">FIX</span> <b>Clear</b> now resets the whole session (with Undo); the Restore tab opens with a clean input; emptying the input clears the output.</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <h2>Deeper detection &amp; a faster workflow</h2>
+  <div class="date">September 2026</div>
+  <ul>
+    <li><span class="tag new">NEW</span> <b>Secrets &amp; credentials</b> — API keys (AWS, Google, GitHub, Stripe, OpenAI), JWTs, bearer tokens, <code>password=</code> values, connection strings, private keys, payment cards, SSNs and IBANs, plus a high-entropy catch-all for unknown keys.</li>
+    <li><span class="tag new">NEW</span> <b>IPv6</b> and <b>cloud resource IDs</b> (AWS ARNs, instance/volume/VPC ids) detection.</li>
+    <li><span class="tag new">NEW</span> <b>Detection presets</b> — one-click modes for Cloud/AWS, Windows/AD, Web app, Secrets-only and Strict.</li>
+    <li><span class="tag new">NEW</span> <b>Highlight-what-changed view</b> — every replaced value color-coded; hover to see the original, click to filter.</li>
+    <li><span class="tag new">NEW</span> <b>Detection summary</b> — a live count of exactly what was redacted, clickable to filter the mapping.</li>
+    <li><span class="tag new">NEW</span> <b>Allowlist</b> — values the engine always leaves alone, to kill false positives.</li>
+    <li><span class="tag new">NEW</span> <b>Save / Open a case</b> — resume a session later with identical tokens.</li>
+    <li><span class="tag new">NEW</span> <b>Open file &amp; drag-and-drop</b>, word-wrap, find-in-output, and <code>⌘/Ctrl+Enter</code> to sanitize.</li>
+    <li><span class="tag new">NEW</span> Undo a false-positive removal with <code>Ctrl+Z</code>.</li>
+    <li><span class="tag new">NEW</span> <b>Document PII &amp; HIPAA preset</b> — optional detection of names, addresses, dates and postal codes for de-identifying records.</li>
+    <li><span class="tag new">NEW</span> <b>7-day Pro trial</b> — try every Pro feature free, no card, right inside the app.</li>
+    <li><span class="tag new">NEW</span> <b>Merge mappings</b> — tick rows that are the same thing (an email, a full name, a first name) and merge them into one token.</li>
+    <li><span class="tag new">NEW</span> Select-to-sanitize now also works in the <b>highlighted output</b> — catch a leaked value from either side.</li>
+    <li><span class="tag new">NEW</span> <b>Custom-term wildcards</b> — <code>NetScaler* = HOST</code> consumes the whole connected identifier (<code>NetScaler_Gateway_01</code> → one <code>HOST_01</code> token).</li>
+    <li><span class="tag new">NEW</span> <b>Operational presets</b> — AI Safe Mode, Threat Hunting (preserve IOCs), and Internal Case Wrap-up.</li>
+    <li><span class="tag new">NEW</span> <b>Leak-detection banner</b> — warns if internal IPs, SIDs, <code>domain\user</code>, emails or keys slip through, with one-click "Redact these".</li>
+    <li><span class="tag new">NEW</span> <b>Selection menu</b> now has a <b>whole-identifier</b> toggle and <b>Keep (allowlist)</b> action.</li>
+    <li><span class="tag new">NEW</span> <b>Paste, Sanitize &amp; Copy</b> in one shortcut — <code>⌘/Ctrl+Shift+V</code>.</li>
+    <li><span class="tag new">NEW</span> <b>AI prompt header</b> — optionally prepend an instruction telling the AI to keep the placeholder tokens consistent.</li>
+    <li><span class="tag new">NEW</span> <b>Side-by-side highlight</b> — Highlight mode now colors both panes and cross-links a value to its token on hover.</li>
+    <li><span class="tag new">NEW</span> <b>Click a token</b> in the output to <b>un-mask</b>, <b>re-tag</b> its category, or find it in the table.</li>
+    <li><span class="tag new">NEW</span> <b>⇅ Sync scroll</b> to keep both panes aligned line-for-line, and a compact single-line metrics bar.</li>
+    <li><span class="tag new">NEW</span> <b>Light theme</b> — toggle 🌙/☀️ in the header; your choice is remembered.</li>
+    <li><span class="tag new">NEW</span> <b>Keyboard shortcuts</b> — <code>H</code> highlight, <code>R</code> restore/sanitize, plus a <b>redaction coverage %</b> and a <b>Copy Legend</b> (token→category, no real values).</li>
+    <li><span class="tag fix">FIX</span> <b>Fast on very large logs</b> — rebuilt the domain, email and credential matchers so even multi-megabyte or unusually-shaped pastes stay responsive.</li>
+    <li><span class="tag fix">FIX</span> <b>Sharper light theme</b> — text, badges and buttons now meet WCAG AA contrast in both light and dark modes.</li>
+    <li><span class="tag fix">FIX</span> A connection-string password followed by a real hostname (e.g. <code>user:pass@db.example.com</code>) is now always tokenized as a secret.</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <h2>First public release</h2>
+  <div class="date">September 2026</div>
+  <ul>
+    <li>Deterministic, reversible tokenization — the same value always maps to the same token, and Restore mode brings originals back.</li>
+    <li>Auto-detection of IPs, GUIDs, MACs, SIDs, emails, domains, <code>domain\user</code> and hostnames by naming convention.</li>
+    <li>Watch list, custom regex &amp; host patterns, mapping export (JSON/CSV), config export/import.</li>
+    <li>100% client-side — nothing is ever uploaded.</li>
+  </ul>
+</div>
+
+<p class="muted" style="margin-top:30px"><a href="./app/">Open the app →</a></p>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8275c4dfc1f44de288cae2d1872310f9"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>

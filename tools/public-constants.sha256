@@ -1,0 +1,7 @@
+# Public constants inside HuntZone queries that look like real GUIDs to the guard (tools/check-no-real-data.js). Hashes of the lower-case value, as in denylist.sha256.
+# Each one was found in a public source before it was listed (update 129). A GUID that is not here is a finding.
+6fe362a0a5696190f1e12da90a4a0c169d03ef465211ec72c709e2879d89cc2d   # AMSI provider, IOfficeAntivirus (public: Sigma registry rules)
+9c580bd877ffddefd88de95ea6fde71d8a357b8011e297a301d721ea72778ecf   # AMSI provider, Microsoft Defender (public: Sigma registry rules)
+92349deae99c5365d72835a97e22a31f2aedc4e6fe0fadd3a462fce3cdcbf299   # Windows device class: USB controllers (public: Microsoft docs)
+0c42ae1327a565481f29b063db4f59953c984c58f38cf30994121dff6dd83607   # Java installer CLSID (public: SigmaHQ registry_delete_removal_com_hijacking_registry_key)
+84e6fccf6922d0f970656c942680a2ad69f517d01a7719837fba793664c42496   # Entra's sign-in error code for MFA failed or denied (public: AADSTS500121 in Microsoft's Entra authentication error codes, and in Azure-Sentinel's MFARejectedbyUser.yaml)

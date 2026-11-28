@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Data Sanitizer — Redact logs before AI",
+  "short_name": "Data Sanitizer",
+  "version": "1.12.2",
+  "description": "Redact and tokenize IPs, hostnames, users, emails and secrets in logs before pasting into AI. 100% in your browser.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["sidePanel", "contextMenus", "storage", "clipboardRead", "clipboardWrite", "notifications"],
+  "host_permissions": ["https://api.lemonsqueezy.com/*", "https://formspree.io/*", "https://eu.i.posthog.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open Data Sanitizer",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

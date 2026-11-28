@@ -1,0 +1,28 @@
+# Cloudflare Pages headers
+# Privacy hardening + correct caching so updates propagate quickly.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer
+  Permissions-Policy: geolocation=(), camera=(), microphone=(), usb=()
+  # External endpoints: the Lemon Squeezy license API (activation/validation — a license
+  # key + random device id only, never your data), and Cloudflare Web Analytics
+  # (cookieless page counts, marketing pages), Formspree (trial email / feedback the user sends)
+  # and PostHog EU (anonymous usage events — never content; see ANALYTICS.md).
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.lemonsqueezy.com https://formspree.io https://cloudflareinsights.com https://eu.i.posthog.com; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'
+
+# Always revalidate the shell + worker so a new deploy is picked up immediately.
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+# The app's engine (1.14.5): revalidated on every load, so a deploy never pairs a new page with an older engine.
+/app/engine.js
+  Cache-Control: no-cache
+
+# Self-hosted landing-page fonts never change in place (a new font gets a new file name).
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

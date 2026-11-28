@@ -1,0 +1,38 @@
+# Data Sanitizer — .gitignore for a PUBLIC repo
+# (For a private repo you can drop the last two sections.)
+
+# OS / deps
+.DS_Store
+node_modules/
+
+# Transfer bundles and review archives: copies of the project, and too big for GitHub (>100 MB)
+.transfer/
+.transfer-out/
+Claude outputs/
+*.tgz
+
+# Build output: ship it with Cloudflare Pages / GitHub Releases, not in git
+releases/
+*.zip
+
+# LOCAL ONLY: SHA-256 hashes of real client names.
+# Short names can be brute-forced from these hashes, so this file must never be public.
+# The guard still runs without it (it prints "no denylist loaded").
+tools/denylist.sha256
+
+# Internal working notes: they describe the work workflow (SOC Investigations, the Zendesk suite,
+# running ticket bundles through Claude) and the chat-by-chat build process
+docs/ROADMAP.md
+docs/STATUS.md
+docs/STATUS_HISTORY.md
+docs/PROJECT_INSTRUCTIONS.md
+docs/CHANGE_CHECKLIST.md
+docs/SOC_LOOP_REQUEST_*.md
+
+# Internal planning and process docs (kept local; the public docs are ENGINE, TOKENS, UI_AND_STORAGE and TESTS)
+docs/DEVELOPMENT.md
+docs/RULES.md
+docs/CASES_SIDEBAR_PLAN.md
+docs/SHARED_ENGINE_PROPOSAL.md
+docs/TOKENIZATION_PLAN.md
+docs/LOCAL_MODEL_EXPERIMENT.md

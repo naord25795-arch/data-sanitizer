@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blog — Data Sanitizer</title>
+<meta name="description" content="Guides on safely using AI with sensitive data: redacting logs, de-identifying PII, and keeping secrets out of ChatGPT and Claude.">
+<link rel="canonical" href="https://datasanitizer.app/blog/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234c8dff'/%3E%3Cstop offset='1' stop-color='%2339c17f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='url(%23g)'/%3E%3Cg transform='translate(50,50) scale(1.3) translate(-50,-50)'%3E%3Crect x='24' y='34' width='30' height='10' rx='5' fill='%23eafff4'/%3E%3Crect x='58' y='34' width='18' height='10' rx='3' fill='%230d1014'/%3E%3Crect x='24' y='56' width='20' height='10' rx='5' fill='%230d1014'/%3E%3Crect x='48' y='56' width='28' height='10' rx='5' fill='%23eafff4'/%3E%3C/g%3E%3C/svg%3E">
+<meta property="og:type" content="article"><meta property="og:title" content="Blog — Data Sanitizer">
+<meta property="og:description" content="Guides on safely using AI with sensitive data: redacting logs, de-identifying PII, and keeping secrets out of ChatGPT and Claude."><meta property="og:url" content="https://datasanitizer.app/blog/">
+<meta property="og:image" content="https://datasanitizer.app/og-image.png"><meta name="twitter:card" content="summary_large_image">
+
+<style>
+:root{--bg:#15171b;--panel:#1b1e23;--border:#2e333b;--text:#e7eaef;--dim:#9aa3af;--faint:#6f7783;--accent:#4c8dff;--green:#39c17f}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;line-height:1.75;margin:0}
+.wrap{max-width:720px;margin:0 auto;padding:26px 22px 60px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;gap:10px;padding:6px 0 22px}
+.top img{width:30px;height:30px;border-radius:8px}.top b{font-weight:750}
+h1{font-size:31px;line-height:1.2;letter-spacing:-.4px;margin:8px 0 6px}
+h2{font-size:20px;margin:34px 0 8px}
+.meta{color:var(--faint);font-size:13px;margin-bottom:22px}
+p,li{color:#d3d8df;font-size:16px}code{background:#20242b;padding:1px 6px;border-radius:5px;font-size:14px;color:#c9cfd8}
+.lead{font-size:18px;color:var(--dim)}
+.cta{margin:34px 0 0;padding:22px;border:1px solid var(--accent);border-radius:14px;background:rgba(76,141,255,.07);text-align:center}
+.cta a.btn{display:inline-block;margin-top:10px;background:linear-gradient(90deg,#4c8dff,#39c17f);color:#fff;font-weight:650;padding:11px 22px;border-radius:10px}
+.card{display:block;border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin:14px 0;background:var(--panel)}
+.card:hover{border-color:var(--accent);text-decoration:none}
+.card h3{margin:0 0 6px;font-size:18px;color:var(--text)}.card p{margin:0;color:var(--dim);font-size:14.5px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--green);border:1px solid rgba(57,193,127,.4);background:rgba(57,193,127,.1);padding:5px 12px;border-radius:20px;margin-bottom:18px}
+hr{border:0;border-top:1px solid var(--border);margin:34px 0}
+footer{color:var(--faint);font-size:13px;border-top:1px solid var(--border);padding:22px 0;margin-top:40px;text-align:center}
+footer a{color:var(--dim);margin:0 7px}
+</style></head><body><div class="wrap">
+<div class="top"><a href="/"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234c8dff'/%3E%3Cstop offset='1' stop-color='%2339c17f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='url(%23g)'/%3E%3Cg transform='translate(50,50) scale(1.3) translate(-50,-50)'%3E%3Crect x='24' y='34' width='30' height='10' rx='5' fill='%23eafff4'/%3E%3Crect x='58' y='34' width='18' height='10' rx='3' fill='%230d1014'/%3E%3Crect x='24' y='56' width='20' height='10' rx='5' fill='%230d1014'/%3E%3Crect x='48' y='56' width='28' height='10' rx='5' fill='%23eafff4'/%3E%3C/g%3E%3C/svg%3E" alt="Data Sanitizer"></a> <a href="/"><b>Data Sanitizer</b></a> · <a href="/blog/">Blog</a></div><h1>Blog</h1><p class="lead">Practical guides on using AI without leaking data.</p><a class="card" href="safe-chatgpt-company-data.html"><h3>How to Safely Use ChatGPT with Company Data (2026 Guide)</h3><p>Pasting company data into ChatGPT or Claude can leak secrets and PII. Here&#x27;s the safe workflow: redact sensitive values first, in your browser, then paste.</p></a><a class="card" href="redact-logs-before-ai.html"><h3>How to Redact Logs Before Pasting Them into AI</h3><p>Logs are full of IPs, hostnames, API keys and user data. Learn what leaks and how to redact logs before sharing them with ChatGPT, Claude or Copilot.</p></a><a class="card" href="hipaa-chatgpt-what-to-paste.html"><h3>HIPAA and ChatGPT: What You Can (and Can&#x27;t) Paste</h3><p>Using ChatGPT with health data? Learn the HIPAA Safe Harbor identifiers and how to de-identify text in your browser before sharing it with any AI tool.</p></a><div class="cta"><b>Redact it first — in your browser, free.</b><p style="margin:6px 0 0;color:var(--dim);font-size:14.5px">Data Sanitizer strips secrets, IPs, names and PII from text before you paste it into any AI. Nothing is uploaded.</p><a class="btn" href="/app/">Open the free app →</a></div><footer><a href="/">Home</a> · <a href="/blog/">Blog</a> · <a href="/app/">Open the app</a> · <a href="/legal/privacy.html">Privacy</a></footer></div><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8275c4dfc1f44de288cae2d1872310f9"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>

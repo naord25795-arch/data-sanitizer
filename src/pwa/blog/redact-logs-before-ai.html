@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How to Redact Logs Before Pasting Them into AI</title>
+<meta name="description" content="Logs are full of IPs, hostnames, API keys and user data. Learn what leaks and how to redact logs before sharing them with ChatGPT, Claude or Copilot.">
+<link rel="canonical" href="https://datasanitizer.app/blog/redact-logs-before-ai.html">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234c8dff'/%3E%3Cstop offset='1' stop-color='%2339c17f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='url(%23g)'/%3E%3Cg transform='translate(50,50) scale(1.3) translate(-50,-50)'%3E%3Crect x='24' y='34' width='30' height='10' rx='5' fill='%23eafff4'/%3E%3Crect x='58' y='34' width='18' height='10' rx='3' fill='%230d1014'/%3E%3Crect x='24' y='56' width='20' height='10' rx='5' fill='%230d1014'/%3E%3Crect x='48' y='56' width='28' height='10' rx='5' fill='%23eafff4'/%3E%3C/g%3E%3C/svg%3E">
+<meta property="og:type" content="article"><meta property="og:title" content="How to Redact Logs Before Pasting Them into AI">
+<meta property="og:description" content="Logs are full of IPs, hostnames, API keys and user data. Learn what leaks and how to redact logs before sharing them with ChatGPT, Claude or Copilot."><meta property="og:url" content="https://datasanitizer.app/blog/redact-logs-before-ai.html">
+<meta property="og:image" content="https://datasanitizer.app/og-image.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"How to Redact Logs Before Pasting Them into AI","description":"Logs are full of IPs, hostnames, API keys and user data. Learn what leaks and how to redact logs before sharing them with ChatGPT, Claude or Copilot.","url":"https://datasanitizer.app/blog/redact-logs-before-ai.html","datePublished":"2026-09-12","dateModified":"2026-09-12","author":{"@type":"Organization","name":"Data Sanitizer"},"publisher":{"@type":"Organization","name":"Data Sanitizer"}}</script>
+<style>
+:root{--bg:#15171b;--panel:#1b1e23;--border:#2e333b;--text:#e7eaef;--dim:#9aa3af;--faint:#6f7783;--accent:#4c8dff;--green:#39c17f}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;line-height:1.75;margin:0}
+.wrap{max-width:720px;margin:0 auto;padding:26px 22px 60px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;gap:10px;padding:6px 0 22px}
+.top img{width:30px;height:30px;border-radius:8px}.top b{font-weight:750}
+h1{font-size:31px;line-height:1.2;letter-spacing:-.4px;margin:8px 0 6px}
+h2{font-size:20px;margin:34px 0 8px}
+.meta{color:var(--faint);font-size:13px;margin-bottom:22px}
+p,li{color:#d3d8df;font-size:16px}code{background:#20242b;padding:1px 6px;border-radius:5px;font-size:14px;color:#c9cfd8}
+.lead{font-size:18px;color:var(--dim)}
+.cta{margin:34px 0 0;padding:22px;border:1px solid var(--accent);border-radius:14px;background:rgba(76,141,255,.07);text-align:center}
+.cta a.btn{display:inline-block;margin-top:10px;background:linear-gradient(90deg,#4c8dff,#39c17f);color:#fff;font-weight:650;padding:11px 22px;border-radius:10px}
+.card{display:block;border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin:14px 0;background:var(--panel)}
+.card:hover{border-color:var(--accent);text-decoration:none}
+.card h3{margin:0 0 6px;font-size:18px;color:var(--text)}.card p{margin:0;color:var(--dim);font-size:14.5px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--green);border:1px solid rgba(57,193,127,.4);background:rgba(57,193,127,.1);padding:5px 12px;border-radius:20px;margin-bottom:18px}
+hr{border:0;border-top:1px solid var(--border);margin:34px 0}
+footer{color:var(--faint);font-size:13px;border-top:1px solid var(--border);padding:22px 0;margin-top:40px;text-align:center}
+footer a{color:var(--dim);margin:0 7px}
+</style></head><body><div class="wrap">
+<div class="top"><a href="/"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234c8dff'/%3E%3Cstop offset='1' stop-color='%2339c17f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='url(%23g)'/%3E%3Cg transform='translate(50,50) scale(1.3) translate(-50,-50)'%3E%3Crect x='24' y='34' width='30' height='10' rx='5' fill='%23eafff4'/%3E%3Crect x='58' y='34' width='18' height='10' rx='3' fill='%230d1014'/%3E%3Crect x='24' y='56' width='20' height='10' rx='5' fill='%230d1014'/%3E%3Crect x='48' y='56' width='28' height='10' rx='5' fill='%23eafff4'/%3E%3C/g%3E%3C/svg%3E" alt="Data Sanitizer"></a> <a href="/"><b>Data Sanitizer</b></a> · <a href="/blog/">Blog</a></div>
+<span class="pill">● For engineers, DevOps &amp; IT</span>
+<h1>How to redact logs before pasting them into AI</h1>
+<div class="meta">Updated September 2026 · 5 min read</div>
+<p class="lead">Log lines are one of the most common things people paste into AI — and one of the leakiest. A single stack trace can expose your internal network, a service account and a live API key in three lines.</p>
+
+<h2>What leaks in a typical log line</h2>
+<p>Take an ordinary auth event:</p>
+<p><code>account=CONTOSO\jsmith src=10.0.0.143 host=abcd-ny-sql api_key=sk-live-4f8aE2bQ</code></p>
+<p>That one line exposes a domain and username, an internal IP, a server name that hints at role and location, and a live secret. Multiply that across a paste of 200 lines and you've handed over a map of your environment.</p>
+
+<h2>What to strip</h2>
+<ul>
+<li><b>Secrets:</b> API keys (AWS, Google, GitHub, Stripe, OpenAI), JWTs, bearer tokens, <code>password=</code> values, private keys.</li>
+<li><b>Network:</b> internal IPv4/IPv6, hostnames, FQDNs, cloud ARNs and resource IDs.</li>
+<li><b>Identity:</b> <code>domain\user</code>, emails, SIDs, GUIDs, MAC addresses.</li>
+</ul>
+
+<h2>Keep it useful for the AI</h2>
+<p>Don't just blank values out — that destroys the AI's ability to correlate events. Use <b>deterministic tokens</b>: every occurrence of the same value maps to the same placeholder, so <code>10.0.0.143</code> is always <code>IP_INT_01</code>. The model still sees "this IP talked to that host 40 times" — it just never sees the real address.</p>
+
+<h2>Do it in one step</h2>
+<p>Manually find-and-replacing is slow and error-prone — you <em>will</em> miss one. An automatic, pattern-based redactor catches the whole class of values in a click, shows you exactly what it changed, and lets you restore the AI's answer to real values afterward. And because it runs in your browser, the raw log never leaves your machine.</p>
+<div class="related" style="margin:36px 0;padding:16px 18px;border:1px solid var(--border,#2a2f3a);border-radius:10px"><b>Related reading</b><ul style="margin:8px 0 0;padding-left:20px;line-height:1.7"><li><a href="hipaa-chatgpt-what-to-paste.html">HIPAA and ChatGPT: what you can (and can't) paste</a></li><li><a href="safe-chatgpt-company-data.html">How to safely use ChatGPT with company data</a></li></ul></div><div class="cta"><b>Redact it first — in your browser, free.</b><p style="margin:6px 0 0;color:var(--dim);font-size:14.5px">Data Sanitizer strips secrets, IPs, names and PII from text before you paste it into any AI. Nothing is uploaded.</p><a class="btn" href="/app/">Open the free app →</a></div><footer><a href="/">Home</a> · <a href="/blog/">Blog</a> · <a href="/app/">Open the app</a> · <a href="/legal/privacy.html">Privacy</a></footer></div><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8275c4dfc1f44de288cae2d1872310f9"}'></script><!-- End Cloudflare Web Analytics -->
+</body></html>

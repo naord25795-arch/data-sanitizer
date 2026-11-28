@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Sanitizer — Redact secrets before you paste into AI</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='%231435D6'/%3E%3Cg transform='translate(50,50) scale(1.3) translate(-50,-50)'%3E%3Crect x='24' y='34' width='30' height='10' rx='5' fill='%23ffffff'/%3E%3Crect x='58' y='34' width='18' height='10' rx='3' fill='%230B1440'/%3E%3Crect x='24' y='56' width='20' height='10' rx='5' fill='%230B1440'/%3E%3Crect x='48' y='56' width='28' height='10' rx='5' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="./app/icons/icon-192.png">
+<link rel="apple-touch-icon" href="./app/icons/icon-192.png">
+<meta name="theme-color" content="#1435D6">
+<link rel="preload" href="./assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/spline-sans-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+
+<meta name="description" content="Redact API keys, passwords, IPs and PII from logs before pasting into ChatGPT or Claude — then map the AI's reply back to real values. 100% in your browser.">
+<meta name="keywords" content="data sanitizer, redact logs, sanitize data for AI, PII redaction, de-identify data, HIPAA de-identification, remove PII before ChatGPT, log sanitizer, secret scrubber, datasanitizer alternative">
+<link rel="canonical" href="https://datasanitizer.app/">
+<!-- Open Graph / social share -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Data Sanitizer">
+<meta property="og:title" content="Data Sanitizer — Redact secrets before you paste into AI">
+<meta property="og:description" content="Redact secrets, IPs, hostnames and users from logs before sharing with ChatGPT or Claude, then restore the reply back to real values. 100% client-side.">
+<meta property="og:url" content="https://datasanitizer.app/">
+<meta property="og:image" content="https://datasanitizer.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Data Sanitizer — Redact secrets before you paste into AI">
+<meta name="twitter:description" content="Redact API keys, passwords, IPs, hostnames and users from logs before sharing with AI. 100% client-side.">
+<meta name="twitter:image" content="https://datasanitizer.app/og-image.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Data Sanitizer","applicationCategory":"SecurityApplication","operatingSystem":"Windows, macOS, Linux, ChromeOS (any modern browser)","description":"Redact and tokenize API keys, passwords, IPs, hostnames, usernames, emails and secrets in logs before sharing them with AI tools. Runs 100% in the browser.","url":"https://datasanitizer.app/","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"8","priceCurrency":"USD","name":"Pro Monthly"},{"@type":"Offer","price":"69","priceCurrency":"USD","name":"Pro Yearly"},{"@type":"Offer","price":"99","priceCurrency":"USD","name":"Pro Lifetime"}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Is my data really private?","acceptedAnswer":{"@type":"Answer","text":"Yes. Everything runs in your browser on a static page; no server receives your text, values or mapping. The app sends anonymous usage events (feature names and bucketed counts, never content), which you can turn off in Options, plus a license check when you activate Pro."}},
+{"@type":"Question","name":"What does “consistent tokens” mean?","acceptedAnswer":{"@type":"Answer","text":"Each unique value gets a stable token like USER_01. If that user appears 40 times, or in tomorrow's log, it's always USER_01, so the AI can still tell which events belong together without seeing the real identity."}},
+{"@type":"Question","name":"Can I get the original values back?","acceptedAnswer":{"@type":"Answer","text":"Yes. Switch to Restore, paste the AI's reply, and every token is swapped back using the mapping stored only in your browser. You can also export the mapping as JSON or CSV."}},
+{"@type":"Question","name":"Can it remove PII for HIPAA or GDPR?","acceptedAnswer":{"@type":"Answer","text":"The HIPAA / Documents preset (Pro) adds names, dates, addresses, postal codes, SSNs, phone numbers and record IDs on top of the technical identifiers. It's a best-effort de-identification aid that runs entirely in your browser, not a certified compliance product, so review the output before you share it."}},
+{"@type":"Question","name":"How is this different from other data sanitizers?","acceptedAnswer":{"@type":"Answer","text":"Most tools with that name wipe hard drives, and most PII redactors stop at emails and phone numbers. Data Sanitizer cleans text before it reaches an AI, detects API keys, JWTs, cloud resource IDs, IPs, hostnames and SIDs, and its tokens are reversible so you get the real values back."}}
+]}
+</script>
+<style>
+  /* Fonts are self-hosted: the CSP (_headers) only allows fonts from this origin. */
+  @font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:400 900;font-display:swap;
+    src:url(./assets/fonts/schibsted-grotesk-latin-wght-normal.woff2) format('woff2');}
+  @font-face{font-family:'Spline Sans Mono';font-style:normal;font-weight:300 700;font-display:swap;
+    src:url(./assets/fonts/spline-sans-mono-latin-wght-normal.woff2) format('woff2');}
+
+  :root{
+    --c:#1435D6;          /* signal cobalt */
+    --c-deep:#0E2596;
+    --c-rule:#5A72E2;
+    --c-strike:#95A4EC;
+    --c-soft:#C4CCF5;
+    --c-tint:#E3E7FA;
+    --ink:#141A33; --ink-2:#4A5170;
+    --line:#D5DAEE; --line-2:#E6E9F5;
+    --sans:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+    --mono:'Spline Sans Mono',ui-monospace,Menlo,'Cascadia Code',monospace;
+    --maxw:1280px; --gutter:clamp(16px,4vw,56px);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;scroll-padding-top:88px;color-scheme:light;}
+  body{margin:0;background:#fff;color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+  a{color:inherit;}
+  img,video{max-width:100%;display:block;}
+  :focus-visible{outline:3px solid currentColor;outline-offset:3px;}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter);}
+  .band{background:var(--c);color:#fff;}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+
+  /* ---- launch banner (config-driven) ---- */
+  .launchbar{position:relative;background:var(--ink);color:#fff;font-weight:700;font-size:14px;text-align:center;padding:10px 52px;}
+  .launchbar[hidden]{display:none;}
+  .launchbar a{color:#fff;text-underline-offset:3px;}
+  .launchbar button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:15px;cursor:pointer;padding:10px 12px;}
+
+  /* ---- nav (one sticky header — no second bar) ---- */
+  .nav{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--c-rule);}
+  .nav-in{display:flex;align-items:center;justify-content:space-between;gap:12px 32px;min-height:76px;}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.02em;text-decoration:none;color:#fff;padding:10px 0;}
+  .brand svg{width:30px;height:30px;flex:0 0 auto;}
+  .nav-links{display:flex;align-items:center;gap:30px;font-weight:500;font-size:16px;}
+  .nav-links a:not(.btn){text-decoration:none;padding:12px 0;}
+  .nav-links a:not(.btn):hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px;}
+  @media(max-width:960px){.nav-links .hide-md{display:none;}}
+  @media(max-width:560px){.nav-links .hide-sm{display:none;}.brand{font-size:18px;}}
+
+  /* ---- buttons ---- */
+  .btn{display:inline-flex;align-items:center;gap:12px;border-radius:999px;font-family:inherit;font-weight:800;font-size:17px;line-height:1.2;
+    padding:18px 28px;text-decoration:none;border:2px solid transparent;cursor:pointer;transition:background-color .15s,color .15s,transform .12s;}
+  .btn:active{transform:translateY(1px);}
+  .btn svg{width:16px;height:16px;flex:0 0 auto;}
+  .btn.sm{font-size:15px;font-weight:700;padding:11px 20px;}
+  .btn.white{background:#fff;color:var(--c);}
+  .btn.white:hover{background:var(--c-tint);}
+  .btn.blue{background:var(--c);color:#fff;}
+  .btn.blue:hover{background:var(--c-deep);}
+  .btn.line{border-color:var(--c);color:var(--c);background:transparent;}
+  .btn.line:hover{background:var(--c-tint);}
+  .btn.block{display:flex;justify-content:center;width:100%;padding:13px 12px;font-size:16px;}
+  .txtlink{font-weight:700;font-size:17px;text-underline-offset:6px;text-decoration-thickness:2px;padding:12px 0;}
+
+  /* ---- section scaffolding ---- */
+  .sec{padding:clamp(80px,10vw,144px) 0;}
+  .label{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--c);}
+  .band .label{color:#fff;}
+  .label .n{border:2px solid currentColor;border-radius:999px;padding:4px 10px;line-height:1;}
+  .h2{margin:0;font-weight:900;font-size:clamp(36px,5vw,72px);line-height:1;letter-spacing:-.04em;}
+  .h2.md{font-size:clamp(34px,4.4vw,64px);}
+  .lede{margin:0;font-size:19px;line-height:1.6;color:var(--ink-2);}
+  .lede + .lede{margin-top:18px;}
+  .band .lede{color:var(--c-tint);}
+  .head-row{margin-top:40px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 64px;}
+  .head-row .h2{flex:1 1 560px;}
+  .head-row .lede{flex:1 1 320px;max-width:460px;}
+  .split{margin-top:40px;display:flex;flex-wrap:wrap;gap:48px 72px;align-items:flex-start;}
+  .split > .a{flex:1 1 360px;min-width:0;}
+  .split > .b{flex:1.4 1 540px;min-width:0;}
+  .split .h2 + .lede{margin-top:28px;}
+
+  /* ---- tokens ---- */
+  .tok{font-family:var(--mono);font-weight:700;background:var(--c);color:#fff;padding:2px 6px;white-space:nowrap;}
+  .tok.inv{background:#fff;color:var(--c);}
+  .rs{font-family:var(--mono);font-weight:700;box-shadow:inset 0 -3px 0 currentColor;}
+
+  /* ---- hero ---- */
+  .hero-grid{display:flex;flex-wrap:wrap;gap:56px 64px;padding-top:clamp(32px,5vw,64px);}
+  .hero-main{flex:1 1 640px;min-width:0;}
+  .kicker{font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.12em;color:var(--c-soft);}
+  .swap{margin-top:28px;display:flex;flex-direction:column;gap:8px;}
+  .swap-from{position:relative;align-self:flex-start;white-space:nowrap;font-weight:900;font-size:clamp(38px,5.8vw,88px);line-height:1;letter-spacing:-.045em;color:var(--c-strike);}
+  .swap-from::after{content:"";position:absolute;left:-1%;right:-1%;top:52%;height:.07em;background:#fff;transform-origin:left center;
+    animation:strike .55s .35s cubic-bezier(.6,0,.2,1) both;}
+  .swap-to{display:flex;align-items:center;gap:clamp(12px,1.6vw,22px);}
+  .swap-to svg{width:clamp(36px,5vw,72px);height:auto;flex:0 0 auto;}
+  .swap-to .tok{font-size:clamp(34px,6vw,88px);line-height:1.08;letter-spacing:-.04em;padding:0 .2em;animation:pop .45s .85s cubic-bezier(.2,.9,.3,1.2) both;}
+  @keyframes strike{from{transform:scaleX(0);}to{transform:scaleX(1);}}
+  @keyframes pop{from{opacity:0;transform:translateX(-12px);}to{opacity:1;transform:none;}}
+  .hero h1{margin:clamp(32px,4vw,48px) 0 0;font-weight:800;font-size:clamp(30px,3.2vw,44px);line-height:1.12;letter-spacing:-.025em;max-width:760px;}
+  .hero .sub{margin:18px 0 0;font-size:19px;line-height:1.55;color:var(--c-tint);max-width:640px;}
+  .cta{margin-top:32px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;}
+  .ticker{flex:1 1 340px;min-width:0;max-width:460px;padding-top:6px;}
+  .ticker-h{font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.14em;color:var(--c-soft);padding-bottom:14px;}
+  .ticker ul{list-style:none;margin:0;padding:0;border-top:2px solid #fff;}
+  .ticker li{padding:18px 0;border-bottom:1px solid var(--c-rule);}
+  .ticker .from{font-family:var(--mono);font-size:15px;color:var(--c-soft);overflow-wrap:anywhere;}
+  .ticker .tok{display:inline-block;margin-top:8px;font-size:18px;padding:2px 8px;}
+  .ticker p{margin:16px 0 0;font-size:15px;line-height:1.5;color:var(--c-tint);}
+  .facts{list-style:none;margin:clamp(48px,6vw,80px) 0 0;padding:0;border-top:2px solid #fff;display:flex;flex-wrap:wrap;gap:0 24px;font-weight:700;font-size:16px;}
+  .facts li{flex:1 1 200px;padding:22px 0;display:flex;gap:12px;align-items:baseline;}
+  .facts .n{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--c-soft);}
+
+  /* ---- interactive playground ---- */
+  .pg{border:2px solid var(--c);background:#fff;}
+  .pg-tabs{display:flex;flex-wrap:wrap;gap:0 6px;background:var(--c);padding:0 12px;}
+  .pg-tab{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--c-soft);
+    background:none;border:0;padding:16px 10px;cursor:pointer;box-shadow:inset 0 -3px 0 transparent;}
+  .pg-tab:hover{color:#fff;}
+  .pg-tab.active{color:#fff;box-shadow:inset 0 -3px 0 #fff;}
+  .pg-tab:focus-visible{outline-color:#fff;outline-offset:-3px;}
+  .pg-pane{padding:20px 22px;}
+  .pg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px;}
+  .pg-head .count{color:var(--c);}
+  .code{margin:0;font-family:var(--mono);font-size:14px;line-height:2.05;white-space:pre-wrap;word-break:break-word;color:var(--ink);}
+  .code .s{background:var(--c-tint);color:var(--c);font-weight:700;padding:2px 3px;}
+  .code .t{font-weight:700;background:var(--c);color:#fff;padding:2px 6px;}
+  .code .r{font-weight:700;box-shadow:inset 0 -3px 0 var(--c);}
+  .pg-ph{color:var(--ink-2);font-family:var(--sans);font-size:16px;}
+  .pg-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:14px 22px;
+    border-top:2px solid var(--c);border-bottom:2px solid var(--c);background:var(--c-tint);}
+  .pg-bar .hint{margin:0;font-size:15px;line-height:1.4;color:var(--ink-2);flex:1 1 200px;}
+  .pg-bar .btn{padding:14px 24px;}
+  .pg-bar .btn[hidden]{display:none;}
+  .pgseg{display:inline-flex;border:2px solid var(--c);border-radius:999px;padding:3px;background:#fff;}
+  .pgseg[hidden]{display:none;}
+  .pgsegbtn{font-family:var(--sans);font-size:15px;font-weight:800;border:0;border-radius:999px;padding:10px 18px;background:none;color:var(--c);cursor:pointer;}
+  .pgsegbtn.active{background:var(--c);color:#fff;}
+  #pgOut .t{opacity:0;animation:pgIn .34s cubic-bezier(.2,.9,.3,1) forwards;}
+  #pgOut .t:nth-of-type(1){animation-delay:.02s;} #pgOut .t:nth-of-type(2){animation-delay:.07s;}
+  #pgOut .t:nth-of-type(3){animation-delay:.12s;} #pgOut .t:nth-of-type(4){animation-delay:.17s;}
+  #pgOut .t:nth-of-type(5){animation-delay:.22s;} #pgOut .t:nth-of-type(n+6){animation-delay:.27s;}
+  @keyframes pgIn{from{opacity:0;transform:translateY(3px) scale(.94);}to{opacity:1;transform:none;}}
+  #pgOut.flash{animation:pgFlash .5s ease;}
+  @keyframes pgFlash{0%{background:var(--c-tint);}100%{background:transparent;}}
+
+  /* ---- how it works ---- */
+  .steps{margin-top:56px;display:flex;flex-wrap:wrap;gap:16px;}
+  .step{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;border:2px dashed #fff;}
+  .step.out{border-style:solid;background:#fff;color:var(--ink);}
+  .step-h{padding:13px 22px;border-bottom:2px dashed #fff;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.12em;}
+  .step.out .step-h{border-bottom:2px solid var(--c-tint);color:var(--c);}
+  .step-b{padding:26px 22px;display:flex;flex-direction:column;gap:16px;flex:1;}
+  .step-t{display:flex;align-items:baseline;gap:14px;}
+  .step-t .num{font-weight:900;font-size:56px;line-height:1;letter-spacing:-.05em;}
+  .step.out .num{color:var(--c);}
+  .step-t h3{margin:0;font-weight:800;font-size:28px;letter-spacing:-.02em;}
+  .step p{margin:0;font-size:16px;line-height:1.55;color:var(--c-tint);}
+  .step.out p{color:var(--ink-2);}
+  .sample{margin-top:auto;padding:16px;background:var(--c-deep);font-size:15px;line-height:1.9;}
+  .step.out .sample{background:var(--c-tint);}
+  .sample .cap{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--c-soft);margin-bottom:6px;}
+  .step.out .sample .cap{color:var(--c);}
+  .sample p{color:inherit !important;font-size:15px;line-height:1.9;}
+  .sample pre{margin:0;font-family:var(--mono);font-size:13px;line-height:2.1;white-space:pre-wrap;}
+  .sample .tok{font-size:13px;}
+  .video{margin:56px 0 0;border:2px solid #fff;background:#fff;box-shadow:12px 12px 0 var(--c-deep);}
+  .video video{width:100%;height:auto;}
+  .video figcaption{padding:12px 18px;color:var(--c);font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
+  .after-video{margin-top:32px;}
+
+  /* ---- what it catches ---- */
+  .feat-list{margin-top:36px;}
+  .feat-list > div{padding:20px 0;border-top:1px solid var(--line);}
+  .feat-list > div:first-child{border-top:2px solid var(--c);}
+  .feat-list h3{margin:0;font-weight:800;font-size:17px;}
+  .feat-list p{margin:6px 0 0;font-size:16px;line-height:1.55;color:var(--ink-2);}
+  .pills{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px;}
+  .pills li{border:1.5px solid var(--c);border-radius:999px;padding:5px 12px;color:var(--c);font-size:14px;font-weight:500;line-height:1.4;}
+  .pills li.on{background:var(--c);color:#fff;}
+  .pro{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;background:var(--c);color:#fff;padding:2px 7px;margin-left:6px;vertical-align:2px;}
+  .tbl-wrap{overflow-x:auto;border:2px solid var(--c);-webkit-overflow-scrolling:touch;}
+  table.cat{width:100%;min-width:560px;border-collapse:collapse;font-size:15px;}
+  .cat thead th{background:var(--c);color:#fff;text-align:left;padding:14px 18px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;}
+  .cat td{padding:12px 18px;border-top:1px solid var(--line);vertical-align:top;}
+  .cat td:first-child{font-weight:700;}
+  .cat td:nth-child(2){font-family:var(--mono);font-size:13px;color:var(--ink-2);overflow-wrap:anywhere;}
+  .cat td:nth-child(3){font-family:var(--mono);font-size:13px;}
+  .cat tr.grp th{text-align:left;padding:22px 18px 8px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--c);border-top:1px solid var(--line);}
+  .cat tbody tr:first-child th{border-top:0;}
+  .cat .tok{font-size:13px;padding:2px 7px;}
+  .cat .why{display:block;margin-top:4px;font-family:var(--sans);font-size:13px;color:var(--ink-2);}
+  @media(max-width:640px){
+    /* catalog stacks into rows on phones instead of scrolling sideways */
+    table.cat{min-width:0;}
+    .cat thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+    .cat tbody,.cat tr{display:block;}
+    .cat tr:not(.grp){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:12px 16px;border-top:1px solid var(--line);}
+    .cat tr.grp th{display:block;padding:18px 16px 6px;}
+    .cat td{display:block;padding:0;border:0;}
+    .cat td:first-child{grid-column:1 / -1;font-size:14px;margin-bottom:4px;}
+    .cat td:nth-child(3){text-align:right;}
+    .cat .why{text-align:right;max-width:150px;margin-left:auto;}
+  }
+  .note{margin:16px 0 0;font-size:14px;line-height:1.7;color:var(--ink-2);}
+  .note code{font-family:var(--mono);font-size:.92em;}
+  .note b{color:var(--ink);}
+
+  /* ---- privacy ---- */
+  .checks{list-style:none;margin:32px 0 0;padding:0;}
+  .checks li{display:flex;align-items:baseline;gap:18px;padding:18px 0;border-top:1px solid var(--c-rule);}
+  .checks li:first-child{border-top:2px solid #fff;}
+  .checks li:last-child{border-bottom:1px solid var(--c-rule);}
+  .checks .n{font-family:var(--mono);font-size:12px;font-weight:700;border:1.5px solid #fff;border-radius:999px;padding:1px 8px;flex:0 0 auto;}
+  .checks .tx{font-size:17px;line-height:1.5;}
+  .band .inline{color:#fff;font-weight:700;text-underline-offset:4px;}
+  .devtools{background:#fff;color:var(--ink);font-family:var(--mono);font-size:13px;box-shadow:12px 12px 0 var(--c-deep);}
+  .dt-tabs{display:flex;flex-wrap:wrap;gap:0 22px;padding:0 18px;border-bottom:1px solid var(--line);color:var(--ink-2);}
+  .dt-tabs span{padding:13px 0;}
+  .dt-tabs .on{color:var(--c);font-weight:700;box-shadow:inset 0 -3px 0 var(--c);}
+  .dt-scroll{overflow-x:auto;}
+  .dt-grid{min-width:460px;}
+  .dt-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.6fr);gap:12px;padding:11px 18px;border-top:1px solid var(--line-2);}
+  .dt-row.h{background:var(--c-tint);font-weight:700;border-top:0;}
+  .dt-row.dim{color:var(--ink-2);}
+  .dt-row.hit{font-weight:700;border-bottom:1px solid var(--line);}
+  .dt-mark{padding:11px 18px;background:var(--c);color:#fff;font-size:12px;font-weight:500;letter-spacing:.06em;}
+  .dt-payload{padding:16px 18px 20px;}
+  .dt-payload .cap{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-2);}
+  .dt-payload pre{margin:10px 0 0;padding:13px 15px;background:var(--c-tint);font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto;}
+  .dt-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding:13px 18px;border-top:2px solid var(--c);font-size:12px;letter-spacing:.04em;}
+  .dt-foot b{color:var(--c);}
+
+  /* ---- maker's note ---- */
+  .maker{display:flex;flex-wrap:wrap;gap:32px 72px;}
+  .maker .label{flex:0 1 260px;align-self:flex-start;padding-top:10px;}
+  .maker blockquote{margin:0;flex:1 1 600px;min-width:0;}
+  .maker blockquote p{margin:0;font-weight:800;font-size:clamp(28px,3.4vw,46px);line-height:1.18;letter-spacing:-.025em;}
+  .maker .q{color:var(--c);}
+  .maker .sig{margin-top:28px;font-size:16px;color:var(--ink-2);}
+  .maker .sig b{color:var(--ink);font-size:18px;font-weight:800;}
+
+  /* ---- pricing ---- */
+  .plans-wrap{margin-top:48px;overflow-x:auto;border:2px solid var(--c);-webkit-overflow-scrolling:touch;}
+  table.plans{width:100%;min-width:820px;border-collapse:collapse;font-size:16px;}
+  .plans th,.plans td{padding:15px 22px;text-align:left;border-top:1px solid var(--line);}
+  .plans td,.plans thead th + th{border-left:1px solid var(--line);}
+  .plans thead th{vertical-align:top;padding:24px 22px;border-top:0;border-bottom:2px solid var(--c);font-weight:400;}
+  .plans thead th:first-child{vertical-align:bottom;width:28%;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-2);}
+  .plans tbody th{font-weight:700;}
+  .plans thead th:first-child,.plans tbody th{position:sticky;left:0;z-index:1;background:#fff;}
+  .plans .best{background:var(--c-tint);font-weight:700;border-left:0;}
+  .plans thead th.best{background:var(--c);color:#fff;}
+  .plans .pn{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
+  .plans .amt{margin-top:12px;font-weight:900;font-size:48px;line-height:1;letter-spacing:-.04em;}
+  .plans .amt small{font-size:17px;font-weight:500;letter-spacing:0;}
+  .plans .per{margin-top:8px;font-size:14px;color:var(--ink-2);}
+  .plans thead th.best .per{color:var(--c-tint);}
+  .plans .no{color:var(--ink-2);}
+  .plans tr.buyrow td{padding:20px 16px;}
+  .launch-badge{display:inline-block;margin-top:10px;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.06em;background:var(--ink);color:#fff;padding:3px 8px;}
+  .launch-badge[hidden]{display:none;}
+  .swipe-hint{display:none;margin:12px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-2);}
+  @media(max-width:880px){.swipe-hint{display:block;}}
+  /* phones get plan cards instead of the wide comparison table */
+  .plan-cards{display:none;}
+  @media(max-width:700px){
+    .plans-wrap,.swipe-hint{display:none !important;}
+    .plan-cards{display:grid;gap:14px;margin-top:40px;}
+  }
+  .plan-card{border:2px solid var(--c);padding:22px 20px;}
+  .plan-card.best{background:var(--c);color:#fff;}
+  .plan-card .pn{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
+  .plan-card .amt{margin-top:10px;font-weight:900;font-size:44px;line-height:1;letter-spacing:-.04em;}
+  .plan-card .amt small{font-size:16px;font-weight:500;letter-spacing:0;}
+  .plan-card .per{margin-top:6px;font-size:14px;color:var(--ink-2);}
+  .plan-card.best .per{color:var(--c-tint);}
+  .plan-card ul{list-style:none;margin:16px 0 18px;padding:0;font-size:15px;line-height:1.5;}
+  .plan-card li{padding:7px 0;border-top:1px solid var(--line);}
+  .plan-card.best li{border-top-color:var(--c-rule);}
+  .plan-card .btn.white{border-color:#fff;}
+  .price-notes{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px 40px;font-size:15px;line-height:1.6;color:var(--ink-2);}
+  .price-notes a{color:var(--c);font-weight:800;text-underline-offset:4px;}
+
+  /* ---- faq ---- */
+  .faq-wrap{display:flex;flex-wrap:wrap;gap:40px 72px;align-items:flex-start;border-top:1px solid var(--line);padding-top:clamp(72px,9vw,120px);}
+  .faq-wrap > .a{flex:0 1 360px;min-width:0;}
+  .faq-wrap > .a .h2{margin-top:28px;}
+  .faq-wrap > .a .lede{margin-top:20px;font-size:18px;}
+  .faq-wrap > .a .lede a{color:var(--c);font-weight:800;text-underline-offset:4px;}
+  .faq-wrap > .b{flex:1 1 580px;min-width:0;}
+  .qa{padding:26px 0;border-top:1px solid var(--line);}
+  .qa:first-child{border-top:2px solid var(--c);}
+  .qa:last-child{border-bottom:1px solid var(--line);}
+  .qa h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;}
+  .qa p{margin:10px 0 0;font-size:17px;line-height:1.6;color:var(--ink-2);}
+  .qa a{color:var(--c);font-weight:700;text-underline-offset:3px;}
+  .qa code{font-family:var(--mono);font-size:.86em;background:var(--c-tint);color:var(--c);padding:1px 5px;}
+
+  /* ---- final CTA + footer ---- */
+  .final{padding:clamp(80px,10vw,144px) 0 clamp(32px,4vw,48px);}
+  .swap-sm{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;font-family:var(--mono);font-weight:700;font-size:clamp(20px,2.6vw,36px);}
+  .swap-sm .from{color:var(--c-strike);text-decoration:line-through;text-decoration-thickness:.09em;text-decoration-color:#fff;overflow-wrap:anywhere;}
+  .swap-sm svg{width:48px;height:auto;flex:0 0 auto;}
+  .swap-sm .tok{padding:0 .25em;}
+  .final h2{margin:clamp(28px,3.5vw,44px) 0 0;font-weight:900;font-size:clamp(48px,7.6vw,120px);line-height:.95;letter-spacing:-.05em;}
+  .final .row{margin-top:44px;display:flex;flex-wrap:wrap;align-items:center;gap:20px 36px;}
+  .final .row p{margin:0;max-width:460px;font-size:18px;line-height:1.5;color:var(--c-tint);}
+  .final .row p a{color:#fff;font-weight:700;text-underline-offset:4px;}
+  .site-foot{margin-top:clamp(80px,10vw,128px);padding-top:22px;border-top:2px solid #fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px;font-size:15px;}
+  .site-foot .brand{font-size:17px;}
+  .site-foot .brand svg{width:24px;height:24px;}
+  .site-foot nav{display:flex;flex-wrap:wrap;gap:0 22px;font-weight:500;}
+  .site-foot nav a{color:#fff;text-decoration:none;padding:12px 0;}
+  .site-foot nav a:hover{text-decoration:underline;text-underline-offset:4px;}
+  .copy{width:100%;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--c-soft);}
+
+  @media(max-width:600px){
+    .btn{padding:16px 22px;}
+    .lede,.hero .sub{font-size:17px;}
+    .pg-pane{padding:18px 16px;}
+    .pg-bar{padding:14px 16px;}
+    .code{font-size:13px;}
+    .step-b{padding:22px 18px;}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important;}
+    #pgOut .t{opacity:1;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="launchbar" id="launchbar" hidden><span id="lbText"></span> <a id="lbLink" target="_blank" rel="noopener"></a><button type="button" id="lbX" aria-label="Dismiss">✕</button></div>
+
+<header class="nav band">
+  <div class="wrap nav-in">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="2" y="2" width="96" height="96" rx="22" fill="#fff"/><g transform="translate(50,50) scale(1.3) translate(-50,-50)"><rect x="24" y="34" width="30" height="10" rx="5" fill="#AEBBF2"/><rect x="58" y="34" width="18" height="10" rx="3" fill="#1435D6"/><rect x="24" y="56" width="20" height="10" rx="5" fill="#1435D6"/><rect x="48" y="56" width="28" height="10" rx="5" fill="#AEBBF2"/></g></svg>
+      Data Sanitizer
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a class="hide-md" href="#how">How it works</a>
+      <a class="hide-md" href="#catch">What it catches</a>
+      <a class="hide-md" href="#privacy">Privacy</a>
+      <a class="hide-sm" href="#pricing">Pricing</a>
+      <a class="hide-md" href="./blog/">Blog</a>
+      <a class="btn white sm" href="./app/">Open the app</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ================= HERO ================= -->
+<section class="band" id="top">
+  <div class="wrap hero-grid">
+    <div class="hero-main hero">
+      <div class="kicker">FOR INCIDENT LOGS, STACK TRACES &amp; CONFIG DUMPS</div>
+      <div class="swap" role="img" aria-label="The hostname SRV-CTX-GW01 becomes the token HOST_01">
+        <div class="swap-from" aria-hidden="true">SRV-CTX-GW01</div>
+        <div class="swap-to" aria-hidden="true">
+          <svg viewBox="0 0 72 56"><path d="M4 28h58M42 8l20 20-20 20" fill="none" stroke="#fff" stroke-width="7"/></svg>
+          <span class="tok inv">HOST_01</span>
+        </div>
+      </div>
+      <h1>Your logs, minus everything your CISO would flag.</h1>
+      <p class="sub">Data Sanitizer swaps every IP, hostname, user, SID and API key for a consistent token — right in your browser. Paste the safe version into ChatGPT, Claude or Copilot, then paste the answer back and get your real values.</p>
+      <div class="cta">
+        <a class="btn white" href="./app/">Open the app — free <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+        <a class="txtlink" href="#playground">Try it on this page</a>
+      </div>
+    </div>
+    <aside class="ticker" aria-labelledby="tickerH">
+      <div class="ticker-h" id="tickerH">WHAT GETS SWAPPED — ON YOUR DEVICE</div>
+      <ul>
+        <li><div class="from">10.20.5.44</div><span class="tok inv">IP_INT_01</span></li>
+        <li><div class="from">contoso\mgarcia</div><span class="tok inv">DOMAIN_01\USER_01</span></li>
+        <li><div class="from">S-1-5-21-3623811015-500</div><span class="tok inv">SID_01</span></li>
+        <li><div class="from">mgarcia@contoso.com</div><span class="tok inv">USER_01</span></li>
+        <li><div class="from">AKIAIOSFODNN7EXAMPLE</div><span class="tok inv">SECRET_01</span></li>
+      </ul>
+      <p>Same value, same token, every paste. Restore turns them back with one click.</p>
+    </aside>
+  </div>
+  <div class="wrap">
+    <ul class="facts">
+      <li><span class="n">01</span>Nothing uploaded</li>
+      <li><span class="n">02</span>Works offline</li>
+      <li><span class="n">03</span>No signup, no install</li>
+      <li><span class="n">04</span>10 free logs a day</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= 01 · THE PROBLEM + LIVE PLAYGROUND ================= -->
+<section class="sec" id="problem">
+  <div class="wrap">
+    <div class="label"><span class="n">01</span><span>The problem</span></div>
+    <div class="split">
+      <div class="a">
+        <h2 class="h2">You were about to paste this.</h2>
+        <p class="lede">It's 3 a.m., the alert is real, and the fastest way to make sense of it is to ask an AI. But that log carries a customer's hostnames, accounts and credentials.</p>
+        <p class="lede">Hand-redacting takes ten minutes and strips the context the AI needs. Deleting values leaves it guessing which host is which. Data Sanitizer swaps each value for a stable token instead, so the AI can still follow the account, the machine and the source address.</p>
+      </div>
+      <div class="b">
+        <div class="pg" id="playground">
+          <div class="pg-tabs" id="pgTabs" role="tablist" aria-label="Sample logs">
+            <button type="button" class="pg-tab active" role="tab" aria-selected="true" data-scenario="soc">SOC incident</button>
+            <button type="button" class="pg-tab" role="tab" aria-selected="false" data-scenario="devops">DevOps secrets</button>
+            <button type="button" class="pg-tab" role="tab" aria-selected="false" data-scenario="hipaa">Clinical / HIPAA</button>
+          </div>
+          <div class="pg-pane">
+            <div class="pg-head"><span>As pasted</span><span class="count" id="pgCount">5 values flagged</span></div>
+<pre class="code" id="pgIn">2026-01-14 08:16 PaloAlto THREAT srcuser=<span class="s">contoso\mgarcia</span>
+src=<span class="s">10.20.5.44</span>  dst=185.220.101.34  action=deny
+host=<span class="s">SRV-CTX-GW01</span>  sid=<span class="s">S-1-5-21-3623811015-500</span>
+user=<span class="s">mgarcia@contoso.com</span>  rule="Block-Malicious"</pre>
+          </div>
+          <div class="pg-bar">
+            <p class="hint" id="pgHint">Runs right here on this page — nothing is sent anywhere.</p>
+            <button type="button" class="btn blue" id="pgRun">Sanitize <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+            <div class="pgseg" id="pgSeg" role="group" aria-label="Output view" hidden>
+              <button type="button" class="pgsegbtn active" data-view="san" aria-pressed="true">Sanitized</button>
+              <button type="button" class="pgsegbtn" data-view="res" aria-pressed="false">Restored</button>
+            </div>
+          </div>
+          <div class="pg-pane">
+            <div class="pg-head"><span id="pgTitle">What the AI sees</span><span class="count" id="pgTag">Ready</span></div>
+            <pre class="code" id="pgOut" aria-live="polite"><span class="pg-ph">Hit Sanitize to tokenize every secret, IP, host and user.</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 · HOW IT WORKS ================= -->
+<section class="sec band" id="how">
+  <div class="wrap">
+    <div class="label"><span class="n">02</span><span>How it works</span></div>
+    <div class="head-row">
+      <h2 class="h2">One round trip.<br>The AI only sees the middle.</h2>
+      <p class="lede">Sanitize and Restore both run on your machine. The only thing that ever reaches a third party is text full of tokens.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-h">ON YOUR DEVICE</div>
+        <div class="step-b">
+          <div class="step-t"><span class="num">01</span><h3>Sanitize</h3></div>
+          <p>Paste the log and click Sanitize. Each sensitive value becomes a token — and the same value always becomes the same token.</p>
+<div class="sample"><pre>srcuser=<span class="tok inv">DOMAIN_01</span>\<span class="tok inv">USER_01</span>
+src=<span class="tok inv">IP_INT_01</span>
+host=<span class="tok inv">HOST_01</span></pre></div>
+        </div>
+      </div>
+      <div class="step out">
+        <div class="step-h">THIRD PARTY — SEES TOKENS ONLY</div>
+        <div class="step-b">
+          <div class="step-t"><span class="num">02</span><h3>Ask any AI</h3></div>
+          <p>Paste the safe version into ChatGPT, Claude or Copilot. It treats USER_01 and HOST_01 like real entities, so its reasoning still holds up.</p>
+          <div class="sample"><div class="cap">THE AI REPLIES</div><p>The block on <span class="tok">HOST_01</span> stopped <span class="tok">USER_01</span>'s session from <span class="tok">IP_INT_01</span>. Check <span class="tok">IP_INT_01</span> for other outbound attempts today.</p></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-h">ON YOUR DEVICE</div>
+        <div class="step-b">
+          <div class="step-t"><span class="num">03</span><h3>Restore</h3></div>
+          <p>Paste the reply back. Every token turns into its real value, using a mapping only you hold.</p>
+          <div class="sample"><div class="cap">RESTORED</div><p>The block on <span class="rs">SRV-CTX-GW01</span> stopped <span class="rs">mgarcia</span>'s session from <span class="rs">10.20.5.44</span>. Check <span class="rs">10.20.5.44</span> for other outbound attempts today.</p></div>
+        </div>
+      </div>
+    </div>
+    <figure class="video" id="demo">
+      <video src="./assets/demo.mp4" poster="./assets/demo-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Data Sanitizer demo: loading a log, sanitizing it, and copying the safe output"></video>
+      <figcaption>The real app — load a log, sanitize, copy the safe version</figcaption>
+    </figure>
+    <div class="after-video"><a class="btn white" href="./app/">Try it yourself — free <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a></div>
+  </div>
+</section>
+
+<!-- ================= 03 · WHAT IT CATCHES ================= -->
+<section class="sec" id="catch">
+  <span id="features"></span><span id="pii"></span>
+  <div class="wrap">
+    <div class="label"><span class="n">03</span><span>What it catches</span></div>
+    <div class="split">
+      <div class="a">
+        <h2 class="h2 md">Built for infrastructure, not just email addresses.</h2>
+        <p class="lede">Most redactors stop at names and phone numbers. This one knows what a SID, a cloud resource ID and a connection string look like — with no setup.</p>
+        <div class="feat-list">
+          <div>
+            <h3>Presets for your job</h3>
+            <ul class="pills">
+              <li class="on">AI Safe Mode</li><li>Threat hunting</li><li>Case wrap-up</li><li>Balanced</li><li>Strict</li>
+              <li>Secrets only</li><li>Cloud / AWS</li><li>Windows / AD</li><li>Web app</li><li>HIPAA / Documents · Pro</li>
+            </ul>
+          </div>
+          <div><h3>Highlight view</h3><p>Every replaced value is color-coded by type. Hover to see the original and confirm nothing slipped through.</p></div>
+          <div><h3>Allowlist</h3><p>Values it should never touch. Fix a false positive once and it stays fixed.</p></div>
+          <div><h3>Save &amp; resume a case</h3><p>Save the whole session — mapping and rules — to one file and pick it up tomorrow.</p></div>
+          <div><h3>Your own rules <span class="pro">PRO</span></h3><p>Custom regex for ticket numbers and internal IDs, your host-naming scheme, an unlimited watch list, and a config file your team can import.</p></div>
+        </div>
+      </div>
+      <div class="b">
+        <div class="tbl-wrap">
+          <table class="cat">
+            <caption class="sr">Examples of values Data Sanitizer detects and the tokens it replaces them with</caption>
+            <thead><tr><th scope="col">TYPE</th><th scope="col">IN YOUR LOG</th><th scope="col">WHAT THE AI SEES</th></tr></thead>
+            <tbody>
+              <tr class="grp"><th scope="colgroup" colspan="3">NETWORK</th></tr>
+              <tr><td>Internal IPv4</td><td>10.44.7.19</td><td><span class="tok">IP_INT_01</span></td></tr>
+              <tr><td>External IPv4</td><td>185.220.101.34</td><td><span class="tok">IP_EXT_01</span><span class="why">or left readable, so the AI can look it up</span></td></tr>
+              <tr><td>Internal IPv6</td><td>fd12:3456:789a:1::42</td><td><span class="tok">IP6_INT_01</span></td></tr>
+              <tr><td>MAC address</td><td>3c:22:fb:9a:10:7e</td><td><span class="tok">MAC_01</span></td></tr>
+              <tr><td>Hostname</td><td>SRV-CTX-GW01</td><td><span class="tok">HOST_01</span></td></tr>
+              <tr class="grp"><th scope="colgroup" colspan="3">IDENTITY</th></tr>
+              <tr><td>Domain account</td><td>contoso\mgarcia</td><td><span class="tok">DOMAIN_01</span>\<span class="tok">USER_01</span></td></tr>
+              <tr><td>Email</td><td>mgarcia@contoso.com</td><td><span class="tok">USER_01</span><span class="why">same person, same token</span></td></tr>
+              <tr><td>Windows SID</td><td>S-1-5-21-3623811015-500</td><td><span class="tok">SID_01</span></td></tr>
+              <tr><td>GUID</td><td>6f1c2a9e-4b7d-41e0-9c3a-1d2e3f40b44d</td><td><span class="tok">GUID_01</span></td></tr>
+              <tr class="grp"><th scope="colgroup" colspan="3">SECRETS</th></tr>
+              <tr><td>AWS access key</td><td>AKIAIOSFODNN7EXAMPLE</td><td><span class="tok">SECRET_01</span></td></tr>
+              <tr><td>JWT</td><td>eyJhbGciOiJIUzI1NiIsInR5…</td><td><span class="tok">SECRET_02</span></td></tr>
+              <tr><td>DB password in a connection string</td><td>svc:P@ssw0rd!2026@</td><td>svc:<span class="tok">SECRET_03</span>@</td></tr>
+              <tr class="grp"><th scope="colgroup" colspan="3">CLOUD</th></tr>
+              <tr><td>Cloud resource ID</td><td>arn:aws:iam::123456789012:role/ops</td><td><span class="tok">CLOUD_01</span></td></tr>
+              <tr class="grp"><th scope="colgroup" colspan="3">PEOPLE · HIPAA PRESET</th></tr>
+              <tr><td>Name</td><td>Sarah Levin</td><td><span class="tok">NAME_01</span></td></tr>
+              <tr><td>Date of birth</td><td>1984-03-09</td><td><span class="tok">DATE_01</span></td></tr>
+              <tr><td>Street address</td><td>14 Maple St, Boston MA</td><td><span class="tok">ADDRESS_01</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note"><b>Also:</b> bearer tokens, <code>password=</code> values, private keys, Stripe / GitHub / Google / OpenAI keys, payment cards, IBANs, SSNs, phone numbers, hashes and a high-entropy catch-all. Data Sanitizer is a best-effort redaction aid, not legal advice or a certified compliance product — review the output before you share it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 04 · PRIVACY ================= -->
+<section class="sec band" id="privacy">
+  <div class="wrap">
+    <div class="label"><span class="n">04</span><span>Privacy you can check</span></div>
+    <div class="split">
+      <div class="a">
+        <h2 class="h2 md">Don't trust this page. Trust your Network tab.</h2>
+        <p class="lede">Open DevTools, hit Sanitize and watch. The only request is an anonymous usage event: feature names and bucketed counts like “2–5 hosts”. Never your text, never a value. Untick <em>Share anonymous usage stats</em> in Options and it stops; with Do Not Track or Global Privacy Control on, it's off from the start.</p>
+        <ul class="checks">
+          <li><span class="n">01</span><span class="tx"><b>Turn off Wi‑Fi.</b> Sanitize and Restore keep working.</span></li>
+          <li><span class="n">02</span><span class="tx"><b>It's a static page.</b> There is no backend that receives your content.</span></li>
+          <li><span class="n">03</span><span class="tx"><b>The mapping stays in your browser.</b> Save it to a file only when you choose.</span></li>
+        </ul>
+        <p class="lede" style="margin-top:24px;font-size:17px"><a class="inline" href="./legal/privacy.html">Read the privacy policy →</a></p>
+      </div>
+      <div class="b">
+        <div class="devtools" role="img" aria-label="Illustration of the browser Network tab after clicking Sanitize: one anonymous usage event, containing feature names and bucketed counts, and none of the log text">
+          <div class="dt-tabs" aria-hidden="true"><span>Elements</span><span>Console</span><span>Sources</span><span class="on">Network</span><span>Application</span></div>
+          <div class="dt-scroll" aria-hidden="true">
+            <div class="dt-grid">
+              <div class="dt-row h"><span>Name</span><span>Domain</span><span>Type</span><span>Status</span></div>
+              <div class="dt-row dim"><span>app files</span><span>datasanitizer.app</span><span>document</span><span>200</span></div>
+              <div class="dt-mark">▸ YOU CLICKED SANITIZE · 4 LINES · 5 VALUES</div>
+              <div class="dt-row hit"><span>batch/</span><span>eu.i.posthog.com</span><span>ping</span><span>200</span></div>
+              <div class="dt-payload">
+                <div class="cap">REQUEST PAYLOAD (TRIMMED)</div>
+<pre>{ "event": "sanitize",
+  "properties": {
+    "trigger": "button",
+    "lines": "2-10",
+    "new_values": "2-5",
+    "categories": { "USER": "2-5", "DOMAIN": "1",
+                    "IP_INT": "1", "HOST": "1", "SID": "1" },
+    "preset": "balanced" } }</pre>
+              </div>
+            </div>
+          </div>
+          <div class="dt-foot" aria-hidden="true"><span>Since you clicked Sanitize: 1 request</span><span>Your text in it: <b>none</b></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 · MAKER'S NOTE ================= -->
+<!-- Maker's note: written in your voice from what you've said about the product. Reword freely, and add your name to .sig if you want it signed. -->
+<section class="sec">
+  <div class="wrap maker">
+    <div class="label"><span class="n">05</span><span>Who built it</span></div>
+    <blockquote>
+      <p><span class="q">“</span>I'm a SOC analyst, and I use Data Sanitizer on my own shifts. I built it because asking an AI about a customer's log shouldn't mean handing over their network.<span class="q">”</span></p>
+      <div class="sig"><b>The maker of Data Sanitizer</b> · SOC analyst</div>
+    </blockquote>
+  </div>
+</section>
+
+<!-- ================= 06 · PRICING ================= -->
+<section class="sec" id="pricing" style="padding-top:0">
+  <span id="compare"></span>
+  <div class="wrap">
+    <div style="border-top:1px solid var(--line);padding-top:clamp(72px,9vw,120px)">
+      <div class="label"><span class="n">06</span><span>Pricing</span></div>
+      <div class="head-row">
+        <h2 class="h2">Free until it's part of your day.</h2>
+        <p class="lede">10 sanitized logs a day, free, no signup. Pro removes the limits. Try every Pro feature for 7 days inside the app — no card.</p>
+      </div>
+      <div class="plans-wrap">
+        <table class="plans">
+          <caption class="sr">Data Sanitizer plans compared</caption>
+          <thead>
+            <tr>
+              <th scope="col">PLAN</th>
+              <th scope="col"><div class="pn">Free</div><div class="amt">$0</div><div class="per">forever, no signup</div></th>
+              <th scope="col"><div class="pn">Monthly</div><div class="amt">$8<small>/mo</small></div><div class="per">cancel anytime</div></th>
+              <th scope="col" class="best"><div class="pn">Yearly — best value</div><div class="amt">$69<small>/yr</small></div><div class="per">$5.75 a month · save 28%</div></th>
+              <th scope="col"><div class="pn">Lifetime</div><div class="amt">$99<small> once</small></div><div class="per">pay once, own it</div><div class="launch-badge" hidden>LAUNCH OFFER — <b data-seats>–</b> LEFT</div></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Sanitized logs per day</th><td>10</td><td>Unlimited</td><td class="best">Unlimited</td><td>Unlimited</td></tr>
+            <tr><th scope="row">Lines per run</th><td>400</td><td>Unlimited</td><td class="best">Unlimited</td><td>Unlimited</td></tr>
+            <tr><th scope="row">Watch list</th><td>5 terms</td><td>Unlimited</td><td class="best">Unlimited</td><td>Unlimited</td></tr>
+            <tr><th scope="row">Custom regex &amp; host patterns</th><td class="no">—</td><td>✓</td><td class="best">✓</td><td>✓</td></tr>
+            <tr><th scope="row">HIPAA / Documents preset</th><td class="no">—</td><td>✓</td><td class="best">✓</td><td>✓</td></tr>
+            <tr><th scope="row">Case history &amp; config export</th><td class="no">—</td><td>✓</td><td class="best">✓</td><td>✓</td></tr>
+            <tr><th scope="row">Full detection engine, Restore, presets, allowlist, save &amp; resume, mapping export</th><td>✓</td><td>✓</td><td class="best">✓</td><td>✓</td></tr>
+            <tr class="buyrow"><th scope="row"><span class="sr">Choose a plan</span></th>
+              <td><a class="btn line block" href="./app/">Start free</a></td>
+              <td><a class="btn line block" data-buy="monthly" href="./app/">Start monthly</a></td>
+              <td class="best"><a class="btn blue block" data-buy="yearly" href="./app/">Choose yearly</a></td>
+              <td><a class="btn line block" data-buy="lifetime" href="./app/">Buy lifetime</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="swipe-hint">SWIPE THE TABLE TO COMPARE PLANS →</p>
+      <div class="plan-cards">
+        <div class="plan-card"><div class="pn">Free</div><div class="amt">$0</div><div class="per">forever, no signup</div>
+          <ul><li>10 sanitized logs a day</li><li>Up to 400 lines per run</li><li>Full detection engine &amp; Restore</li><li>Watch list up to 5 terms</li></ul>
+          <a class="btn line block" href="./app/">Start free</a></div>
+        <div class="plan-card best"><div class="pn">Yearly — best value</div><div class="amt">$69<small>/yr</small></div><div class="per">$5.75 a month · save 28%</div>
+          <ul><li>Unlimited logs and log size</li><li>Custom regex &amp; host patterns</li><li>HIPAA / Documents preset</li><li>Case history &amp; config export</li></ul>
+          <a class="btn white block" data-buy="yearly" href="./app/">Choose yearly</a></div>
+        <div class="plan-card"><div class="pn">Monthly</div><div class="amt">$8<small>/mo</small></div><div class="per">every Pro feature, cancel anytime</div>
+          <a class="btn line block" data-buy="monthly" href="./app/" style="margin-top:18px">Start monthly</a></div>
+        <div class="plan-card"><div class="pn">Lifetime</div><div class="amt">$99<small> once</small></div><div class="per">every Pro feature, pay once</div>
+          <div class="launch-badge" hidden>LAUNCH OFFER — <b data-seats>–</b> LEFT</div>
+          <a class="btn line block" data-buy="lifetime" href="./app/" style="margin-top:18px">Buy lifetime</a></div>
+      </div>
+      <div class="price-notes">
+        <span>14-day money-back on every plan.</span>
+        <span>Lemon Squeezy is Merchant of Record — VAT handled, proper invoice.</span>
+        <a href="mailto:support@datasanitizer.app?subject=Data%20Sanitizer%20%E2%80%94%20team%20licensing">5+ seats for a SOC or DevOps team? Talk to us →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 07 · FAQ ================= -->
+<section class="sec" id="faq" style="padding-top:0">
+  <div class="wrap">
+    <div class="faq-wrap">
+      <div class="a">
+        <div class="label"><span class="n">07</span><span>Questions</span></div>
+        <h2 class="h2">Fair questions.</h2>
+        <p class="lede">Something else? <a href="mailto:support@datasanitizer.app">Write to us</a> — a person answers.</p>
+      </div>
+      <div class="b">
+        <div class="qa"><h3>Is my data really private?</h3><p>Yes. Everything runs in your browser on a static page; no server receives your text, values or mapping. The app sends anonymous usage events — feature names and bucketed counts, never content — which you can turn off in Options, plus a license check when you activate Pro. Details in the <a href="./legal/privacy.html">privacy policy</a>.</p></div>
+        <div class="qa"><h3>What does “consistent tokens” mean?</h3><p>Each unique value gets a stable token like <code>USER_01</code>. If that user appears 40 times — or in tomorrow's log — it's always <code>USER_01</code>, so the AI can still tell which events belong together without seeing the real identity.</p></div>
+        <div class="qa"><h3>Can I get the original values back?</h3><p>Yes. Switch to Restore, paste the AI's reply, and every token is swapped back using the mapping stored only in your browser. You can also export the mapping as JSON or CSV.</p></div>
+        <div class="qa"><h3>Can it remove PII for HIPAA or GDPR?</h3><p>The HIPAA / Documents preset (Pro) adds names, dates, addresses, postal codes, SSNs, phone numbers and record IDs on top of the technical identifiers. It's a best-effort de-identification aid that runs entirely in your browser, not a certified compliance product — review the output before you share it.</p></div>
+        <div class="qa"><h3>How is this different from other “data sanitizers”?</h3><p>Most tools with that name wipe hard drives, and most PII redactors stop at emails and phone numbers. Data Sanitizer cleans text before it reaches an AI, understands infrastructure identifiers, and its tokens are reversible — so you get the real values back.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ================= FINAL CTA + FOOTER ================= -->
+<section class="band final" id="app">
+  <div class="wrap">
+    <div class="swap-sm" role="img" aria-label="The email mgarcia@contoso.com becomes the token USER_01">
+      <span class="from" aria-hidden="true">mgarcia@contoso.com</span>
+      <svg viewBox="0 0 72 56" aria-hidden="true"><path d="M4 28h58M42 8l20 20-20 20" fill="none" stroke="#fff" stroke-width="7"/></svg>
+      <span class="tok inv" aria-hidden="true">USER_01</span>
+    </div>
+    <h2>Paste the log.<br>Keep the hostnames.</h2>
+    <div class="row">
+      <a class="btn white" href="./app/">Open the app — free <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+      <p>Your first log takes about ten seconds. No signup, nothing to install.</p>
+    </div>
+    <footer class="site-foot">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="2" y="2" width="96" height="96" rx="22" fill="#fff"/><g transform="translate(50,50) scale(1.3) translate(-50,-50)"><rect x="24" y="34" width="30" height="10" rx="5" fill="#AEBBF2"/><rect x="58" y="34" width="18" height="10" rx="3" fill="#1435D6"/><rect x="24" y="56" width="20" height="10" rx="5" fill="#1435D6"/><rect x="48" y="56" width="28" height="10" rx="5" fill="#AEBBF2"/></g></svg>
+        Data Sanitizer
+      </a>
+      <nav aria-label="Footer">
+        <a href="./app/">Open app</a><a href="./blog/">Blog</a><a href="#pricing">Pricing</a><a href="./changelog.html">What's new</a><a href="./legal/privacy.html">Privacy</a><a href="./legal/terms.html">Terms</a><a href="./legal/refund.html">Refunds</a><a href="mailto:support@datasanitizer.app">Contact</a>
+      </nav>
+      <div class="copy">© <span id="yr">2026</span> Data Sanitizer · 100% client-side — your data never leaves your device</div>
+    </footer>
+  </div>
+</section>
+
+<script src="./config.js"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  /* ---- Checkout buttons (links live in config.js) ---- */
+  var CHECKOUT = (window.SANITIZER_CONFIG && window.SANITIZER_CONFIG.checkout) || { monthly:'', yearly:'', lifetime:'' };
+  document.querySelectorAll('[data-buy]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      var url = CHECKOUT[a.getAttribute('data-buy')];
+      if(url && url.indexOf('REPLACE') < 0) window.open(url, '_blank', 'noopener');
+      else window.location.href = './app/';
+    });
+  });
+
+  /* ---- Launch banner (config-driven: shows only inside its time window, once a URL is set) ---- */
+  (function(){
+    var B = window.SANITIZER_CONFIG && window.SANITIZER_CONFIG.launch_banner, bar = document.getElementById('launchbar');
+    if(!B || !B.url || !bar) return;
+    var now = Date.now();
+    if((B.from && now < Date.parse(B.from)) || (B.until && now >= Date.parse(B.until))) return;
+    try{ if(sessionStorage.getItem('ds_launchbar_x') === B.url) return; }catch(e){}
+    document.getElementById('lbText').textContent = B.text || '';
+    var a = document.getElementById('lbLink'); a.textContent = B.cta || 'Take a look →';
+    a.href = B.url + (B.url.indexOf('?') < 0 ? '?' : '&') + 'utm_source=datasanitizer.app&utm_medium=banner';
+    bar.hidden = false;
+    document.getElementById('lbX').addEventListener('click', function(){ bar.hidden = true; try{ sessionStorage.setItem('ds_launchbar_x', B.url); }catch(e){} });
+  })();
+
+  /* ---- Lifetime launch-offer badge (honest, config-driven) ---- */
+  (function(){
+    var LO = (window.SANITIZER_CONFIG && window.SANITIZER_CONFIG.lifetime_offer);
+    if(!LO || typeof LO.left !== 'number' || LO.left <= 0) return;
+    var label = LO.left + (LO.total ? ' / ' + LO.total : '') + ' seats';
+    document.querySelectorAll('.launch-badge').forEach(function(badge){
+      var seats = badge.querySelector('[data-seats]'); if(seats) seats.textContent = label;
+      badge.hidden = false;
+    });
+  })();
+
+  /* ---- Interactive playground with sample-log tabs (self-contained, no network) ---- */
+  (function(){
+    var $ = function(id){ return document.getElementById(id); };
+    var out = $('pgOut'), run = $('pgRun'), seg = $('pgSeg'), title = $('pgTitle'), tag = $('pgTag'),
+        hint = $('pgHint'), left = $('pgIn'), tabs = $('pgTabs'), count = $('pgCount');
+    if(!out || !run || !left) return;
+    var S = function(v){ return '<span class="s">'+v+'</span>'; },
+        T = function(cls,v){ return '<span class="t '+cls+'">'+v+'</span>'; },
+        R = function(v){ return '<span class="r">'+v+'</span>'; };
+    var SCENARIOS = {
+      soc: {
+        raw: '2026-01-14 08:16 PaloAlto THREAT srcuser='+S('contoso\\mgarcia')+'\n'
+           + 'src='+S('10.20.5.44')+'  dst=185.220.101.34  action=deny\n'
+           + 'host='+S('SRV-CTX-GW01')+'  sid='+S('S-1-5-21-3623811015-500')+'\n'
+           + 'user='+S('mgarcia@contoso.com')+'  rule="Block-Malicious"',
+        san: '2026-01-14 08:16 PaloAlto THREAT srcuser='+T('u','DOMAIN_01\\USER_01')+'\n'
+           + 'src='+T('i','IP_INT_01')+'  dst=185.220.101.34  action=deny\n'
+           + 'host='+T('h','HOST_01')+'  sid='+T('g','SID_01')+'\n'
+           + 'user='+T('u','USER_01')+'  rule="Block-Malicious"',
+        res: '2026-01-14 08:16 PaloAlto THREAT srcuser='+R('contoso\\mgarcia')+'\n'
+           + 'src='+R('10.20.5.44')+'  dst=185.220.101.34  action=deny\n'
+           + 'host='+R('SRV-CTX-GW01')+'  sid='+R('S-1-5-21-3623811015-500')+'\n'
+           + 'user='+R('mgarcia@contoso.com')+'  rule="Block-Malicious"'
+      },
+      devops: {
+        raw: '2026-01-14T03:22 auth failure\n'
+           + 'user='+S('dsmith@acme.io')+'  host='+S('SRV-DB-01')+'\n'
+           + 'DB_CONN=postgres://svc:'+S('P@ssw0rd!2026')+'@'+S('10.20.5.44')+':5432/orders\n'
+           + 'AWS_KEY='+S('AKIAIOSFODNN7EXAMPLE')+'\n'
+           + 'token='+S('sk-live-9f2Ab7Qk3Rt8Zx1'),
+        san: '2026-01-14T03:22 auth failure\n'
+           + 'user='+T('u','USER_01')+'  host='+T('h','HOST_01')+'\n'
+           + 'DB_CONN=postgres://svc:'+T('k','SECRET_01')+'@'+T('i','IP_INT_01')+':5432/orders\n'
+           + 'AWS_KEY='+T('k','SECRET_02')+'\n'
+           + 'token='+T('k','SECRET_03'),
+        res: '2026-01-14T03:22 auth failure\n'
+           + 'user='+R('dsmith@acme.io')+'  host='+R('SRV-DB-01')+'\n'
+           + 'DB_CONN=postgres://svc:'+R('P@ssw0rd!2026')+'@'+R('10.20.5.44')+':5432/orders\n'
+           + 'AWS_KEY='+R('AKIAIOSFODNN7EXAMPLE')+'\n'
+           + 'token='+R('sk-live-9f2Ab7Qk3Rt8Zx1')
+      },
+      hipaa: {
+        raw: 'Patient: '+S('Sarah Levin')+'   DOB: '+S('1984-03-09')+'\n'
+           + 'MRN: '+S('MRN-4471902')+'   Provider: '+S('Dr. A. Cohen')+'\n'
+           + 'Address: '+S('14 Maple St, Boston MA')+'\n'
+           + 'Note: follow-up scheduled '+S('2026-02-02'),
+        san: 'Patient: '+T('u','NAME_01')+'   DOB: '+T('g','DATE_01')+'\n'
+           + 'MRN: '+T('k','ID_01')+'   Provider: '+T('u','NAME_02')+'\n'
+           + 'Address: '+T('h','ADDRESS_01')+'\n'
+           + 'Note: follow-up scheduled '+T('g','DATE_02'),
+        res: 'Patient: '+R('Sarah Levin')+'   DOB: '+R('1984-03-09')+'\n'
+           + 'MRN: '+R('MRN-4471902')+'   Provider: '+R('Dr. A. Cohen')+'\n'
+           + 'Address: '+R('14 Maple St, Boston MA')+'\n'
+           + 'Note: follow-up scheduled '+R('2026-02-02')
+      }
+    };
+    var current = 'soc';
+    var PLACEHOLDER = '<span class="pg-ph">Hit Sanitize to tokenize every secret, IP, host and user.</span>';
+    function updateCount(){ if(count){ var n = left.querySelectorAll('.s').length; count.textContent = n + (n === 1 ? ' value' : ' values') + ' flagged'; } }
+    function setSeg(view){
+      seg.querySelectorAll('.pgsegbtn').forEach(function(x){
+        var on = x.getAttribute('data-view') === view;
+        x.classList.toggle('active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    function show(view){
+      var sc = SCENARIOS[current];
+      out.classList.remove('flash'); void out.offsetWidth; out.classList.add('flash');
+      if(view === 'res'){ out.innerHTML = sc.res; title.textContent = 'Restored'; tag.textContent = 'Real values back'; }
+      else { out.innerHTML = sc.san; title.textContent = 'What the AI sees'; tag.textContent = 'Safe to share'; }
+      setSeg(view);
+    }
+    function resetPreview(){
+      out.innerHTML = PLACEHOLDER;
+      title.textContent = 'What the AI sees'; tag.textContent = 'Ready';
+      run.hidden = false; seg.hidden = true; setSeg('san');
+      if(hint) hint.textContent = 'Runs right here on this page — nothing is sent anywhere.';
+    }
+    function loadScenario(name){
+      if(!SCENARIOS[name]) return;
+      current = name;
+      left.innerHTML = SCENARIOS[name].raw;
+      updateCount();
+      resetPreview();
+    }
+    run.addEventListener('click', function(){
+      run.hidden = true; seg.hidden = false; show('san');
+      if(hint) hint.textContent = 'Now flip to Restored — that’s what Restore does to the AI’s reply.';
+      var first = seg.querySelector('.pgsegbtn.active'); if(first) first.focus({ preventScroll:true });
+    });
+    seg.addEventListener('click', function(e){
+      var b = e.target.closest('.pgsegbtn'); if(!b) return;
+      show(b.getAttribute('data-view'));
+    });
+    if(tabs) tabs.addEventListener('click', function(e){
+      var b = e.target.closest('.pg-tab'); if(!b) return;
+      tabs.querySelectorAll('.pg-tab').forEach(function(x){
+        var on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      loadScenario(b.getAttribute('data-scenario'));
+    });
+    updateCount();
+  })();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8275c4dfc1f44de288cae2d1872310f9"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

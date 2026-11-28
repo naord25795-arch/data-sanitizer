@@ -1,0 +1,2675 @@
+{
+ "note": "Benchmark baseline (docs/TESTS.md, \"Benchmark\"). Written by node tests/benchmark.js --update; say why in the release NOTES.md.",
+ "version": "1.15.12",
+ "engineSha256": "e58b8cc44ebe6bdbd7c89620d6c0ecdbb243cc2a5dc65cdaf8a8e972e4dc3389",
+ "seed": 9,
+ "cases": 1000,
+ "tolerance": 0.005,
+ "gated": {
+  "NAME.recall": {
+   "value": 0.9671879791475008,
+   "n": 3261
+  },
+  "NAME.precision": {
+   "value": 1,
+   "n": 3171
+  },
+  "NAME.consistency": {
+   "value": 0.9925558312655087,
+   "n": 806
+  },
+  "NAME.type": {
+   "value": 1,
+   "n": 3155
+  },
+  "ORG.recall": {
+   "value": 0.8870431893687708,
+   "n": 1806
+  },
+  "ORG.precision": {
+   "value": 1,
+   "n": 1588
+  },
+  "ORG.consistency": {
+   "value": 1,
+   "n": 310
+  },
+  "ORG.type": {
+   "value": 0.9850187265917603,
+   "n": 1602
+  },
+  "USER.recall": {
+   "value": 0.9750623441396509,
+   "n": 2005
+  },
+  "USER.precision": {
+   "value": 1,
+   "n": 4584
+  },
+  "USER.consistency": {
+   "value": 1,
+   "n": 411
+  },
+  "USER.type": {
+   "value": 0.9754475703324809,
+   "n": 1955
+  },
+  "EMAIL.recall": {
+   "value": 1,
+   "n": 2677
+  },
+  "EMAIL.consistency": {
+   "value": 1,
+   "n": 366
+  },
+  "EMAIL.type": {
+   "value": 1,
+   "n": 2677
+  },
+  "HOST.recall": {
+   "value": 0.9623875715453802,
+   "n": 2446
+  },
+  "HOST.precision": {
+   "value": 1,
+   "n": 2354
+  },
+  "HOST.consistency": {
+   "value": 1,
+   "n": 449
+  },
+  "HOST.type": {
+   "value": 1,
+   "n": 2354
+  },
+  "DOMAIN.recall": {
+   "value": 1,
+   "n": 1761
+  },
+  "DOMAIN.precision": {
+   "value": 1,
+   "n": 1775
+  },
+  "DOMAIN.consistency": {
+   "value": 1,
+   "n": 338
+  },
+  "DOMAIN.type": {
+   "value": 0.9943214082907439,
+   "n": 1761
+  },
+  "IP.recall": {
+   "value": 1,
+   "n": 221
+  },
+  "IP.precision": {
+   "value": 1,
+   "n": 221
+  },
+  "IP.consistency": {
+   "value": 1,
+   "n": 73
+  },
+  "IP.type": {
+   "value": 1,
+   "n": 221
+  },
+  "IP_INT.recall": {
+   "value": 1,
+   "n": 463
+  },
+  "IP_INT.precision": {
+   "value": 1,
+   "n": 463
+  },
+  "IP_INT.consistency": {
+   "value": 1,
+   "n": 28
+  },
+  "IP_INT.type": {
+   "value": 1,
+   "n": 463
+  },
+  "GUID.recall": {
+   "value": 1,
+   "n": 1617
+  },
+  "GUID.precision": {
+   "value": 1,
+   "n": 1617
+  },
+  "GUID.consistency": {
+   "value": 1,
+   "n": 122
+  },
+  "GUID.type": {
+   "value": 1,
+   "n": 1617
+  },
+  "SID.recall": {
+   "value": 1,
+   "n": 293
+  },
+  "SID.precision": {
+   "value": 1,
+   "n": 293
+  },
+  "SID.consistency": {
+   "value": 1,
+   "n": 73
+  },
+  "SID.type": {
+   "value": 1,
+   "n": 293
+  },
+  "SECRET.recall": {
+   "value": 0.9989939637826962,
+   "n": 994
+  },
+  "SECRET.precision": {
+   "value": 1,
+   "n": 993
+  },
+  "SECRET.consistency": {
+   "value": 1,
+   "n": 76
+  },
+  "SECRET.type": {
+   "value": 1,
+   "n": 993
+  },
+  "ID_REF.recall": {
+   "value": 1,
+   "n": 440
+  },
+  "ID_REF.precision": {
+   "value": 1,
+   "n": 440
+  },
+  "ID_REF.consistency": {
+   "value": 1,
+   "n": 75
+  },
+  "ID_REF.type": {
+   "value": 1,
+   "n": 440
+  },
+  "GEO.recall": {
+   "value": 0.8987161198288159,
+   "n": 701
+  },
+  "GEO.precision": {
+   "value": 1,
+   "n": 630
+  },
+  "GEO.consistency": {
+   "value": 1,
+   "n": 87
+  },
+  "GEO.type": {
+   "value": 1,
+   "n": 630
+  },
+  "PHONE.recall": {
+   "value": 1,
+   "n": 482
+  },
+  "PHONE.precision": {
+   "value": 1,
+   "n": 482
+  },
+  "PHONE.consistency": {
+   "value": 1,
+   "n": 11
+  },
+  "PHONE.type": {
+   "value": 1,
+   "n": 482
+  },
+  "CARD.recall": {
+   "value": 1,
+   "n": 73
+  },
+  "CARD.precision": {
+   "value": 1,
+   "n": 75
+  },
+  "CARD.type": {
+   "value": 1,
+   "n": 73
+  },
+  "SSN.recall": {
+   "value": 1,
+   "n": 74
+  },
+  "SSN.precision": {
+   "value": 1,
+   "n": 74
+  },
+  "SSN.type": {
+   "value": 1,
+   "n": 74
+  },
+  "IBAN.recall": {
+   "value": 1,
+   "n": 73
+  },
+  "IBAN.precision": {
+   "value": 1,
+   "n": 71
+  },
+  "IBAN.type": {
+   "value": 0.9726027397260274,
+   "n": 73
+  },
+  "CLOUD.recall": {
+   "value": 1,
+   "n": 370
+  },
+  "CLOUD.precision": {
+   "value": 1,
+   "n": 402
+  },
+  "CLOUD.consistency": {
+   "value": 1,
+   "n": 76
+  },
+  "CLOUD.type": {
+   "value": 1,
+   "n": 370
+  },
+  "MAC.recall": {
+   "value": 1,
+   "n": 75
+  },
+  "MAC.precision": {
+   "value": 1,
+   "n": 75
+  },
+  "MAC.type": {
+   "value": 1,
+   "n": 75
+  },
+  "decoy.SOC ticket number": {
+   "value": 1,
+   "n": 332
+  },
+  "decoy.button": {
+   "value": 1,
+   "n": 149
+  },
+  "decoy.IOC IP": {
+   "value": 1,
+   "n": 732
+  },
+  "decoy.Fixture 2 line": {
+   "value": 1,
+   "n": 353
+  },
+  "decoy.closing": {
+   "value": 1,
+   "n": 298
+  },
+  "decoy.alert title": {
+   "value": 1,
+   "n": 443
+  },
+  "decoy.file hash": {
+   "value": 1,
+   "n": 224
+  },
+  "decoy.prose word": {
+   "value": 1,
+   "n": 488
+  },
+  "decoy.schema name": {
+   "value": 1,
+   "n": 783
+  },
+  "decoy.product name": {
+   "value": 1,
+   "n": 343
+  },
+  "decoy.client app": {
+   "value": 1,
+   "n": 270
+  },
+  "decoy.result code": {
+   "value": 1,
+   "n": 270
+  },
+  "decoy.CA status": {
+   "value": 1,
+   "n": 270
+  },
+  "decoy.public link": {
+   "value": 1,
+   "n": 74
+  },
+  "decoy.defanged IOC": {
+   "value": 1,
+   "n": 74
+  },
+  "decoy.security term": {
+   "value": 1,
+   "n": 427
+  },
+  "decoy.built-in account": {
+   "value": 1,
+   "n": 219
+  },
+  "decoy.process name": {
+   "value": 1,
+   "n": 672
+  },
+  "decoy.date-stamped label": {
+   "value": 1,
+   "n": 75
+  },
+  "decoy.public domain": {
+   "value": 1,
+   "n": 187
+  },
+  "decoy.file name": {
+   "value": 1,
+   "n": 74
+  },
+  "decoy.user agent": {
+   "value": 1,
+   "n": 74
+  },
+  "decoy.ID-shaped number, no ID label": {
+   "value": 1,
+   "n": 73
+  },
+  "decoy.well-known SID": {
+   "value": 1,
+   "n": 74
+  },
+  "decoy.command line": {
+   "value": 1,
+   "n": 63
+  },
+  "structure.json": {
+   "value": 1,
+   "n": 368
+  },
+  "structure.csvjson": {
+   "value": 1,
+   "n": 223
+  },
+  "structure.links": {
+   "value": 1,
+   "n": 668
+  },
+  "structure.restore": {
+   "value": 0.7585,
+   "n": 2000
+  },
+  "structure.restoreTokens": {
+   "value": 0.9995578889195911,
+   "n": 18095
+  },
+  "structure.restoreLate": {
+   "value": 1,
+   "n": 2000
+  },
+  "structure.oneWay": {
+   "value": 1,
+   "n": 1213
+  },
+  "structure.around": {
+   "value": 1,
+   "n": 19308
+  },
+  "structure.aligned": {
+   "value": 1,
+   "n": 2000
+  },
+  "banner.recall": {
+   "value": 0.8057142857142857,
+   "n": 525
+  },
+  "banner.precision": {
+   "value": 1,
+   "n": 423
+  },
+  "banner.category": {
+   "value": 0.9858156028368794,
+   "n": 423
+  },
+  "notes.precision": {
+   "value": 1,
+   "n": 2120
+  },
+  "notes.coverage": {
+   "value": 0.9545249887438091,
+   "n": 2221
+  },
+  "notes.clean": {
+   "value": 1,
+   "n": 2120
+  },
+  "notes.set.precision": {
+   "value": 1,
+   "n": 1501
+  },
+  "notes.set.coverage": {
+   "value": 0.9485199485199485,
+   "n": 1554
+  },
+  "notes.set.clean": {
+   "value": 1,
+   "n": 1501
+  },
+  "files.NAME.recall": {
+   "value": 1,
+   "n": 1277
+  },
+  "files.NAME.precision": {
+   "value": 1,
+   "n": 1277
+  },
+  "files.NAME.consistency": {
+   "value": 1,
+   "n": 345
+  },
+  "files.NAME.type": {
+   "value": 1,
+   "n": 1277
+  },
+  "files.USER.recall": {
+   "value": 1,
+   "n": 1285
+  },
+  "files.USER.precision": {
+   "value": 1,
+   "n": 2574
+  },
+  "files.USER.consistency": {
+   "value": 1,
+   "n": 365
+  },
+  "files.USER.type": {
+   "value": 1,
+   "n": 1285
+  },
+  "files.EMAIL.recall": {
+   "value": 1,
+   "n": 1289
+  },
+  "files.EMAIL.consistency": {
+   "value": 1,
+   "n": 341
+  },
+  "files.EMAIL.type": {
+   "value": 1,
+   "n": 1289
+  },
+  "files.HOST.recall": {
+   "value": 1,
+   "n": 1664
+  },
+  "files.HOST.precision": {
+   "value": 1,
+   "n": 1664
+  },
+  "files.HOST.consistency": {
+   "value": 1,
+   "n": 430
+  },
+  "files.HOST.type": {
+   "value": 1,
+   "n": 1664
+  },
+  "files.DOMAIN.recall": {
+   "value": 1,
+   "n": 972
+  },
+  "files.DOMAIN.precision": {
+   "value": 1,
+   "n": 972
+  },
+  "files.DOMAIN.consistency": {
+   "value": 1,
+   "n": 40
+  },
+  "files.DOMAIN.type": {
+   "value": 1,
+   "n": 972
+  },
+  "files.GEO.recall": {
+   "value": 1,
+   "n": 542
+  },
+  "files.GEO.precision": {
+   "value": 1,
+   "n": 542
+  },
+  "files.GEO.consistency": {
+   "value": 1,
+   "n": 20
+  },
+  "files.GEO.type": {
+   "value": 1,
+   "n": 542
+  },
+  "files.decoy.schema name": {
+   "value": 1,
+   "n": 522
+  },
+  "files.decoy.process name": {
+   "value": 1,
+   "n": 522
+  },
+  "files.decoy.command line": {
+   "value": 1,
+   "n": 522
+  },
+  "files.decoy.IOC IP": {
+   "value": 1,
+   "n": 1064
+  },
+  "files.decoy.product name": {
+   "value": 1,
+   "n": 570
+  },
+  "files.decoy.client app": {
+   "value": 1,
+   "n": 542
+  },
+  "files.decoy.CA status": {
+   "value": 1,
+   "n": 542
+  },
+  "files.decoy.alert title": {
+   "value": 1,
+   "n": 225
+  },
+  "files.decoy.Fixture 2 line": {
+   "value": 1,
+   "n": 225
+  },
+  "files.structure.csvjson": {
+   "value": 1,
+   "n": 28
+  },
+  "files.structure.restore": {
+   "value": 0.9875,
+   "n": 80
+  },
+  "files.structure.restoreTokens": {
+   "value": 1,
+   "n": 7029
+  },
+  "files.structure.restoreLate": {
+   "value": 1,
+   "n": 80
+  },
+  "files.structure.around": {
+   "value": 1,
+   "n": 7029
+  },
+  "files.structure.aligned": {
+   "value": 1,
+   "n": 80
+  },
+  "order.ORG.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "order.ORG.precision": {
+   "value": 1,
+   "n": 29
+  },
+  "order.ORG.type": {
+   "value": 1,
+   "n": 20
+  },
+  "order.USER.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "order.USER.precision": {
+   "value": 1,
+   "n": 28
+  },
+  "order.USER.type": {
+   "value": 1,
+   "n": 20
+  },
+  "order.HOST.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "order.HOST.precision": {
+   "value": 1,
+   "n": 42
+  },
+  "order.HOST.type": {
+   "value": 1,
+   "n": 20
+  },
+  "order.GUID.recall": {
+   "value": 0.75,
+   "n": 80
+  },
+  "order.GUID.precision": {
+   "value": 1,
+   "n": 60
+  },
+  "order.GUID.consistency": {
+   "value": 1,
+   "n": 20
+  },
+  "order.GUID.type": {
+   "value": 0.75,
+   "n": 80
+  },
+  "order.SID.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "order.SID.type": {
+   "value": 0,
+   "n": 20
+  },
+  "order.SECRET.recall": {
+   "value": 0.925,
+   "n": 40
+  },
+  "order.SECRET.precision": {
+   "value": 1,
+   "n": 30
+  },
+  "order.SECRET.type": {
+   "value": 0.75,
+   "n": 40
+  },
+  "order.CARD.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "order.CARD.precision": {
+   "value": 1,
+   "n": 20
+  },
+  "order.CARD.type": {
+   "value": 1,
+   "n": 20
+  },
+  "order.CLOUD.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "order.CLOUD.precision": {
+   "value": 1,
+   "n": 20
+  },
+  "order.CLOUD.type": {
+   "value": 0.55,
+   "n": 20
+  },
+  "order.MAC.precision": {
+   "value": 0,
+   "n": 20
+  },
+  "order.SSN.precision": {
+   "value": 1,
+   "n": 20
+  },
+  "order.decoy.schema name": {
+   "value": 1,
+   "n": 66
+  },
+  "order.decoy.IOC IP": {
+   "value": 0,
+   "n": 20
+  },
+  "order.structure.restore": {
+   "value": 0.94375,
+   "n": 160
+  },
+  "order.structure.restoreTokens": {
+   "value": 0.9497206703910615,
+   "n": 179
+  },
+  "order.structure.restoreLate": {
+   "value": 1,
+   "n": 160
+  },
+  "order.structure.oneWay": {
+   "value": 0.8333333333333334,
+   "n": 60
+  },
+  "order.structure.around": {
+   "value": 1,
+   "n": 249
+  },
+  "order.structure.aligned": {
+   "value": 1,
+   "n": 160
+  },
+  "tidy.NAME.recall": {
+   "value": 0.967741935483871,
+   "n": 186
+  },
+  "tidy.NAME.precision": {
+   "value": 1,
+   "n": 190
+  },
+  "tidy.NAME.consistency": {
+   "value": 1,
+   "n": 58
+  },
+  "tidy.NAME.type": {
+   "value": 1,
+   "n": 180
+  },
+  "tidy.USER.recall": {
+   "value": 0.8333333333333334,
+   "n": 180
+  },
+  "tidy.USER.precision": {
+   "value": 1,
+   "n": 260
+  },
+  "tidy.USER.consistency": {
+   "value": 1,
+   "n": 46
+  },
+  "tidy.USER.type": {
+   "value": 0.9333333333333333,
+   "n": 150
+  },
+  "tidy.EMAIL.recall": {
+   "value": 1,
+   "n": 120
+  },
+  "tidy.EMAIL.type": {
+   "value": 1,
+   "n": 120
+  },
+  "tidy.HOST.recall": {
+   "value": 0.963855421686747,
+   "n": 166
+  },
+  "tidy.HOST.precision": {
+   "value": 1,
+   "n": 160
+  },
+  "tidy.HOST.consistency": {
+   "value": 1,
+   "n": 62
+  },
+  "tidy.HOST.type": {
+   "value": 1,
+   "n": 160
+  },
+  "tidy.DOMAIN.recall": {
+   "value": 1,
+   "n": 60
+  },
+  "tidy.DOMAIN.precision": {
+   "value": 1,
+   "n": 60
+  },
+  "tidy.DOMAIN.type": {
+   "value": 1,
+   "n": 60
+  },
+  "tidy.IP.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.IP.precision": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.IP.type": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.IP_INT.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.IP_INT.precision": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.IP_INT.type": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.GUID.recall": {
+   "value": 1,
+   "n": 40
+  },
+  "tidy.GUID.precision": {
+   "value": 1,
+   "n": 40
+  },
+  "tidy.GUID.type": {
+   "value": 1,
+   "n": 40
+  },
+  "tidy.decoy.time": {
+   "value": 1,
+   "n": 40
+  },
+  "tidy.decoy.button": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.decoy.IOC IP": {
+   "value": 1,
+   "n": 40
+  },
+  "tidy.decoy.Fixture 2 line": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.decoy.alert title": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.decoy.product name": {
+   "value": 1,
+   "n": 20
+  },
+  "tidy.decoy.process name": {
+   "value": 1,
+   "n": 80
+  },
+  "tidy.structure.restore": {
+   "value": 0.5142857142857142,
+   "n": 140
+  },
+  "tidy.structure.restoreTokens": {
+   "value": 0.976,
+   "n": 750
+  },
+  "tidy.structure.restoreLate": {
+   "value": 1,
+   "n": 140
+  },
+  "tidy.structure.around": {
+   "value": 1,
+   "n": 750
+  },
+  "tidy.structure.aligned": {
+   "value": 1,
+   "n": 140
+  },
+  "gen.NAME.recall": {
+   "value": 1,
+   "n": 60
+  },
+  "gen.NAME.precision": {
+   "value": 1,
+   "n": 60
+  },
+  "gen.NAME.type": {
+   "value": 1,
+   "n": 60
+  },
+  "gen.USER.recall": {
+   "value": 1,
+   "n": 825
+  },
+  "gen.USER.precision": {
+   "value": 0.9959677419354839,
+   "n": 992
+  },
+  "gen.USER.consistency": {
+   "value": 1,
+   "n": 257
+  },
+  "gen.USER.type": {
+   "value": 1,
+   "n": 825
+  },
+  "gen.EMAIL.recall": {
+   "value": 1,
+   "n": 163
+  },
+  "gen.EMAIL.type": {
+   "value": 1,
+   "n": 163
+  },
+  "gen.HOST.recall": {
+   "value": 1,
+   "n": 1037
+  },
+  "gen.HOST.precision": {
+   "value": 1,
+   "n": 1037
+  },
+  "gen.HOST.consistency": {
+   "value": 0.9957805907172996,
+   "n": 237
+  },
+  "gen.HOST.type": {
+   "value": 1,
+   "n": 1037
+  },
+  "gen.DOMAIN.recall": {
+   "value": 1,
+   "n": 435
+  },
+  "gen.DOMAIN.precision": {
+   "value": 1,
+   "n": 432
+  },
+  "gen.DOMAIN.consistency": {
+   "value": 1,
+   "n": 118
+  },
+  "gen.DOMAIN.type": {
+   "value": 0.993103448275862,
+   "n": 435
+  },
+  "gen.IP_INT.recall": {
+   "value": 1,
+   "n": 440
+  },
+  "gen.IP_INT.precision": {
+   "value": 1,
+   "n": 440
+  },
+  "gen.IP_INT.consistency": {
+   "value": 1,
+   "n": 87
+  },
+  "gen.IP_INT.type": {
+   "value": 1,
+   "n": 440
+  },
+  "gen.GUID.recall": {
+   "value": 1,
+   "n": 330
+  },
+  "gen.GUID.precision": {
+   "value": 1,
+   "n": 330
+  },
+  "gen.GUID.consistency": {
+   "value": 1,
+   "n": 40
+  },
+  "gen.GUID.type": {
+   "value": 1,
+   "n": 330
+  },
+  "gen.SID.recall": {
+   "value": 1,
+   "n": 40
+  },
+  "gen.SID.precision": {
+   "value": 1,
+   "n": 40
+  },
+  "gen.SID.type": {
+   "value": 1,
+   "n": 40
+  },
+  "gen.SECRET.recall": {
+   "value": 1,
+   "n": 40
+  },
+  "gen.SECRET.precision": {
+   "value": 1,
+   "n": 40
+  },
+  "gen.SECRET.type": {
+   "value": 1,
+   "n": 40
+  },
+  "gen.GEO.recall": {
+   "value": 1,
+   "n": 20
+  },
+  "gen.GEO.precision": {
+   "value": 1,
+   "n": 20
+  },
+  "gen.GEO.type": {
+   "value": 1,
+   "n": 20
+  },
+  "gen.CLOUD.recall": {
+   "value": 1,
+   "n": 351
+  },
+  "gen.CLOUD.precision": {
+   "value": 1,
+   "n": 351
+  },
+  "gen.CLOUD.consistency": {
+   "value": 1,
+   "n": 112
+  },
+  "gen.CLOUD.type": {
+   "value": 1,
+   "n": 351
+  },
+  "gen.MAC.recall": {
+   "value": 1,
+   "n": 100
+  },
+  "gen.MAC.precision": {
+   "value": 1,
+   "n": 100
+  },
+  "gen.MAC.type": {
+   "value": 1,
+   "n": 100
+  },
+  "gen.decoy.schema name": {
+   "value": 1,
+   "n": 400
+  },
+  "gen.decoy.alert title": {
+   "value": 1,
+   "n": 126
+  },
+  "gen.decoy.process name": {
+   "value": 1,
+   "n": 70
+  },
+  "gen.decoy.file hash": {
+   "value": 1,
+   "n": 50
+  },
+  "gen.decoy.user agent": {
+   "value": 1,
+   "n": 139
+  },
+  "gen.decoy.IOC IP": {
+   "value": 1,
+   "n": 166
+  },
+  "gen.decoy.file name": {
+   "value": 1,
+   "n": 20
+  },
+  "gen.decoy.well-known SID": {
+   "value": 1,
+   "n": 10
+  },
+  "gen.decoy.defanged IOC": {
+   "value": 1,
+   "n": 5
+  },
+  "gen.structure.json": {
+   "value": 1,
+   "n": 223
+  },
+  "gen.structure.links": {
+   "value": 1,
+   "n": 31
+  },
+  "gen.structure.restore": {
+   "value": 0.9894736842105263,
+   "n": 380
+  },
+  "gen.structure.restoreTokens": {
+   "value": 1,
+   "n": 3798
+  },
+  "gen.structure.restoreLate": {
+   "value": 1,
+   "n": 380
+  },
+  "gen.structure.oneWay": {
+   "value": 1,
+   "n": 40
+  },
+  "gen.structure.around": {
+   "value": 0.9992183428869202,
+   "n": 3838
+  },
+  "gen.structure.aligned": {
+   "value": 1,
+   "n": 380
+  }
+ },
+ "summary": {
+  "rows": {
+   "NAME": {
+    "values": 3261,
+    "recall": 0.9671879791475008,
+    "leaked": 107,
+    "precision": 1,
+    "tp": 3171,
+    "fp": 0,
+    "consistency": 0.9925558312655087,
+    "ents": 806,
+    "type": 1,
+    "masked": 3155
+   },
+   "ORG": {
+    "values": 1806,
+    "recall": 0.8870431893687708,
+    "leaked": 204,
+    "precision": 1,
+    "tp": 1588,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 310,
+    "type": 0.9850187265917603,
+    "masked": 1602
+   },
+   "USER": {
+    "values": 2005,
+    "recall": 0.9750623441396509,
+    "leaked": 50,
+    "precision": 1,
+    "tp": 4584,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 411,
+    "type": 0.9754475703324809,
+    "masked": 1955
+   },
+   "EMAIL": {
+    "values": 2677,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 4584,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 366,
+    "type": 1,
+    "masked": 2677
+   },
+   "HOST": {
+    "values": 2446,
+    "recall": 0.9623875715453802,
+    "leaked": 92,
+    "precision": 1,
+    "tp": 2354,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 449,
+    "type": 1,
+    "masked": 2354
+   },
+   "DOMAIN": {
+    "values": 1761,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 1775,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 338,
+    "type": 0.9943214082907439,
+    "masked": 1761
+   },
+   "IP": {
+    "values": 221,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 221,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 73,
+    "type": 1,
+    "masked": 221
+   },
+   "IP_INT": {
+    "values": 463,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 463,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 28,
+    "type": 1,
+    "masked": 463
+   },
+   "GUID": {
+    "values": 1617,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 1617,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 122,
+    "type": 1,
+    "masked": 1617
+   },
+   "SID": {
+    "values": 293,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 293,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 73,
+    "type": 1,
+    "masked": 293
+   },
+   "SECRET": {
+    "values": 994,
+    "recall": 0.9989939637826962,
+    "leaked": 1,
+    "precision": 1,
+    "tp": 993,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 76,
+    "type": 1,
+    "masked": 993
+   },
+   "ID_REF": {
+    "values": 440,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 440,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 75,
+    "type": 1,
+    "masked": 440
+   },
+   "GEO": {
+    "values": 701,
+    "recall": 0.8987161198288159,
+    "leaked": 71,
+    "precision": 1,
+    "tp": 630,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 87,
+    "type": 1,
+    "masked": 630
+   },
+   "PHONE": {
+    "values": 482,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 482,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 11,
+    "type": 1,
+    "masked": 482
+   },
+   "CARD": {
+    "values": 73,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 75,
+    "fp": 0,
+    "consistency": null,
+    "ents": 0,
+    "type": 1,
+    "masked": 73
+   },
+   "SSN": {
+    "values": 74,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 74,
+    "fp": 0,
+    "consistency": null,
+    "ents": 0,
+    "type": 1,
+    "masked": 74
+   },
+   "IBAN": {
+    "values": 73,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 71,
+    "fp": 0,
+    "consistency": null,
+    "ents": 0,
+    "type": 0.9726027397260274,
+    "masked": 73
+   },
+   "CLOUD": {
+    "values": 370,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 402,
+    "fp": 0,
+    "consistency": 1,
+    "ents": 76,
+    "type": 1,
+    "masked": 370
+   },
+   "MAC": {
+    "values": 75,
+    "recall": 1,
+    "leaked": 0,
+    "precision": 1,
+    "tp": 75,
+    "fp": 0,
+    "consistency": null,
+    "ents": 0,
+    "type": 1,
+    "masked": 75
+   }
+  },
+  "decoys": {
+   "SOC ticket number": {
+    "kept": 332,
+    "total": 332,
+    "rate": 1
+   },
+   "button": {
+    "kept": 149,
+    "total": 149,
+    "rate": 1
+   },
+   "IOC IP": {
+    "kept": 732,
+    "total": 732,
+    "rate": 1
+   },
+   "Fixture 2 line": {
+    "kept": 353,
+    "total": 353,
+    "rate": 1
+   },
+   "closing": {
+    "kept": 298,
+    "total": 298,
+    "rate": 1
+   },
+   "alert title": {
+    "kept": 443,
+    "total": 443,
+    "rate": 1
+   },
+   "file hash": {
+    "kept": 224,
+    "total": 224,
+    "rate": 1
+   },
+   "prose word": {
+    "kept": 488,
+    "total": 488,
+    "rate": 1
+   },
+   "schema name": {
+    "kept": 783,
+    "total": 783,
+    "rate": 1
+   },
+   "product name": {
+    "kept": 343,
+    "total": 343,
+    "rate": 1
+   },
+   "client app": {
+    "kept": 270,
+    "total": 270,
+    "rate": 1
+   },
+   "result code": {
+    "kept": 270,
+    "total": 270,
+    "rate": 1
+   },
+   "CA status": {
+    "kept": 270,
+    "total": 270,
+    "rate": 1
+   },
+   "public link": {
+    "kept": 74,
+    "total": 74,
+    "rate": 1
+   },
+   "defanged IOC": {
+    "kept": 74,
+    "total": 74,
+    "rate": 1
+   },
+   "security term": {
+    "kept": 427,
+    "total": 427,
+    "rate": 1
+   },
+   "built-in account": {
+    "kept": 219,
+    "total": 219,
+    "rate": 1
+   },
+   "process name": {
+    "kept": 672,
+    "total": 672,
+    "rate": 1
+   },
+   "date-stamped label": {
+    "kept": 75,
+    "total": 75,
+    "rate": 1
+   },
+   "public domain": {
+    "kept": 187,
+    "total": 187,
+    "rate": 1
+   },
+   "file name": {
+    "kept": 74,
+    "total": 74,
+    "rate": 1
+   },
+   "user agent": {
+    "kept": 74,
+    "total": 74,
+    "rate": 1
+   },
+   "ID-shaped number, no ID label": {
+    "kept": 73,
+    "total": 73,
+    "rate": 1
+   },
+   "well-known SID": {
+    "kept": 74,
+    "total": 74,
+    "rate": 1
+   },
+   "command line": {
+    "kept": 63,
+    "total": 63,
+    "rate": 1
+   }
+  },
+  "structure": {
+   "json": {
+    "ok": 368,
+    "total": 368,
+    "rate": 1
+   },
+   "csvjson": {
+    "ok": 223,
+    "total": 223,
+    "rate": 1
+   },
+   "links": {
+    "ok": 668,
+    "total": 668,
+    "rate": 1
+   },
+   "restore": {
+    "ok": 1517,
+    "total": 2000,
+    "rate": 0.7585
+   },
+   "restoreTokens": {
+    "ok": 18087,
+    "total": 18095,
+    "rate": 0.9995578889195911
+   },
+   "restoreLate": {
+    "ok": 2000,
+    "total": 2000,
+    "rate": 1
+   },
+   "oneWay": {
+    "ok": 1213,
+    "total": 1213,
+    "rate": 1
+   },
+   "around": {
+    "ok": 19308,
+    "total": 19308,
+    "rate": 1
+   },
+   "aligned": {
+    "ok": 2000,
+    "total": 2000,
+    "rate": 1
+   }
+  }
+ },
+ "resolver": {
+  "note": "The scores with the resolver of R15 on (node tests/benchmark.js --resolver --update).",
+  "version": "1.15.12",
+  "engineSha256": "e58b8cc44ebe6bdbd7c89620d6c0ecdbb243cc2a5dc65cdaf8a8e972e4dc3389",
+  "gated": {
+   "NAME.recall": {
+    "value": 0.9671879791475008,
+    "n": 3261
+   },
+   "NAME.precision": {
+    "value": 1,
+    "n": 3171
+   },
+   "NAME.consistency": {
+    "value": 0.9925558312655087,
+    "n": 806
+   },
+   "NAME.type": {
+    "value": 1,
+    "n": 3155
+   },
+   "ORG.recall": {
+    "value": 0.8870431893687708,
+    "n": 1806
+   },
+   "ORG.precision": {
+    "value": 1,
+    "n": 1588
+   },
+   "ORG.consistency": {
+    "value": 1,
+    "n": 310
+   },
+   "ORG.type": {
+    "value": 0.9850187265917603,
+    "n": 1602
+   },
+   "USER.recall": {
+    "value": 0.9750623441396509,
+    "n": 2005
+   },
+   "USER.precision": {
+    "value": 1,
+    "n": 4584
+   },
+   "USER.consistency": {
+    "value": 1,
+    "n": 411
+   },
+   "USER.type": {
+    "value": 0.9754475703324809,
+    "n": 1955
+   },
+   "EMAIL.recall": {
+    "value": 1,
+    "n": 2677
+   },
+   "EMAIL.consistency": {
+    "value": 1,
+    "n": 366
+   },
+   "EMAIL.type": {
+    "value": 1,
+    "n": 2677
+   },
+   "HOST.recall": {
+    "value": 0.9623875715453802,
+    "n": 2446
+   },
+   "HOST.precision": {
+    "value": 1,
+    "n": 2354
+   },
+   "HOST.consistency": {
+    "value": 1,
+    "n": 449
+   },
+   "HOST.type": {
+    "value": 1,
+    "n": 2354
+   },
+   "DOMAIN.recall": {
+    "value": 1,
+    "n": 1761
+   },
+   "DOMAIN.precision": {
+    "value": 1,
+    "n": 1775
+   },
+   "DOMAIN.consistency": {
+    "value": 1,
+    "n": 338
+   },
+   "DOMAIN.type": {
+    "value": 0.9943214082907439,
+    "n": 1761
+   },
+   "IP.recall": {
+    "value": 1,
+    "n": 221
+   },
+   "IP.precision": {
+    "value": 1,
+    "n": 221
+   },
+   "IP.consistency": {
+    "value": 1,
+    "n": 73
+   },
+   "IP.type": {
+    "value": 1,
+    "n": 221
+   },
+   "IP_INT.recall": {
+    "value": 1,
+    "n": 463
+   },
+   "IP_INT.precision": {
+    "value": 1,
+    "n": 463
+   },
+   "IP_INT.consistency": {
+    "value": 1,
+    "n": 28
+   },
+   "IP_INT.type": {
+    "value": 1,
+    "n": 463
+   },
+   "GUID.recall": {
+    "value": 1,
+    "n": 1617
+   },
+   "GUID.precision": {
+    "value": 1,
+    "n": 1617
+   },
+   "GUID.consistency": {
+    "value": 1,
+    "n": 122
+   },
+   "GUID.type": {
+    "value": 1,
+    "n": 1617
+   },
+   "SID.recall": {
+    "value": 1,
+    "n": 293
+   },
+   "SID.precision": {
+    "value": 1,
+    "n": 293
+   },
+   "SID.consistency": {
+    "value": 1,
+    "n": 73
+   },
+   "SID.type": {
+    "value": 1,
+    "n": 293
+   },
+   "SECRET.recall": {
+    "value": 0.9989939637826962,
+    "n": 994
+   },
+   "SECRET.precision": {
+    "value": 1,
+    "n": 993
+   },
+   "SECRET.consistency": {
+    "value": 1,
+    "n": 76
+   },
+   "SECRET.type": {
+    "value": 1,
+    "n": 993
+   },
+   "ID_REF.recall": {
+    "value": 1,
+    "n": 440
+   },
+   "ID_REF.precision": {
+    "value": 1,
+    "n": 440
+   },
+   "ID_REF.consistency": {
+    "value": 1,
+    "n": 75
+   },
+   "ID_REF.type": {
+    "value": 1,
+    "n": 440
+   },
+   "GEO.recall": {
+    "value": 0.8987161198288159,
+    "n": 701
+   },
+   "GEO.precision": {
+    "value": 1,
+    "n": 630
+   },
+   "GEO.consistency": {
+    "value": 1,
+    "n": 87
+   },
+   "GEO.type": {
+    "value": 1,
+    "n": 630
+   },
+   "PHONE.recall": {
+    "value": 1,
+    "n": 482
+   },
+   "PHONE.precision": {
+    "value": 1,
+    "n": 482
+   },
+   "PHONE.consistency": {
+    "value": 1,
+    "n": 11
+   },
+   "PHONE.type": {
+    "value": 1,
+    "n": 482
+   },
+   "CARD.recall": {
+    "value": 1,
+    "n": 73
+   },
+   "CARD.precision": {
+    "value": 1,
+    "n": 75
+   },
+   "CARD.type": {
+    "value": 1,
+    "n": 73
+   },
+   "SSN.recall": {
+    "value": 1,
+    "n": 74
+   },
+   "SSN.precision": {
+    "value": 1,
+    "n": 74
+   },
+   "SSN.type": {
+    "value": 1,
+    "n": 74
+   },
+   "IBAN.recall": {
+    "value": 1,
+    "n": 73
+   },
+   "IBAN.precision": {
+    "value": 1,
+    "n": 71
+   },
+   "IBAN.type": {
+    "value": 0.9726027397260274,
+    "n": 73
+   },
+   "CLOUD.recall": {
+    "value": 1,
+    "n": 370
+   },
+   "CLOUD.precision": {
+    "value": 1,
+    "n": 402
+   },
+   "CLOUD.consistency": {
+    "value": 1,
+    "n": 76
+   },
+   "CLOUD.type": {
+    "value": 1,
+    "n": 370
+   },
+   "MAC.recall": {
+    "value": 1,
+    "n": 75
+   },
+   "MAC.precision": {
+    "value": 1,
+    "n": 75
+   },
+   "MAC.type": {
+    "value": 1,
+    "n": 75
+   },
+   "decoy.SOC ticket number": {
+    "value": 1,
+    "n": 332
+   },
+   "decoy.button": {
+    "value": 1,
+    "n": 149
+   },
+   "decoy.IOC IP": {
+    "value": 1,
+    "n": 732
+   },
+   "decoy.Fixture 2 line": {
+    "value": 1,
+    "n": 353
+   },
+   "decoy.closing": {
+    "value": 1,
+    "n": 298
+   },
+   "decoy.alert title": {
+    "value": 1,
+    "n": 443
+   },
+   "decoy.file hash": {
+    "value": 1,
+    "n": 224
+   },
+   "decoy.prose word": {
+    "value": 1,
+    "n": 488
+   },
+   "decoy.schema name": {
+    "value": 1,
+    "n": 783
+   },
+   "decoy.product name": {
+    "value": 1,
+    "n": 343
+   },
+   "decoy.client app": {
+    "value": 1,
+    "n": 270
+   },
+   "decoy.result code": {
+    "value": 1,
+    "n": 270
+   },
+   "decoy.CA status": {
+    "value": 1,
+    "n": 270
+   },
+   "decoy.public link": {
+    "value": 1,
+    "n": 74
+   },
+   "decoy.defanged IOC": {
+    "value": 1,
+    "n": 74
+   },
+   "decoy.security term": {
+    "value": 1,
+    "n": 427
+   },
+   "decoy.built-in account": {
+    "value": 1,
+    "n": 219
+   },
+   "decoy.process name": {
+    "value": 1,
+    "n": 672
+   },
+   "decoy.date-stamped label": {
+    "value": 1,
+    "n": 75
+   },
+   "decoy.public domain": {
+    "value": 1,
+    "n": 187
+   },
+   "decoy.file name": {
+    "value": 1,
+    "n": 74
+   },
+   "decoy.user agent": {
+    "value": 1,
+    "n": 74
+   },
+   "decoy.ID-shaped number, no ID label": {
+    "value": 1,
+    "n": 73
+   },
+   "decoy.well-known SID": {
+    "value": 1,
+    "n": 74
+   },
+   "decoy.command line": {
+    "value": 1,
+    "n": 63
+   },
+   "structure.json": {
+    "value": 1,
+    "n": 368
+   },
+   "structure.csvjson": {
+    "value": 1,
+    "n": 223
+   },
+   "structure.links": {
+    "value": 1,
+    "n": 668
+   },
+   "structure.restore": {
+    "value": 0.7585,
+    "n": 2000
+   },
+   "structure.restoreTokens": {
+    "value": 0.9995578889195911,
+    "n": 18095
+   },
+   "structure.restoreLate": {
+    "value": 1,
+    "n": 2000
+   },
+   "structure.oneWay": {
+    "value": 1,
+    "n": 1213
+   },
+   "structure.around": {
+    "value": 1,
+    "n": 19308
+   },
+   "structure.aligned": {
+    "value": 1,
+    "n": 2000
+   },
+   "banner.recall": {
+    "value": 0.8057142857142857,
+    "n": 525
+   },
+   "banner.precision": {
+    "value": 1,
+    "n": 423
+   },
+   "banner.category": {
+    "value": 0.9858156028368794,
+    "n": 423
+   },
+   "notes.precision": {
+    "value": 1,
+    "n": 2120
+   },
+   "notes.coverage": {
+    "value": 0.9545249887438091,
+    "n": 2221
+   },
+   "notes.clean": {
+    "value": 1,
+    "n": 2120
+   },
+   "notes.set.precision": {
+    "value": 1,
+    "n": 1501
+   },
+   "notes.set.coverage": {
+    "value": 0.9485199485199485,
+    "n": 1554
+   },
+   "notes.set.clean": {
+    "value": 1,
+    "n": 1501
+   },
+   "files.NAME.recall": {
+    "value": 1,
+    "n": 1277
+   },
+   "files.NAME.precision": {
+    "value": 1,
+    "n": 1277
+   },
+   "files.NAME.consistency": {
+    "value": 1,
+    "n": 345
+   },
+   "files.NAME.type": {
+    "value": 1,
+    "n": 1277
+   },
+   "files.USER.recall": {
+    "value": 1,
+    "n": 1285
+   },
+   "files.USER.precision": {
+    "value": 1,
+    "n": 2574
+   },
+   "files.USER.consistency": {
+    "value": 1,
+    "n": 365
+   },
+   "files.USER.type": {
+    "value": 1,
+    "n": 1285
+   },
+   "files.EMAIL.recall": {
+    "value": 1,
+    "n": 1289
+   },
+   "files.EMAIL.consistency": {
+    "value": 1,
+    "n": 341
+   },
+   "files.EMAIL.type": {
+    "value": 1,
+    "n": 1289
+   },
+   "files.HOST.recall": {
+    "value": 1,
+    "n": 1664
+   },
+   "files.HOST.precision": {
+    "value": 1,
+    "n": 1664
+   },
+   "files.HOST.consistency": {
+    "value": 1,
+    "n": 430
+   },
+   "files.HOST.type": {
+    "value": 1,
+    "n": 1664
+   },
+   "files.DOMAIN.recall": {
+    "value": 1,
+    "n": 972
+   },
+   "files.DOMAIN.precision": {
+    "value": 1,
+    "n": 972
+   },
+   "files.DOMAIN.consistency": {
+    "value": 1,
+    "n": 40
+   },
+   "files.DOMAIN.type": {
+    "value": 1,
+    "n": 972
+   },
+   "files.GEO.recall": {
+    "value": 1,
+    "n": 542
+   },
+   "files.GEO.precision": {
+    "value": 1,
+    "n": 542
+   },
+   "files.GEO.consistency": {
+    "value": 1,
+    "n": 20
+   },
+   "files.GEO.type": {
+    "value": 1,
+    "n": 542
+   },
+   "files.decoy.schema name": {
+    "value": 1,
+    "n": 522
+   },
+   "files.decoy.process name": {
+    "value": 1,
+    "n": 522
+   },
+   "files.decoy.command line": {
+    "value": 1,
+    "n": 522
+   },
+   "files.decoy.IOC IP": {
+    "value": 1,
+    "n": 1064
+   },
+   "files.decoy.product name": {
+    "value": 1,
+    "n": 570
+   },
+   "files.decoy.client app": {
+    "value": 1,
+    "n": 542
+   },
+   "files.decoy.CA status": {
+    "value": 1,
+    "n": 542
+   },
+   "files.decoy.alert title": {
+    "value": 1,
+    "n": 225
+   },
+   "files.decoy.Fixture 2 line": {
+    "value": 1,
+    "n": 225
+   },
+   "files.structure.csvjson": {
+    "value": 1,
+    "n": 28
+   },
+   "files.structure.restore": {
+    "value": 0.9875,
+    "n": 80
+   },
+   "files.structure.restoreTokens": {
+    "value": 1,
+    "n": 7029
+   },
+   "files.structure.restoreLate": {
+    "value": 1,
+    "n": 80
+   },
+   "files.structure.around": {
+    "value": 1,
+    "n": 7029
+   },
+   "files.structure.aligned": {
+    "value": 1,
+    "n": 80
+   },
+   "order.ORG.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "order.ORG.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "order.ORG.type": {
+    "value": 1,
+    "n": 20
+   },
+   "order.USER.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "order.USER.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "order.USER.type": {
+    "value": 1,
+    "n": 20
+   },
+   "order.HOST.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "order.HOST.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "order.HOST.type": {
+    "value": 1,
+    "n": 20
+   },
+   "order.GUID.recall": {
+    "value": 1,
+    "n": 80
+   },
+   "order.GUID.precision": {
+    "value": 1,
+    "n": 80
+   },
+   "order.GUID.consistency": {
+    "value": 1,
+    "n": 20
+   },
+   "order.GUID.type": {
+    "value": 1,
+    "n": 80
+   },
+   "order.SID.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "order.SID.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "order.SID.type": {
+    "value": 1,
+    "n": 20
+   },
+   "order.SECRET.recall": {
+    "value": 1,
+    "n": 40
+   },
+   "order.SECRET.precision": {
+    "value": 1,
+    "n": 40
+   },
+   "order.SECRET.type": {
+    "value": 1,
+    "n": 40
+   },
+   "order.CARD.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "order.CARD.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "order.CARD.type": {
+    "value": 1,
+    "n": 20
+   },
+   "order.CLOUD.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "order.CLOUD.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "order.CLOUD.type": {
+    "value": 1,
+    "n": 20
+   },
+   "order.decoy.schema name": {
+    "value": 1,
+    "n": 66
+   },
+   "order.decoy.IOC IP": {
+    "value": 1,
+    "n": 20
+   },
+   "order.structure.restore": {
+    "value": 1,
+    "n": 160
+   },
+   "order.structure.restoreTokens": {
+    "value": 1,
+    "n": 180
+   },
+   "order.structure.restoreLate": {
+    "value": 1,
+    "n": 160
+   },
+   "order.structure.oneWay": {
+    "value": 1,
+    "n": 60
+   },
+   "order.structure.around": {
+    "value": 1,
+    "n": 240
+   },
+   "order.structure.aligned": {
+    "value": 1,
+    "n": 160
+   },
+   "tidy.NAME.recall": {
+    "value": 0.967741935483871,
+    "n": 186
+   },
+   "tidy.NAME.precision": {
+    "value": 1,
+    "n": 190
+   },
+   "tidy.NAME.consistency": {
+    "value": 1,
+    "n": 58
+   },
+   "tidy.NAME.type": {
+    "value": 1,
+    "n": 180
+   },
+   "tidy.USER.recall": {
+    "value": 0.8333333333333334,
+    "n": 180
+   },
+   "tidy.USER.precision": {
+    "value": 1,
+    "n": 260
+   },
+   "tidy.USER.consistency": {
+    "value": 1,
+    "n": 46
+   },
+   "tidy.USER.type": {
+    "value": 0.9333333333333333,
+    "n": 150
+   },
+   "tidy.EMAIL.recall": {
+    "value": 1,
+    "n": 120
+   },
+   "tidy.EMAIL.type": {
+    "value": 1,
+    "n": 120
+   },
+   "tidy.HOST.recall": {
+    "value": 0.963855421686747,
+    "n": 166
+   },
+   "tidy.HOST.precision": {
+    "value": 1,
+    "n": 160
+   },
+   "tidy.HOST.consistency": {
+    "value": 1,
+    "n": 62
+   },
+   "tidy.HOST.type": {
+    "value": 1,
+    "n": 160
+   },
+   "tidy.DOMAIN.recall": {
+    "value": 1,
+    "n": 60
+   },
+   "tidy.DOMAIN.precision": {
+    "value": 1,
+    "n": 60
+   },
+   "tidy.DOMAIN.type": {
+    "value": 1,
+    "n": 60
+   },
+   "tidy.IP.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.IP.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.IP.type": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.IP_INT.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.IP_INT.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.IP_INT.type": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.GUID.recall": {
+    "value": 1,
+    "n": 40
+   },
+   "tidy.GUID.precision": {
+    "value": 1,
+    "n": 40
+   },
+   "tidy.GUID.type": {
+    "value": 1,
+    "n": 40
+   },
+   "tidy.decoy.time": {
+    "value": 1,
+    "n": 40
+   },
+   "tidy.decoy.button": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.decoy.IOC IP": {
+    "value": 1,
+    "n": 40
+   },
+   "tidy.decoy.Fixture 2 line": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.decoy.alert title": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.decoy.product name": {
+    "value": 1,
+    "n": 20
+   },
+   "tidy.decoy.process name": {
+    "value": 1,
+    "n": 80
+   },
+   "tidy.structure.restore": {
+    "value": 0.5142857142857142,
+    "n": 140
+   },
+   "tidy.structure.restoreTokens": {
+    "value": 0.976,
+    "n": 750
+   },
+   "tidy.structure.restoreLate": {
+    "value": 1,
+    "n": 140
+   },
+   "tidy.structure.around": {
+    "value": 1,
+    "n": 750
+   },
+   "tidy.structure.aligned": {
+    "value": 1,
+    "n": 140
+   },
+   "gen.NAME.recall": {
+    "value": 1,
+    "n": 60
+   },
+   "gen.NAME.precision": {
+    "value": 1,
+    "n": 60
+   },
+   "gen.NAME.type": {
+    "value": 1,
+    "n": 60
+   },
+   "gen.USER.recall": {
+    "value": 1,
+    "n": 825
+   },
+   "gen.USER.precision": {
+    "value": 0.9959677419354839,
+    "n": 992
+   },
+   "gen.USER.consistency": {
+    "value": 1,
+    "n": 257
+   },
+   "gen.USER.type": {
+    "value": 1,
+    "n": 825
+   },
+   "gen.EMAIL.recall": {
+    "value": 1,
+    "n": 163
+   },
+   "gen.EMAIL.type": {
+    "value": 1,
+    "n": 163
+   },
+   "gen.HOST.recall": {
+    "value": 1,
+    "n": 1037
+   },
+   "gen.HOST.precision": {
+    "value": 1,
+    "n": 1037
+   },
+   "gen.HOST.consistency": {
+    "value": 0.9957805907172996,
+    "n": 237
+   },
+   "gen.HOST.type": {
+    "value": 1,
+    "n": 1037
+   },
+   "gen.DOMAIN.recall": {
+    "value": 1,
+    "n": 435
+   },
+   "gen.DOMAIN.precision": {
+    "value": 1,
+    "n": 432
+   },
+   "gen.DOMAIN.consistency": {
+    "value": 1,
+    "n": 118
+   },
+   "gen.DOMAIN.type": {
+    "value": 0.993103448275862,
+    "n": 435
+   },
+   "gen.IP_INT.recall": {
+    "value": 1,
+    "n": 440
+   },
+   "gen.IP_INT.precision": {
+    "value": 1,
+    "n": 440
+   },
+   "gen.IP_INT.consistency": {
+    "value": 1,
+    "n": 87
+   },
+   "gen.IP_INT.type": {
+    "value": 1,
+    "n": 440
+   },
+   "gen.GUID.recall": {
+    "value": 1,
+    "n": 330
+   },
+   "gen.GUID.precision": {
+    "value": 1,
+    "n": 330
+   },
+   "gen.GUID.consistency": {
+    "value": 1,
+    "n": 40
+   },
+   "gen.GUID.type": {
+    "value": 1,
+    "n": 330
+   },
+   "gen.SID.recall": {
+    "value": 1,
+    "n": 40
+   },
+   "gen.SID.precision": {
+    "value": 1,
+    "n": 40
+   },
+   "gen.SID.type": {
+    "value": 1,
+    "n": 40
+   },
+   "gen.SECRET.recall": {
+    "value": 1,
+    "n": 40
+   },
+   "gen.SECRET.precision": {
+    "value": 1,
+    "n": 40
+   },
+   "gen.SECRET.type": {
+    "value": 1,
+    "n": 40
+   },
+   "gen.GEO.recall": {
+    "value": 1,
+    "n": 20
+   },
+   "gen.GEO.precision": {
+    "value": 1,
+    "n": 20
+   },
+   "gen.GEO.type": {
+    "value": 1,
+    "n": 20
+   },
+   "gen.CLOUD.recall": {
+    "value": 1,
+    "n": 351
+   },
+   "gen.CLOUD.precision": {
+    "value": 1,
+    "n": 351
+   },
+   "gen.CLOUD.consistency": {
+    "value": 1,
+    "n": 112
+   },
+   "gen.CLOUD.type": {
+    "value": 1,
+    "n": 351
+   },
+   "gen.MAC.recall": {
+    "value": 1,
+    "n": 100
+   },
+   "gen.MAC.precision": {
+    "value": 1,
+    "n": 100
+   },
+   "gen.MAC.type": {
+    "value": 1,
+    "n": 100
+   },
+   "gen.decoy.schema name": {
+    "value": 1,
+    "n": 400
+   },
+   "gen.decoy.alert title": {
+    "value": 1,
+    "n": 126
+   },
+   "gen.decoy.process name": {
+    "value": 1,
+    "n": 70
+   },
+   "gen.decoy.file hash": {
+    "value": 1,
+    "n": 50
+   },
+   "gen.decoy.user agent": {
+    "value": 1,
+    "n": 139
+   },
+   "gen.decoy.IOC IP": {
+    "value": 1,
+    "n": 166
+   },
+   "gen.decoy.file name": {
+    "value": 1,
+    "n": 20
+   },
+   "gen.decoy.well-known SID": {
+    "value": 1,
+    "n": 10
+   },
+   "gen.decoy.defanged IOC": {
+    "value": 1,
+    "n": 5
+   },
+   "gen.structure.json": {
+    "value": 1,
+    "n": 223
+   },
+   "gen.structure.links": {
+    "value": 1,
+    "n": 31
+   },
+   "gen.structure.restore": {
+    "value": 0.9894736842105263,
+    "n": 380
+   },
+   "gen.structure.restoreTokens": {
+    "value": 1,
+    "n": 3798
+   },
+   "gen.structure.restoreLate": {
+    "value": 1,
+    "n": 380
+   },
+   "gen.structure.oneWay": {
+    "value": 1,
+    "n": 40
+   },
+   "gen.structure.around": {
+    "value": 0.9992183428869202,
+    "n": 3838
+   },
+   "gen.structure.aligned": {
+    "value": 1,
+    "n": 380
+   }
+  }
+ }
+}
