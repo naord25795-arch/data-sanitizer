@@ -1,0 +1,29 @@
+:root{--bg:#15171b;--panel:#1b1e23;--border:#2e333b;--text:#e7eaef;--dim:#9aa3af;--faint:#6f7783;--accent:#4c8dff;--green:#39c17f;--warn:#e0a84a}
+*{box-sizing:border-box}
+body{margin:0;width:540px;background:var(--bg);color:var(--text);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border)}
+header b{font-weight:700}
+.seg{margin-left:auto;display:flex;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:2px}
+.seg button{font:inherit;color:var(--dim);background:none;border:0;padding:4px 12px;border-radius:6px;cursor:pointer}
+.seg button.on{background:#2a2f37;color:var(--text);font-weight:600}
+main{padding:12px 14px 6px}
+.hint{margin:0 0 8px;color:var(--dim)}
+code,pre,textarea{font-family:"SF Mono",Menlo,Consolas,monospace}
+code{color:var(--green);background:#20242b;padding:0 4px;border-radius:4px}
+textarea{width:100%;height:150px;resize:vertical;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12px}
+textarea:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:6px 12px}
+button.primary{background:linear-gradient(90deg,#4c8dff,#39c17f);border:0;color:#fff;font-weight:650}
+button.link{border:0;background:none;color:var(--dim);padding:0;text-decoration:underline;text-underline-offset:2px}
+#status{color:var(--dim)}
+#status.ok{color:var(--green)}
+#status.err{color:#e5736a}
+pre{margin:6px 0 0;max-height:190px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#111317;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12px}
+pre .tok{color:var(--green);font-weight:650}
+.note{margin:6px 0;padding:6px 9px;border-radius:7px;background:rgba(76,141,255,.1);color:var(--dim)}
+.note.warn{background:rgba(224,168,74,.12);color:var(--warn)}
+.meta{color:var(--faint)}
+a{color:var(--accent);text-decoration:none}
+footer{display:flex;justify-content:space-between;gap:8px;padding:8px 14px 10px;border-top:1px solid var(--border);color:var(--faint);font-size:11.5px}
+footer .links{white-space:nowrap}

@@ -370,6 +370,7 @@
     display:inline-flex;align-items:center;gap:7px;transition:border-color .12s,background .12s,transform .08s,box-shadow .2s;}
   .empty-pills .ep:hover{border-color:var(--accent);background:var(--surface-hover);transform:translateY(-1px);box-shadow:0 0 18px rgba(76,141,255,.22);}
   .empty-pills .ep .ep-ico{font-size:14px;}
+  .empty-pills .ep-tour{pointer-events:auto;font:inherit;font-size:12px;color:var(--accent);background:none;border:0;cursor:pointer;padding:2px 6px;text-decoration:underline;text-underline-offset:3px;}
   .pane{position:relative;}
   input[type=search]{-webkit-appearance:none;appearance:none;}
   input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;height:12px;width:12px;background:var(--text-faint);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 6L6 18M6 6l12 12' stroke='black' stroke-width='3'/%3E%3C/svg%3E") center/contain no-repeat;cursor:pointer;}
@@ -1954,6 +1955,7 @@
           <button type="button" class="ep" data-sample="aws">AWS CloudTrail</button>
         </div>
         <div class="ep-tip">Tip — select any value afterwards to redact it everywhere.</div>
+        <button type="button" class="ep-tour" id="btnEmptyTour">New here? Take the 30-second tour</button>
       </div>
       <input type="file" id="fileInput" accept=".log,.txt,.json,.csv,.tsv,.xml,.yaml,.yml,.conf,.ini,.md,text/*" hidden>
       <div class="toolbar">
@@ -2274,7 +2276,7 @@
 
 // The app's version: the one number bumped by hand at each release. tools/release.sh writes it into app/version.json and,
 // as ENGINE_VERSION, into engine.js (tools/stamp-engine-version.js). Declared first, so the engine check below can read it.
-const APP_VERSION = '1.15.13';
+const APP_VERSION = '1.15.16';
 
 // The engine must have loaded (R8, 1.14.5), and be the one built with this page (R10b, 1.14.8). When engine.js did not load (a
 // request that failed on the first load after a deploy, before the file is cached), or is from another version (an older copy
@@ -2913,7 +2915,8 @@ function prepareSanitizeRun(){
   const limited = applyFreeLimits(text);
   if(!limited){
     outputArea.value = `You've reached today's free limit of ${FREE_DAILY_SANITIZES} sanitized logs.\n\n`
-      + `Upgrade to Pro for unlimited daily sanitizing — or start a free 7-day trial (no card).\n`
+      + (canExtendTrial() ? `Upgrade to Pro for unlimited daily sanitizing — or get 7 more days of Pro free for your email (Upgrade dialog).\n`
+        : (!trialUsed() ? `Upgrade to Pro for unlimited daily sanitizing — or start a free 7-day trial (no card).\n` : `Upgrade to Pro for unlimited daily sanitizing.\n`))
       + `Your limit resets tomorrow. Restoring tokens and everything else stays available.`;
     updateOutputButtons(); refreshHighlight();
     openUpgrade('daily');
@@ -10298,11 +10301,24 @@ const TRIAL_KEY = 'sanitizer_trial_v1';
 // users (it would let anyone restart the trial forever). Enable with ?dev=1 on localhost/file.
 const DEV_MODE = (()=>{ try{ return location.protocol !== 'file:' && /[?&]dev=1\b/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname); }catch(e){ return false; } })();
 const TRIAL_DAYS = 7;
+// 1.15.15: when the trial has ended, one more week of Pro, once, for an email (extendTrial()). `trial.ext` is when it was given.
+const TRIAL_EXTRA_DAYS = 7;
 let trial = null;
 function loadTrial(){ try{ const r = localStorage.getItem(TRIAL_KEY); if(r) trial = JSON.parse(r); }catch(e){} }
 function trialUsed(){ return !!(trial && trial.start); }
-function trialActive(){ return !!(trial && trial.start && (Date.now() - trial.start) < TRIAL_DAYS*86400000); }
-function trialDaysLeft(){ if(!trialActive()) return 0; return Math.max(1, Math.ceil((TRIAL_DAYS*86400000 - (Date.now() - trial.start)) / 86400000)); }
+function trialEnd(){ if(!(trial && trial.start)) return 0; return trial.ext ? trial.ext + TRIAL_EXTRA_DAYS*86400000 : trial.start + TRIAL_DAYS*86400000; }
+function trialActive(){ return !!(trial && trial.start && Date.now() < trialEnd()); }
+function trialDaysLeft(){ if(!trialActive()) return 0; return Math.max(1, Math.ceil((trialEnd() - Date.now()) / 86400000)); }
+// The extra week: offered once, only after the trial has ended and with no license.
+function canExtendTrial(){ return trialUsed() && !trialActive() && !(trial && trial.ext) && !(license && license.valid); }
+function extendTrial(){
+  if(!canExtendTrial()) return false;
+  trial.ext = Date.now();
+  try{ localStorage.setItem(TRIAL_KEY, JSON.stringify(trial)); }catch(e){}
+  try{ localStorage.removeItem('sanitizer_trial_end_note'); }catch(e){}   // the ended note comes back once when the extra week ends
+  applyEffectivePro();
+  return true;
+}
 function startTrial(){
   if(trialUsed() || (license && license.valid)) return false;
   trial = { start: Date.now() };
@@ -10333,7 +10349,9 @@ function loadLicense(){
   if(trialUsed() && !trialActive() && !(license && license.valid)){
     let shown; try{ shown = localStorage.getItem('sanitizer_trial_end_note'); }catch(e){}
     if(!shown){ try{ localStorage.setItem('sanitizer_trial_end_note','1'); }catch(e){}
-      setTimeout(()=> toast('Your Pro trial has ended — thanks for trying it! Upgrade any time to keep the Pro features.'), 1200); }
+      setTimeout(()=> canExtendTrial()
+        ? toast('Your Pro trial has ended. Want 7 more days of Pro, free? Just leave your email.', false, { label:'Get 7 days', fn: ()=> openUpgrade('trial_extend') })
+        : toast('Your Pro trial has ended — thanks for trying it! Upgrade any time to keep the Pro features.'), 1200); }
   }
 }
 function persistLicense(){
@@ -10452,7 +10470,11 @@ function openUpgrade(feature){
     s.className='lic-status';
     let msg = '';
     if(feature === 'daily'){
-      msg = `You've sanitized <b>${FREE_DAILY_SANITIZES} logs today</b> — the free daily limit. <b>Pro is unlimited</b>, every day. Start a free 7-day trial below (no card), or upgrade — it's the price of a coffee and it runs entirely on your machine.`;
+      msg = `You've sanitized <b>${FREE_DAILY_SANITIZES} logs today</b> — the free daily limit. <b>Pro is unlimited</b>, every day. `
+        + (canExtendTrial() ? `Get 7 more days of Pro for your email below, or upgrade` : (!trialUsed() ? `Start a free 7-day trial below (no card), or upgrade` : `Upgrade`))
+        + ` — it's the price of a coffee and it runs entirely on your machine.`;
+    } else if(feature === 'trial_extend'){
+      msg = `Your Pro trial has ended. <b>Get 7 more days of Pro, free</b>: leave your email below. Nothing else changes, and your logs never leave this browser.`;
     } else if(feature === 'volume' && volumeCtx && volumeCtx.total){
       msg = `You just pasted <b>${volumeCtx.total.toLocaleString()} lines</b> — the free tier sanitized the first ${FREE_MAX_LINES.toLocaleString()}. <b>Pro sanitizes the whole log</b>, every time.`;
     } else if(feature === 'watchlist'){
@@ -10475,6 +10497,8 @@ function openUpgrade(feature){
       msg += (msg?'<br>':'') + `<button id="btnStartTrial" class="lic-trial" type="button">Start a 7-day Pro trial — free, no card</button>`;
     } else if(trialActive()){
       msg += (msg?'<br>':'') + `<span class="lic-meta">Pro trial active — ${trialDaysLeft()} day${trialDaysLeft()===1?'':'s'} left. Upgrade below to keep it.</span>`;
+    } else if(canExtendTrial()){
+      msg += (msg?'<br>':'') + `<button id="btnExtendTrial" class="lic-trial" type="button">Get 7 more days of Pro — free, with your email</button>`;
     } else {
       msg += (msg?'<br>':'') + `<span class="lic-meta">Your free trial has ended. Upgrade below to restore Pro.</span>`;
     }
@@ -10486,6 +10510,8 @@ function openUpgrade(feature){
     s.innerHTML = msg;
     const tb = document.getElementById('btnStartTrial');
     if(tb) tb.addEventListener('click', ()=> showTrialEmailForm(tb));
+    const xb = document.getElementById('btnExtendTrial');
+    if(xb) xb.addEventListener('click', ()=> showTrialEmailForm(xb, 'extend'));
     const rl = document.getElementById('trialReset');
     if(rl) rl.addEventListener('click', (e)=>{ e.preventDefault(); resetTrialForTesting(); });
   }
@@ -10505,21 +10531,22 @@ function closeUpgrade(){ $('upgradeModal').hidden = true; }
 // friction. The email is stored locally; if a webhook is configured it's POSTed too —
 // only the email, never any log data.
 function validEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e||'').trim()); }
-function showTrialEmailForm(btn){
+function showTrialEmailForm(btn, mode){
+  const extend = mode === 'extend';
   const wrap = document.createElement('div'); wrap.className = 'trial-email';
   wrap.innerHTML =
-      '<div class="te-lead">Enter your email to activate your 7 days of unlimited Pro:</div>'
+      '<div class="te-lead">' + (extend ? 'Enter your email to get 7 more days of unlimited Pro:' : 'Enter your email to activate your 7 days of unlimited Pro:') + '</div>'
     + '<div class="te-row"><input type="email" id="trialEmail" placeholder="name@company.com" autocomplete="email" spellcheck="false" autocorrect="off" autocapitalize="off">'
-    + '<button type="button" id="btnTrialGo" class="lic-trial">Activate Pro Trial →</button></div>'
+    + '<button type="button" id="btnTrialGo" class="lic-trial">' + (extend ? 'Get 7 more days →' : 'Activate Pro Trial →') + '</button></div>'
     + '<div class="te-note">Only your email — never your logs. Used for your trial and occasional product updates.</div>'
     + '<div class="lic-status" id="trialErr"></div>';
   btn.replaceWith(wrap);
   const inp = wrap.querySelector('#trialEmail'); if(inp) inp.focus();
-  const go = ()=> submitTrialEmail(inp && inp.value, wrap.querySelector('#trialErr'));
+  const go = ()=> submitTrialEmail(inp && inp.value, wrap.querySelector('#trialErr'), extend);
   wrap.querySelector('#btnTrialGo').addEventListener('click', go);
   if(inp) inp.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); go(); } });
 }
-function submitTrialEmail(email, errEl){
+function submitTrialEmail(email, errEl, extend){
   email = String(email||'').trim();
   if(!validEmail(email)){ if(errEl){ errEl.className='lic-status err'; errEl.textContent='Please enter a valid email address.'; } return; }
   try{ localStorage.setItem('sanitizer_trial_email', email); }catch(e){}
@@ -10531,12 +10558,12 @@ function submitTrialEmail(email, errEl){
       fetch(webhook, {
         method: 'POST',
         headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, source: '7day_pro_trial', timestamp: new Date().toISOString() })
+        body: JSON.stringify({ email, source: extend ? 'trial_extension_7d' : '7day_pro_trial', timestamp: new Date().toISOString() })
       }).catch(err => console.warn('Lead capture deferred:', err));
     }catch(e){ /* never blocks the trial */ }
   }
-  startTrial();
-  toast('Pro trial activated for 7 days.', true);
+  if(extend){ extendTrial(); toast('Pro is back for 7 more days.', true); }
+  else { startTrial(); toast('Pro trial activated for 7 days.', true); }
   closeUpgrade();
 }
 
@@ -10672,6 +10699,7 @@ function startTour(onDone){
 let _tourRepoT = null;
 function tourReposition(){ clearTimeout(_tourRepoT); _tourRepoT = setTimeout(tourPosition, 60); }
 $('btnTour').addEventListener('click', ()=>{ document.body.classList.remove('hdr-open'); startTour(); });
+$('btnEmptyTour').addEventListener('click', ()=> startTour());
 
 // =====================================================================================
 // ROTATING POWER-USER TIPS — same banner slot as the old static intro, but ongoing:
@@ -10723,14 +10751,15 @@ $('chkTips').addEventListener('change', e=>{
 
 // ---- First-run: tour for a new visitor, straight to tips for a returning one ----
 const ONBOARD_KEY = 'sanitizer_onboarded_v1';
+let firstVisit = false;   // 1.15.15: this load is the browser's first visit (nothing pops up on it)
 (function initOnboarding(){
   try{ $('chkTips').checked = tipsEnabled(); }catch(e){}
   let seen = false; try{ seen = localStorage.getItem(ONBOARD_KEY)==='1'; }catch(e){}
   if(seen){ showTip(false); return; }
-  setTimeout(()=>{
-    try{ localStorage.setItem(ONBOARD_KEY,'1'); }catch(e){}
-    startTour(()=> showTip(false));
-  }, 900);
+  firstVisit = true;
+  // 1.15.15: a first visit shows only the empty screen (paste, or load a sample) and its tour link: no spotlight tour and no
+  // rotating tip on top of it. The tips start on the next visit; the tour is in the empty screen and the ⋯ menu.
+  try{ localStorage.setItem(ONBOARD_KEY,'1'); }catch(e){}
 })();
 
 // ================= INSTALL / BOOKMARK PROMPT =================
@@ -10744,6 +10773,7 @@ const ONBOARD_KEY = 'sanitizer_onboarded_v1';
 // mid-task, dismissal.
 const INSTALL_SEEN_KEY = 'sanitizer_install_prompt_seen_v1'; // legacy flag from 'appinstalled' — still honored so already-installed users aren't re-asked
 const INSTALL_SNOOZE_KEY = 'sanitizer_install_prompt_snooze_v1';
+const INSTALL_PROMPT_AFTER_MS = 6 * 3600000;   // 1.15.15: the nudge waits 6 hours after the first sanitize
 function isStandaloneDisplay(){
   try{ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
   catch(e){ return false; }
@@ -10763,6 +10793,8 @@ function snoozeInstallPrompt(){
 }
 function showInstallOrBookmarkPrompt(){
   if(isStandaloneDisplay() || installPromptSeen() || installPromptSnoozed()) return;
+  // 1.15.15: not in the first hours of use (the trial toast has just shown): asked on a later visit, when it is a return.
+  if(trial && trial.start && Date.now() - trial.start < INSTALL_PROMPT_AFTER_MS) return;
   const el = $('onboard'), textEl = $('obText'), icoUse = $('obIcoUse'), tryBtn = $('onboardTry');
   if(!el || !textEl || !icoUse || !tryBtn) return;
   if(deferredInstallPrompt){
@@ -10928,6 +10960,7 @@ tmUnmask            = _wrapCat('false_positive', tmUnmask, () => ({ category: (t
 switchMode          = _wrapCat('mode_switch', switchMode, m => ({ mode: m }));
 openUpgrade         = _wrapCat('upgrade_view', openUpgrade, f => ({ feature: f || 'header' }));
 startTrial          = _wrapCat('trial_start', startTrial, () => ({}));
+extendTrial         = _wrapCat('trial_extend', extendTrial, () => ({}));
 {
   const _orig = renderLeakBanner;
   renderLeakBanner = function(){
@@ -10952,7 +10985,7 @@ const FEATURE_CLICKS = { btnCopy:'copy_output', btnExport:'export_text', btnJson
   btnHighlight:'toggle_highlight', btnSync:'toggle_sync', btnWrap:'toggle_wrap', btnUndo:'undo', btnSample:'load_sample', btnOpenFile:'open_file',
   btnPasteSan:'paste_sanitize_copy', btnZen:'focus_mode', btnTheme:'toggle_theme', btnShortcuts:'shortcuts', btnA11y:'accessibility',
   tabWatch:'tab_watch', btnNewCase:'history_new', spAllow:'selection_allow', btnExportCfg:'config_export', btnImportCfg:'config_import',
-  btnCustomToggle:'panel_custom', btnOptionsToggle:'panel_options', btnRecent:'recent_logs', onboardTry:'onboarding_try' };
+  btnCustomToggle:'panel_custom', btnOptionsToggle:'panel_options', btnRecent:'recent_logs', onboardTry:'onboarding_try', btnEmptyTour:'tour_empty' };
 document.addEventListener('click', e=>{
   const el = e.target.closest && e.target.closest('button, a, [data-buy], [data-sample], .chip[data-prefixes], .lk-fix');
   if(!el) return;
@@ -11128,7 +11161,8 @@ refreshHistCount();
 // gentle one-time discoverability nudge
 // (once per browser — not on every launch)
 { let tipSeen = false; try{ tipSeen = localStorage.getItem('sanitizer_tip_select_v1') === '1'; }catch(e){}
-  if(!tipSeen){ setTimeout(()=> toast('Tip: select any value in the logs to sanitize it instantly.'), 900); try{ localStorage.setItem('sanitizer_tip_select_v1','1'); }catch(e){} } }
+  // 1.15.15: not on a first visit (the empty screen already says it): from the next visit on.
+  if(!tipSeen && !firstVisit){ setTimeout(()=> toast('Tip: select any value in the logs to sanitize it instantly.'), 900); try{ localStorage.setItem('sanitizer_tip_select_v1','1'); }catch(e){} } }
 
 // ===== PWA: service worker for offline use + automatic updates =====
 // The service worker serves the app network-first, so an online launch always

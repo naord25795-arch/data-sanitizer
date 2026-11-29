@@ -31,7 +31,7 @@ Options and Rules open as floating panels over the input pane. Since 1.15.8 (R20
 | Mode switch | `[data-mode]` buttons | Sanitize or Restore (`switchMode()`). Each mode keeps its own text when you switch back |
 | Quality meter (1.15.7) | `#qualityMeter`, `#qualityValue`, `#qualityTrend` | Release R18: misses per paste over the last 30 pastes on this browser, with an arrow for the trend against the 30 pastes before (↓ fewer, ↑ more, → about the same; none until 10 earlier pastes are counted). Shown after the first paste counted, beside "local-only"; hidden at 1000px and narrower, so the header keeps its room. A click opens the detail (below, "Quality meter") |
 | Overflow menu | `#btnOverflow` | Share `#btnShare`, Feedback `#btnFeedback`, Theme `#btnTheme`, Accessibility `#btnA11y`, Tour `#btnTour`, Shortcuts `#btnShortcuts`, Focus mode `#btnZen` |
-| Upgrade dialog | `#btnUpgradeClose` | Plans, license key `#licInput`, `#btnActivate`, `#btnDeactivate`, trial sign-up (`openUpgrade()`) |
+| Upgrade dialog | `#btnUpgradeClose` | Plans, license key `#licInput`, `#btnActivate`, `#btnDeactivate`, trial sign-up and, once the trial has ended, 7 more days of Pro for an email, once (`openUpgrade()`, `canExtendTrial()`, `extendTrial()`, since 1.15.15) |
 
 ## Quality meter (1.15.7)
 
@@ -269,8 +269,8 @@ Everything stays in this browser. No log text is ever stored (docs/RULES.md, rul
 | `sanitizer_hist_wipeclose_v1` | Wipe on tab close |
 | `sanitizer_license_v1` | License key, instance id, status |
 | `sanitizer_device_id` | Random id sent with license checks |
-| `sanitizer_trial_v1` | Trial start time |
-| `sanitizer_trial_email` | The email typed in the trial form, to fill the feedback form |
+| `sanitizer_trial_v1` | Trial start time (`start`); since 1.15.15 also the time of the one extra week (`ext`), which ends 7 days after it (`trialEnd()`) |
+| `sanitizer_trial_email` | The email typed in the trial or extra-week form, to fill the feedback form |
 | `sanitizer_trial_end_note` | The trial-ended note was shown |
 | `sanitizer_usage_v1` | Free plan: today's date and hashes of the inputs sanitized today (`inputHash()`), never the text |
 | `sanitizer_quality_v1` | Since 1.15.7 (R18, approved by Naor, 10 Nov 2026): the quality meter's counts, `{ v: 1, p: [{ d: day, k: counts by kind, c: counts by kind and engine category }] }`, one record per paste, oldest first, at most 1000 pastes and 84 days. Never a value, a piece of text, a token, a hash or a case id. Only with "Remember on this browser"; Clear history clears it (above, "Quality meter") |
@@ -285,12 +285,12 @@ Everything stays in this browser. No log text is ever stored (docs/RULES.md, rul
 | `sanitizer_map_h` | Height of the bottom panel |
 | `sanitizer_map_collapsed_v1` | Bottom panel collapsed |
 | `sanitizer_cases_collapsed_v1` | Cases sidebar collapsed (`1`) or open (`0`), once chosen on this browser (1.14.0, approved by Naor, 6 Nov 2026). A UI setting only, saved with or without "Remember on this browser", like the bottom panel's |
-| `sanitizer_onboarded_v1` | The first-run tour was shown |
+| `sanitizer_onboarded_v1` | The browser's first visit happened. Since 1.15.15 nothing pops up on that visit (no tour, rotating tip or selection tip): the empty screen's `#btnEmptyTour` and the ⋯ menu's `#btnTour` start the tour, the tips start on the next visit |
 | `sanitizer_tips_off` | Tips off |
 | `sanitizer_tip_idx` | Which tip comes next |
 | `sanitizer_tip_select_v1` | The selection tip was shown |
 | `sanitizer_install_prompt_seen_v1` | The app was installed (older flag, still read) |
-| `sanitizer_install_prompt_snooze_v1` | Install prompt snoozed until |
+| `sanitizer_install_prompt_snooze_v1` | Install prompt snoozed until. Since 1.15.15 the prompt also waits 6 hours after the trial started (`INSTALL_PROMPT_AFTER_MS`) |
 
 ### sessionStorage
 

@@ -4,7 +4,8 @@
 //   node tests/site.test.js
 // 1. The Chrome extension is retired (removed from the Chrome Web Store on 7 Nov 2026): no file the site serves links
 //    to the store, no page offers an extension (visible text, shown attributes, structured data), and the config
-//    no longer holds its address.
+//    no longer holds its address. The one page that names an extension is the privacy policy (since 1.15.16): it
+//    describes the lite extension (src/extension-lite/) for the Chrome Web Store review, still with no store link.
 // 2. The FAQ's structured data (JSON-LD) parses, and lists the same questions as the visible FAQ.
 const fs = require('fs');
 const path = require('path');
@@ -49,10 +50,19 @@ for (const p of served.filter(isText)) {
   const hits = (raw.match(new RegExp(STORE.source, 'gi')) || []).length;
   check(`${rel(p)}: no link to the Chrome Web Store`, hits === 0, hits);
 }
-for (const p of pages) {
+const PRIVACY = path.join(SITE, 'legal/privacy.html');
+for (const p of pages.filter(p => p !== PRIVACY)) {
   const words = readable(fs.readFileSync(p, 'utf8'));
   check(`${rel(p)}: offers no extension`, !OFFER.test(words), (words.match(new RegExp('.{0,60}(' + OFFER.source + ').{0,60}', 'i')) || [])[0]);
 }
+// The privacy policy describes the lite extension (it handles the text you select) and says what it sends: nothing.
+const privacy = readable(fs.readFileSync(PRIVACY, 'utf8'));
+const extPart = (privacy.match(/The Chrome extension[\s\S]*?(?=\b2\. Anonymous usage)/) || [''])[0];
+check('privacy page: a section on the Chrome extension', extPart.length > 0);
+check('privacy page: the extension reads only the text you select', /only the text you select/i.test(extPart), extPart.slice(0, 200));
+check('privacy page: the extension sends no network request', /no network request/i.test(extPart), extPart.slice(0, 200));
+check('privacy page: the extension\'s session storage is named', /session storage/i.test(extPart) && /browser closes/i.test(extPart), extPart.slice(0, 200));
+check('privacy page: usage statistics are the web app\'s only', /Anonymous usage statistics \(web app only\)/.test(privacy) && !/web \/ extension/.test(privacy));
 const landing = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
 const words = readable(landing);
 check('landing page: no right-click "Sanitize & Copy" or toolbar offer', !/sanitize & copy|right-click|toolbar/i.test(words),

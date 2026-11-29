@@ -8,21 +8,25 @@
 <body>
 <p class="muted"><a href="../">← Back</a></p>
 <h1>Privacy Policy</h1>
-<p class="muted">Last updated: September 2026 · Operated by Naor Daniel, Israel. Contact: support@datasanitizer.app.</p>
+<p class="muted">Last updated: November 2026 · Operated by Naor Daniel, Israel. Contact: support@datasanitizer.app.</p>
 
 <p><strong>Short version: your logs and data never leave your device. We don't have a server that can see them, and we don't want one.</strong></p>
 
 <h2>1. What the app does with your data</h2>
 <p>Data Sanitizer runs entirely in your web browser. The logs, code, or text you paste in are processed locally on your machine and are <strong>never transmitted to us or any third party</strong>. We operate no backend that receives, stores, or logs your content. No original value, token mapping, file or case ever leaves your device.</p>
 
-<h2>2. Anonymous usage statistics (app and extension)</h2>
+<h2>1a. The Chrome extension</h2>
+<p>The Data Sanitizer Chrome extension (&ldquo;Data Sanitizer: paste logs into AI safely&rdquo;) works on two kinds of text: the text you select on a page, when you choose &ldquo;Sanitize selection and copy&rdquo; from the right-click menu or press its keyboard shortcut, and the text you paste into its popup. It reads only the text you select, never the rest of the page, and only after that click or shortcut. It sanitizes the text on your device with the same engine as the web app and copies the result to your clipboard.</p>
+<p>The extension makes <strong>no network request</strong>: no analytics, no account, no license check, and nothing is sent to us or to any third party. The token-to-value mapping stays in your browser's memory until you choose &ldquo;New case&rdquo; or the browser closes. The last sanitized result is kept in the browser's session storage so the popup can show it again; it is cleared when the browser closes. The links in the popup open this website, where sections 2 and 3 apply.</p>
+
+<h2>2. Anonymous usage statistics (web app only)</h2>
 <p>To understand which features are used and where detection needs improving, the app can send <strong>anonymous usage events</strong> to our analytics provider, <strong>PostHog</strong> (EU cloud, Frankfurt). An event contains only:</p>
 <ul>
 <li>the event and feature name (for example <code>sanitize</code>, <code>copy_output</code>, <code>manual_category</code>);</li>
 <li><strong>bucketed counts</strong> and category names — for example “11–50 lines, 2–5 HOST values found, preset: Windows”;</li>
-<li>app version, surface (web / extension), plan (free / trial / pro), language, and a random install identifier created in your browser.</li>
+<li>app version, surface (web), plan (free / trial / pro), language, and a random install identifier created in your browser.</li>
 </ul>
-<p>Events <strong>never</strong> contain the text you paste, any original value, any token-to-value mapping, file names, your email, or your license key. We do not use cookies for analytics, we do not build profiles, and our PostHog project is configured to discard IP addresses. You can see every event in your browser's developer tools (Network tab).</p>
+<p>Events <strong>never</strong> contain the text you paste, any original value, any token-to-value mapping, file names, your email, or your license key. We do not use cookies for analytics, we do not build profiles, and our PostHog project is configured to discard IP addresses. You can see every event in your browser's developer tools (Network tab). The Chrome extension sends none (section 1a).</p>
 <p><strong>Your choice:</strong> untick <em>Options → “Share anonymous usage stats”</em> at any time and nothing is sent. If your browser sends a Global Privacy Control or Do Not Track signal, usage stats are off by default. See posthog.com/privacy.</p>
 
 <h2>3. Website analytics (marketing pages)</h2>
@@ -32,7 +36,7 @@
 <p>To remember your preferences, the app may store the following <em>in your own browser's local storage</em>, only on your device: your settings/toggles, your Watch List and custom patterns, saved cases (if you use Case History), a random device identifier for licensing, a separate random install identifier for anonymous statistics, your usage-stats preference, and (if you purchase Pro) your license key and activation status. You can clear this at any time via the app's controls or your browser settings.</p>
 
 <h2>5. Information you choose to send us</h2>
-<p><strong>Free trial:</strong> if you start the 7-day Pro trial, the email address you enter is sent to our form provider, <strong>Formspree</strong>, together with the trial start time. We use it to support your trial and to send occasional product updates; you can opt out at any time by replying to any email.</p>
+<p><strong>Free trial:</strong> if you start the 7-day Pro trial from the Upgrade dialog, or ask for 7 more days of Pro when it has ended, the email address you enter is sent to our form provider, <strong>Formspree</strong>, together with the time and which of the two it was. Nothing else is sent: never your logs. We use it to support your trial and to send occasional product updates; you can opt out at any time by replying to any email.</p>
 <p><strong>Feedback and bug reports:</strong> if you use “Report a problem / feedback” in the app, we receive the message you write, your email if you add one, and — only if you leave “Attach diagnostic info” ticked — the app version, browser, screen size, enabled detectors and token counts per category. Diagnostics never include your text or original values. These are delivered through Formspree. Please don't paste raw logs into a report.</p>
 <p><strong>Email:</strong> if you email us, we receive what you send and use it only to respond.</p>
 <p><strong>License verification:</strong> activating Pro sends your license key and a random device identifier to <strong>Lemon Squeezy</strong> to verify it — never your content. See lemonsqueezy.com/privacy.</p>

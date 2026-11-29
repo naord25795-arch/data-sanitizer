@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Data Sanitizer: paste logs into AI safely",
+  "short_name": "Data Sanitizer",
+  "version": "1.0.0",
+  "description": "Right-click to replace hosts, users, IPs and secrets with tokens before you paste into ChatGPT or Claude. Restore the answer. Local.",
+  "homepage_url": "https://datasanitizer.app/",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["contextMenus", "activeTab", "scripting", "offscreen", "clipboardWrite", "storage"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Data Sanitizer",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "commands": {
+    "sanitize-selection": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Sanitize the selected text and copy it"
+    }
+  }
+}

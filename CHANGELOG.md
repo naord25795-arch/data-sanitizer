@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.15.16 (28 Nov 2026), the privacy page covers the lite extension, site only
+
+Built by the promotion chat at Naor's request (`releases/1.15.16/NOTES.md`). The app and the engine are unchanged apart from the version.
+
+- **Privacy policy**: a section on the Chrome extension (the selected text only, no network request, session storage cleared when the browser closes), for the Web Store review; usage statistics are the web app's only.
+- **Tests**: `tests/site.test.js` lets the privacy page name the extension and checks what it says (46/46); no other page offers it and no file links to the store yet.
+
+## Extension (lite) 1.0.0 (28 Nov 2026), right-click Sanitize & copy and a small popup, no site change
+
+Built by the promotion chat at Naor's request (`src/extension-lite/README.md`). A new, small Chrome extension, not the retired one (`src/extension/` stays frozen): it holds no engine of its own. `tools/build-extension-lite.js` copies the site's `engine.js` and takes the page's Restore functions and header parts into `restore.js`; rebuild after every site release.
+
+- **Right-click "Sanitize selection and copy"** (or Alt+Shift+S): the selection, line breaks kept, sanitized with the engine's default options and copied with the site's AI prompt header and signature; a ✓ on the toolbar icon.
+- **Popup**: Sanitize and Restore for this browser session's tokens, New case, a link to the full app; up to 400 lines at a time.
+- **No network request**: no analytics, no license, no account. The token map stays in memory in the offscreen document until the browser closes.
+- **Tests**: `tests/extension-lite.test.js`, 21/21, a new step of `run-all.js`: the popup's output and copied text are the site's, byte for byte.
+- **Not yet in the Web Store**: Naor uploads `releases/extension-lite-1.0.0/data-sanitizer-lite-1.0.0.zip`; the listing text and the store screenshots are in the release folder. The site does not offer it yet (`tests/site.test.js` still guards that); link it once it is approved.
+
+## 1.15.15 (28 Nov 2026), 7 more Pro days for an email when the trial ends; a calmer first visit
+
+Built by the promotion chat at Naor's request (`releases/1.15.15/NOTES.md`). No change to token formats, the output header, a public interface or the engine.
+
+- **The extra week**: when the trial has ended (no license), the trial-ended note, the Upgrade dialog and the daily-limit text offer 7 more days of Pro for an email, once. Only the email, a source and a time go to the trial's Formspree form, never log text. `sanitizer_trial_v1` gains `ext`. A new event `trial_extend`, no property. The privacy policy says so.
+- **A calmer first visit**: no tour, rotating tip or selection toast on a first visit; a "New here? Take the 30-second tour" link in the empty screen; tips from the next visit. The install / bookmark nudge waits 6 hours after the trial started.
+- **Tests**: `tests/trial-extend.test.js`, 33/33, a new step of `run-all.js`.
+
+## 1.15.14 (28 Nov 2026), three SOC pages and a SOC home page title, site only
+
+Built by the promotion chat at Naor's request (`releases/1.15.14/NOTES.md`). A site release: the app and the engine are unchanged apart from the version.
+
+- **Three pages for SOC and IR analysts**, each with a made-up alert and the real 1.15.13 engine output on it: a Sentinel / Defender XDR incident (`blog/sentinel-defender-alert-ai.html`), a CrowdStrike Falcon detection (`blog/crowdstrike-detection-ai.html`) and Entra ID sign-in rows (`blog/entra-signin-logs-ai.html`).
+- **Home page**: the title, the description, the Open Graph and Twitter text and the hero's kicker speak to SOC analysts. The headline and the FAQ are unchanged.
+- **Blog index and sitemap**: the new pages listed first and added.
+- **Found while writing**: a Log Analytics workspace name after `Workspace:` stays readable (docs/STATUS.md, gaps table).
+
 ## 1.15.13 (27 Nov 2026), bundle code, Restore and the token grammar, query constants, the gaps of 25-26 Nov
 
 The request of 26 Nov 2026, items 3, 4, 2 and 5 in its order (`releases/1.15.13/NOTES.md`). Item 1 (one case per ticket) is the next update. An engine release: no token-format, output-header, public-interface, storage, network or billing change.

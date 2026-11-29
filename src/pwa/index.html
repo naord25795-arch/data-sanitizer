@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Data Sanitizer — Redact secrets before you paste into AI</title>
+<title>Data Sanitizer — Paste alerts and logs into AI without leaking customer data</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='2' y='2' width='96' height='96' rx='22' fill='%231435D6'/%3E%3Cg transform='translate(50,50) scale(1.3) translate(-50,-50)'%3E%3Crect x='24' y='34' width='30' height='10' rx='5' fill='%23ffffff'/%3E%3Crect x='58' y='34' width='18' height='10' rx='3' fill='%230B1440'/%3E%3Crect x='24' y='56' width='20' height='10' rx='5' fill='%230B1440'/%3E%3Crect x='48' y='56' width='28' height='10' rx='5' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="192x192" href="./app/icons/icon-192.png">
 <link rel="apple-touch-icon" href="./app/icons/icon-192.png">
@@ -11,21 +11,21 @@
 <link rel="preload" href="./assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/fonts/spline-sans-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 
-<meta name="description" content="Redact API keys, passwords, IPs and PII from logs before pasting into ChatGPT or Claude — then map the AI's reply back to real values. 100% in your browser.">
+<meta name="description" content="Built by a SOC analyst: tokenize hosts, users, IPs and secrets in alerts, logs and tickets before you paste them into ChatGPT or Claude, then restore the real values. 100% in your browser.">
 <meta name="keywords" content="data sanitizer, redact logs, sanitize data for AI, PII redaction, de-identify data, HIPAA de-identification, remove PII before ChatGPT, log sanitizer, secret scrubber, datasanitizer alternative">
 <link rel="canonical" href="https://datasanitizer.app/">
 <!-- Open Graph / social share -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Data Sanitizer">
-<meta property="og:title" content="Data Sanitizer — Redact secrets before you paste into AI">
-<meta property="og:description" content="Redact secrets, IPs, hostnames and users from logs before sharing with ChatGPT or Claude, then restore the reply back to real values. 100% client-side.">
+<meta property="og:title" content="Data Sanitizer — Paste alerts and logs into AI without leaking customer data">
+<meta property="og:description" content="Built by a SOC analyst: tokenize hosts, users, IPs and secrets in alerts, logs and tickets before you paste them into ChatGPT or Claude, then restore the real values. 100% in your browser.">
 <meta property="og:url" content="https://datasanitizer.app/">
 <meta property="og:image" content="https://datasanitizer.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Data Sanitizer — Redact secrets before you paste into AI">
-<meta name="twitter:description" content="Redact API keys, passwords, IPs, hostnames and users from logs before sharing with AI. 100% client-side.">
+<meta name="twitter:title" content="Data Sanitizer — Paste alerts and logs into AI without leaking customer data">
+<meta name="twitter:description" content="Built by a SOC analyst: tokenize hosts, users, IPs and secrets in alerts and logs before sharing with AI, then restore the real values. 100% client-side.">
 <meta name="twitter:image" content="https://datasanitizer.app/og-image.png">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Data Sanitizer","applicationCategory":"SecurityApplication","operatingSystem":"Windows, macOS, Linux, ChromeOS (any modern browser)","description":"Redact and tokenize API keys, passwords, IPs, hostnames, usernames, emails and secrets in logs before sharing them with AI tools. Runs 100% in the browser.","url":"https://datasanitizer.app/","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD","name":"Free"},{"@type":"Offer","price":"8","priceCurrency":"USD","name":"Pro Monthly"},{"@type":"Offer","price":"69","priceCurrency":"USD","name":"Pro Yearly"},{"@type":"Offer","price":"99","priceCurrency":"USD","name":"Pro Lifetime"}]}
@@ -395,7 +395,7 @@
 <section class="band" id="top">
   <div class="wrap hero-grid">
     <div class="hero-main hero">
-      <div class="kicker">FOR INCIDENT LOGS, STACK TRACES &amp; CONFIG DUMPS</div>
+      <div class="kicker">BUILT BY A SOC ANALYST · FOR ALERTS, LOGS &amp; TICKETS</div>
       <div class="swap" role="img" aria-label="The hostname SRV-CTX-GW01 becomes the token HOST_01">
         <div class="swap-from" aria-hidden="true">SRV-CTX-GW01</div>
         <div class="swap-to" aria-hidden="true">

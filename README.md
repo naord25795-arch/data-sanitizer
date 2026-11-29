@@ -2,6 +2,8 @@
 
 **Live at [datasanitizer.app](https://datasanitizer.app)**
 
+![Data Sanitizer: paste a log, get tokens, ask the AI, restore the answer](src/pwa/demo.gif)
+
 Redact and tokenize sensitive values in logs, alerts, tickets, code and config dumps **before** you paste them into an AI chat, then restore the real values in the AI's answer. Everything runs in the browser: nothing you paste is uploaded.
 
 ## What it does

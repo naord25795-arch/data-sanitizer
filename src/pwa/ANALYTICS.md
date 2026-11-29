@@ -71,7 +71,7 @@ analytics), certify you don't sell data / use it for unrelated purposes, and lin
 | `leak_warning`, `leak_fix`, `leak_fix_all` | category:count buckets |
 | `feature` | fixed feature id (copy_output, export_mapping_json, merge_tokens, case_save, toggle_highlight …) |
 | `preset`, `detector_toggle` | preset name / option id + on |
-| `mode_switch`, `upgrade_view`, `checkout_click`, `trial_start`, `license_activate` | mode / feature / plan / ok |
+| `mode_switch`, `upgrade_view`, `checkout_click`, `trial_start`, `trial_extend`, `license_activate` | mode / feature / plan / ok (`trial_extend`, since 1.15.15: the extra week was given; no property, never the email) |
 | `share_open`, `share`, `feedback_open`, `feedback_sent` | method / kind / ok |
 | `usage_stats_off` | — (the last event before opting out) |
 | `js_error` | error name + line:col |

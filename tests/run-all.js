@@ -51,6 +51,10 @@ const steps = [
   // Since 1.15.8 (release R20): the AI reply under the panes. Restored as Restore does, words shaped like tokens that are not of the case
   // marked, Copy and REAL-DATA- downloads, never saved, the reply moving with the case, a long reply in slices without a freeze.
   ['AI reply (PWA)', ['tests/reply.test.js', 'src/pwa/app/index.html']],
+  // Since 1.15.15: the extra trial week for an email, a first visit with nothing on top of the empty screen, the install nudge's wait.
+  ['trial and first visit (PWA)', ['tests/trial-extend.test.js', 'src/pwa/app/index.html']],
+  // Since 28 Nov 2026: the lite Chrome extension (src/extension-lite/), built and loaded in Chromium.
+  ['lite extension (Chromium)', ['tests/extension-lite.test.js']],
 ];
 let failed = 0;
 for (const [name, args] of steps) {
