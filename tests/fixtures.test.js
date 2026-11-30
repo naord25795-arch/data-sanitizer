@@ -3229,6 +3229,164 @@ const LOOP_1126 = [
     input: 'Customer ID (CID): 0a1b2c3d4e5f60718293a4b5c6d7e8f9\ncid=0a1b2c3d4e5f60718293a4b5c6d7e8f9\nTags: pm_omer_katz, cortex_xdr, mte_alert\nAssignee: ACME MDR - SOC - Avi Cohen\n#123401 · Avi Cohen · 12 Nov\nRequester: ExampleCorp Security Team', // allow-real-looking
     gone: ['omer_katz', 'Avi', 'Cohen', 'ExampleCorp'], keep: ['cortex_xdr, mte_alert', ' Security Team'], must: [/\(CID\): (GUID_\d+)\ncid=\1\n/, /SOC - (NAME_\d+)\n#123401 · \1 · 12 Nov/] },
 ];
+// The SOC audit's brief of 30 Nov 2026 on the customer's own domains (1.15.17, the list OWN_1130: "OD" the brief's items, "r" the
+// independent review). Every value is invented.
+const OWN_1130_BUNDLE = '=== CUSTOMER ===\nOwn domains: examplecorp.example, examplecorp.co.il, examplecorp-asia.com\n=== THIS TICKET ===\n' +
+  'Helper Link: http://soctool9.net.socexample.com:5550/ListEdit.aspx?resourceid=Ab12Cd34\nBlink Execution URL: https://x1234.eu1.blinkops.com/runs/5678\n' +
+  '=== ALERT ===\nUser: jane@examplecorp.example\nSender: news@vendor-mail.example\nMail from examplecorp.co.il and https://portal.examplecorp-asia.com/x';
+const OWN_1130 = [
+  { name: 'OD1 External domains off: no own domain, customer address domain or SOC tool host stays; the sender\'s domain stays readable', opts: { optExtDomain: false },
+    input: OWN_1130_BUNDLE, gone: ['examplecorp', 'socexample', 'soctool9', 'blinkops', 'x1234', 'jane'],
+    keep: ['@vendor-mail.example', ':5550/ListEdit.aspx?resourceid=', '/runs/5678', '=== CUSTOMER ===', 'Own domains: '],
+    must: [/^Own domains: DOMAIN_01, DOMAIN_02, DOMAIN_03$/m, /^Helper Link: http:\/\/DOMAIN_\d+:5550\//m, /^Blink Execution URL: https:\/\/DOMAIN_\d+\/runs\/5678$/m, /^Mail from DOMAIN_02 and /m] },
+  { name: 'OD2 FQDN off: the own domains are tokens, the same token in prose and in a link', opts: { optFqdn: false },
+    input: OWN_1130_BUNDLE, gone: ['examplecorp', 'socexample', 'blinkops'], must: [/^Own domains: DOMAIN_01, DOMAIN_02, DOMAIN_03$/m, /^Mail from DOMAIN_02 and https:\/\/portal\.DOMAIN_03\/x$/m] },
+  { name: 'OD3 both off: the own domains and the address domain are still tokens', opts: { optExtDomain: false, optFqdn: false },
+    input: OWN_1130_BUNDLE, gone: ['examplecorp', 'socexample', 'blinkops'], keep: ['@vendor-mail.example'] },
+  { name: 'OD4 a list of .test names: every item, the first one too, with External domains off', opts: { optExtDomain: false },
+    input: 'Own domains: example-corp.test, example-corp2.test, other-corp.test\nContact: admin@example-corp.test',
+    gone: ['example-corp', 'other-corp'], must: [/^Own domains: DOMAIN_01, DOMAIN_02, DOMAIN_03$/m] },
+  { name: 'OD4b the same on default settings',
+    input: 'Own domains: example-corp.test, example-corp2.test, other-corp.test', gone: ['example-corp', 'other-corp'], must: [/^Own domains: DOMAIN_01, DOMAIN_02, DOMAIN_03$/] },
+  { name: 'OD5 a later paste of the case: the own domain in an address stays a token with External domains off', opts: { optExtDomain: false },
+    pre: ['Own domains: examplecorp.example'], input: 'From: billing@examplecorp.example\nSender: news@vendor-mail.example', gone: ['examplecorp'], keep: ['@vendor-mail.example'] },
+  { name: 'OD6 near misses: no domain on the list, a link after another label, a bare "Domains:" line stay as before', opts: { optExtDomain: false },
+    input: 'Own domains: none listed\nReference URL: https://docs.vendor-example.com/kb/42\nDomains: phish-example.com', exact: true },
+  { name: 'OD7 Restore gives every own domain and tool host back as written', opts: { optExtDomain: false }, input: OWN_1130_BUNDLE.replace('?resourceid=Ab12Cd34', ''), roundTrip: true },
+  // The independent review of 1.15.17.
+  { name: 'OD r1 FQDN off, a later paste: an own domain inside a dotted name and a link is still its token', opts: { optExtDomain: false, optFqdn: false },
+    pre: ['Own domains: examplecorp.example, examplecorp-asia.com'], input: 'Host dc01.examplecorp-asia.com\nLink https://portal.examplecorp.example:8443/x?y=1',
+    gone: ['examplecorp'], keep: [':8443/x?y=1'], must: [/^Host dc01\.DOMAIN_\d+\nLink https:\/\/portal\.DOMAIN_\d+:8443\/x\?y=1$/] },
+  { name: 'OD r2 the list after a bullet, in bold, with a count, as a table row, one a line under the label', opts: { optExtDomain: false },
+    input: '- Own domains: examplecorp.example\n**Own domains:** examplecorp-asia.com\nOwn domains (2): examplecorp.net, examplecorp.org\n| Customer domains | examplecorp.info |\nOwn domains:\n- examplecorp.biz\nNext: field\nSee examplecorp.example, examplecorp-asia.com, examplecorp.net, examplecorp.org, examplecorp.info and examplecorp.biz',
+    gone: ['examplecorp'], keep: ['Next: field'] },
+  { name: 'OD r2b a tool link in angle brackets, with a note, as a Markdown link', opts: { optExtDomain: false },
+    input: 'Helper Link: <http://soctool9.net.socexample.com:5550/a>\nHelper link (internal): https://soctool8.socexample.com/b\n- Helper Link: [open](http://soctool6.socexample.com/c)',
+    gone: ['socexample', 'soctool'], keep: [':5550/a>', '/b\n', '[open](http://', '/c)'] },
+  { name: 'OD r3 near miss: an execution link of an alert is an indicator, not the SOC\'s tool', opts: { optExtDomain: false },
+    input: 'Payload Execution URL: http://malicious-example.net/stage2.ps1\nRemote execution url: https://c2-example.org:8443/beacon?id=7\nCommand: iwr http://malicious-example.net/stage2.ps1', exact: true },
+  { name: 'OD r4 near misses: a line with file names or prose is no list; "Client domain:" is a log field', opts: { optExtDomain: false },
+    input: 'Own domains: examplecorp.example, report.pdf, setup.exe\nCustomer domains: examplecorp.example (phish-example.com is the lookalike)\nClient domains: n/a - sender was phish-example.com\nClient domain: malicious-example.net\nIOC: phish-example.com',
+    keep: ['report.pdf, setup.exe', '(phish-example.com is the lookalike)', 'sender was phish-example.com', 'Client domain: malicious-example.net', 'IOC: phish-example.com'] },
+  { name: 'OD r5 near miss: a longer name that starts or ends with an own domain is another domain, never half a token',
+    input: 'Own domains: examplecorp.example, examplecorp.co\nIOC: examplecorp.example-verify.example.net\nSee examplecorp.co.il', mustNot: [/DOMAIN_\d+-verify/, /DOMAIN_\d+\.il/] },
+  { name: 'OD r7 one a line: the block ends where the indent or the bullet changes (an indicator under the list stays)', opts: { optExtDomain: false },
+    input: 'Own domains:\n  examplecorp.example\n  examplecorp-asia.com\nphish-example.com\n\nIOC: phish-example.com', gone: ['examplecorp'], keep: ['\nphish-example.com\n', 'IOC: phish-example.com'] },
+  { name: 'OD r8 a wildcard item, "and" between items, a tool link with no scheme', opts: { optExtDomain: false },
+    input: 'Own domains: *.examplecorp.example, examplecorp-asia.com\nCustomer domains: examplecorp.net and examplecorp.org\nHelper Link: soctool5.socexample.com/c\nSee examplecorp-asia.com, examplecorp.net and examplecorp.org; mail jane@examplecorp.example',
+    gone: ['examplecorp', 'socexample', 'jane'], keep: ['Own domains: *.DOMAIN_', '/c\n'] },
+  { name: 'OD r6 a NetBIOS name and the listed domain keep one token',
+    input: 'Own domains: examplecorp.example\nAccount: EXAMPLECORP\\jdoe\nUPNSuffix: examplecorp.example', must: [/^Own domains: (DOMAIN_\d+)\nAccount: \1\\USER_\d+\nUPNSuffix: \1$/] },
+];
+// The SOC audit's gap list of 30 Nov 2026 (1.15.18, the list GAPS_1130: "G" and the brief's item, "n" a near miss, "guard" a shape that
+// already passes, "r" the independent review). Every value is invented.
+const GAPS_1130 = [
+  { name: 'G1 guard: recipients on a To: line with real-looking surnames are names (the brief\'s "Example" and "Sample" are words the engine never takes for a surname)',
+    input: 'To: ORG_01 - Jane Levinson, ORG_01 - John Harrow', gone: ['Jane', 'Levinson', 'John', 'Harrow'], keep: ['To: ORG_01 - '] },
+  { name: 'G2 a first name glued to the team code in an agent display name joins the person\'s token',
+    input: 'Assignee: Example MDR - SOC-Dana Levinson', gone: ['Dana', 'Levinson'], must: [/^Assignee: ORG_\d+ MDR - SOC-(NAME_\d+)$/] },
+  { name: 'G2 Restore gives the agent label back', input: 'Assignee: Example MDR - SOC-Dana Levinson', roundTrip: true },
+  { name: 'G3 a login after "Attached by" in a ServiceNow attachment header', input: 'Attached by jexample On 2026-01-05 10:12:00',
+    gone: ['jexample'], must: [/^Attached by USER_\d+ On 2026-01-05 10:12:00$/] },
+  { name: 'G3n near miss: a sentence that starts with "Attached by" stays', input: 'Attached by the customer on request.', exact: true },
+  { name: 'G4 an internal name with escaped dots inside a regular expression: one token, linked to the plain name\'s, Restore gives it back as written',
+    input: 'python -c "re.match(r\'app\\.corp\\.example\\.test\', s)"\nhost app.corp.example.test', gone: ['app\\.corp', 'app.corp'], must: [/re\.match\(r'DOMAIN_\d+', s\)/], roundTrip: true },
+  { name: 'G4n near miss: escaped dots of code stay (os\\.path\\.join, a public site)', input: 'grep -E "os\\.path\\.join|www\\.google\\.com" app.py', exact: true },
+  { name: 'G6 a method call is no domain', input: 'print(Path.home())\nx = Path.cwd() / "data"', exact: true },
+  { name: 'G6n near miss: a domain before a bracket is still a domain', input: 'Contacted srv01.corp.local (192.0.2.15)', gone: ['srv01', 'corp.local'] },
+  { name: 'G7 a program\'s folder with its version is no host', input: 'C:\\Users\\jdoe\\AppData\\Local\\Programs\\Python\\Python311\\python.exe',
+    gone: ['jdoe'], keep: ['\\Programs\\Python\\Python311\\python.exe'] },
+  { name: 'G7n near miss: an asset-tag host is still a host', input: 'Host WEBSRV0042 reached ABCD0123', gone: ['WEBSRV0042', 'ABCD0123'] },
+  { name: 'G8 a web application firewall\'s rule id is no host', input: 'ruleId: Microsoft_BotManagerRuleSet-1.0-UnknownBots-Bot100200', exact: true },
+  { name: 'G9 a SIEM active list: the customer in its path, the creator\'s login, a string value', input: 'customer /All Customers/_SOC/Customer - EXAMPLE/EXAMPLE\nCreated By: jdoe-admin\nstringValue1 EXM_SVCWEBFARM',
+    gone: ['EXAMPLE', 'jdoe-admin', 'EXM_SVCWEBFARM'], must: [/^customer \/All Customers\/_SOC\/Customer - (ORG_\d+)\/\1\nCreated By: USER_\d+\nstringValue1 HOST_\d+$/] },
+  { name: 'G9n near misses: a person after "Created By:", a word after it, a plain string value', input: 'Created By: system\nModified By: automation\nstringValue2 Enabled',
+    exact: true },
+  { name: 'G10 coordinates with a double\'s decimals: each number one GEO token, the JSON whole', input: '{"latitude":53.349800109863281,"longitude":-6.260300159454346}',
+    must: [/^\{"latitude":GEO_\d+,"longitude":GEO_\d+\}$/], mustNot: [/CARD_/] },
+  { name: 'G10n near miss: a card number is still a card', input: 'card 4111 1111 1111 1111 exp 12/29', mustNot: [/4111/] },
+  { name: 'G11 an account glued between the time and the process of an XDR timeline row', input: 'Nov 30th 2026 09:30:55jdoexbash.exe2934843340Process',
+    gone: ['jdoex'], must: [/09:30:55 USER_\d+bash\.exe2934843340Process$/], restoreProbe: 'at 09:30:55 USER_01bash.exe', restoreExpect: 'at 09:30:55 jdoexbash.exe', restoreExact: true },
+  // The independent review of 1.15.18.
+  { name: 'G r3 near miss: a SIEM list\'s constants are no hosts', input: 'stringValue1 BRUTE_FORCE\nstringValue1 IOC_HASH_LIST\nstringValue1 TOR_EXIT\nstringValue1 CVE_2026_1234\nstringValue1 SEC_ALERT_HIGH\nstringValue1 MAX_RETRY_COUNT', exact: true },
+  { name: 'G r4 "Created By" with a date after it, a bracket, two fields on a line, a copied grid, no colon; "Attached by" with another date format',
+    input: 'Created By: jdoe-admin on 2026-01-05\nCreated By: jroe-admin (2026-01-05 10:12)\nCreated By: kdoe.adm, Modified By: svc_backup01\nCreated By\tldoe-admin\tModified By\tsvc_sync02\nCreated by mdoe-admin\nAttached by jexample On 05/01/2026 10:12\nAttached by kexample on 01-05-2026 10:12:00 AM',
+    gone: ['jdoe-admin', 'jroe-admin', 'kdoe.adm', 'svc_backup01', 'ldoe-admin', 'svc_sync02', 'mdoe-admin', 'jexample', 'kexample'] },
+  { name: 'G r4n near misses: words after "By", "Attached by mistake", a product', input: 'Updated By: auto-remediation\nCreated By: system\nAttached by mistake On 2026-01-05 10:12:00\nAttached by default on 2026-01-05\nCreated By: Microsoft-Windows-Security-Auditing\nModified By: Intune-MDM', exact: true },
+  { name: 'G r4b the label in capitals', input: 'CREATED BY: jdoe-admin\nATTACHED BY jexample ON 2026-01-05 10:12:00', gone: ['jdoe-admin', 'jexample'] },
+  { name: 'G r3b near miss: a list\'s names with a role word inside a longer word, a top-ten list; a server name is still a host', input: 'stringValue1 ATTACK_WEBSHELL\nstringValue1 ALERT_DB_DUMP\nstringValue1 MAL_APPDATA\nstringValue1 GEO_HOSTING\nstringValue1 FEED_ABUSECH2\nstringValue1 LIST_TOP10\nstringValue2 FAB_WEB01',
+    keep: ['ATTACK_WEBSHELL', 'ALERT_DB_DUMP', 'MAL_APPDATA', 'GEO_HOSTING', 'FEED_ABUSECH2', 'LIST_TOP10'], gone: ['FAB_WEB01'] },
+  { name: 'G r5 coordinates as JSON strings, in XML, after a space', input: '{"latitude":"53.349800109863281","longitude":"-6.260300159454346"}\n<latitude>53.349800109863281</latitude>\nlongitude -6.260300159454346',
+    gone: ['53.3498', '6.2603'], mustNot: [/CARD_/] },
+  { name: 'G r6 a card after a long number or an address is still a card', input: 'cards 4111111111111111.5555555555554444\nRef 20261130.4111111111111111\n10.1.2.3.4111111111111111', mustNot: [/4111111111111111/, /5555555555554444/] },
+];
+// The SOC audit's gap list of 29 Nov 2026 (1.15.19, the list GAPS_1129: "H" and the brief's item, "n" a near miss, "guard" a shape that
+// already passes, "r" the independent review). Every value is invented.
+const GAPS_1129 = [
+  { name: 'H1 the customer in a report\'s title, its PDF\'s name and the requester line: one ORG token; another customer stays its own',
+    input: 'Subject: Cortex XDR Report - ACME - Failed Login and Locked out Daily Report\nAttachment: ACME - Failed Login and Locked out Daily Report_1234567890.pdf\nRequester: ACME - OPS - itdepartment\nOther customer: Fabrikam Ltd',
+    gone: ['ACME', 'Fabrikam'], must: [/^Subject: Cortex XDR Report - (ORG_\d+) - Failed Login and Locked out Daily Report\nAttachment: \1 - Failed Login/, /Requester: (ORG_\d+) - OPS - /], keep: ['Failed Login and Locked out Daily Report_1234567890.pdf'] },
+  { name: 'H2 the customer in an XSIAM report\'s title, the tenant line and the greeting is ORG, never USER',
+    input: 'Cortex XSIAM Report - Northwind - Daily Failed Logins\nTenant: Northwind\nHello Northwind team,', gone: ['Northwind'], mustNot: [/USER_/], must: [/^Cortex XSIAM Report - (ORG_\d+) - Daily Failed Logins\nTenant: \1\nHello \1 team,$/] },
+  { name: 'H1n near miss: a report title with a word between the dashes', input: 'Cortex XDR Report - Daily - Failed logins', exact: true },
+  { name: 'H3 a one-time code in a report\'s download link: the whole value one token', input: 'Download: https://reports.contoso-reports.example/dl?id=7&otp=a1b2c3d4e5f6a7b8&x=1',
+    gone: ['a1b2c3d4e5f6a7b8'], must: [/&otp=SECRET_\d+&x=1$/] },
+  { name: 'H4 guard: a host column of a daily failed-login report', input: 'Host,Failed,User\nwebsrv-portal01,12,jdoe', gone: ['websrv-portal01', 'jdoe'] },
+  { name: 'H5 a sender in capitals at the end of a forwarded subject (a placeholder name such as "JANE EXAMPLE DOE" is no name, as before)',
+    input: 'Ticket: Fwd: Receipt 1234 from JANE MARIE LEVINSON', gone: ['JANE', 'MARIE', 'LEVINSON'], keep: ['Receipt 1234 from '] },
+  { name: 'H5n near miss: words in capitals after "from"', input: 'Report from SOC TEAM\nAlert from MICROSOFT DEFENDER', exact: true },
+  { name: 'H6 guard: the summary macro label "Source location / IP" stays', input: 'Source location / IP: 203.0.113.9', keep: ['Source location / IP: '] },
+  { name: 'H7 the "Connector Server" of a device-not-reporting log is a host', input: 'Device not reporting\nConnector Server: colsrv0099.corp.example',
+    gone: ['colsrv0099', 'corp'], must: [/Connector Server: HOST_\d+\.DOMAIN_\d+$/] },
+  { name: 'H8 a server with a capital after its number, and a file server, in a close note', input: 'Logged in on ABSRV0001X over SSH, then copied between shares on FS-EXAMPLE02.',
+    gone: ['ABSRV0001X', 'FS-EXAMPLE02'] },
+  { name: 'H8n near misses: an update id, a short name, small letters', input: 'Installed KB5034441A on WIN10X; file abcd0123x', exact: true },
+  // The independent review of 1.15.19.
+  { name: 'H r1 near misses: a constant, a model, an error code or a unit with a capital after it is no host', input: 'Patch KB12345A and MS17010E. Error code ERR404B. HP DL380G servers, chip ATMEGA328P, switch WS2960X, budget USD100K, firmware FW2023B.', exact: true },
+  { name: 'H r2 near misses: a report\'s own word between the dashes is no customer', input: 'SOC Report - Firewall - Weekly\nThe firewall blocked 4 hosts.\nMDR Report - Executive - Q3\nMicrosoft Sentinel Report - Summary - Daily\nSOC Report - Overview - Weekly', exact: true },
+  { name: 'H r3 the title with an em dash, without spaces, after a tag, of another product, "Scheduled Report"',
+    input: 'Cortex XDR Report — ACME — Failed Login Daily Report\nCortex XDR Report-GLOBEX-Failed Login\nFwd: [EXTERNAL] Cortex XSOAR Report - INITECH - Playbook Failures\nCortex XDR Scheduled Report - VANDELAY - Logins\nACME, GLOBEX, INITECH and VANDELAY',
+    gone: ['ACME', 'GLOBEX', 'INITECH', 'VANDELAY'] },
+  { name: 'H r4 near miss: a word after "Connector Server:" or "Collector Server:" stays', input: 'Collector Server: Not configured\nConnector Server: Primary', exact: true },
+  { name: 'H r5 near miss: a plural word in capitals after "from" is no surname', input: 'Warning from MAX RETRIES', exact: true },
+  { name: 'H r6 the customer stays a token when the paste also writes it in an address, a link, a path or a host name',
+    input: 'To: itdepartment@acme.example\nSubject: Cortex XDR Report - ACME - Failed Login and Locked out Daily Report\nRequester: ACME - OPS - itdepartment\nCortex XSIAM Report - Northwind - Weekly Alerts Summary\nHello Northwind team,\nView: https://northwind.xdr.eu.example.com/reports/1\nSaved as /exports/northwind/daily.pdf\nacme-fw01 is fine.',
+    gone: ['ACME - ', 'Northwind'] },
+  { name: 'H r6n near misses: a product or a file system between the dashes or before the number', input: 'SOC Report - Sophos - Weekly\nSophos agents updated\nSOC Report - Patching - Weekly\nNTFS300A and HDFS200X', exact: true },
+];
+// The Zendesk SOC Suite's brief of 28 Nov 2026 on a ticket page copied whole (1.15.20, the list PAGE_1128: "P" and the brief's item, "n" a
+// near miss, "guard" a shape that already passes, "r" the independent review). Every value is invented.
+const PAGE_1128 = [
+  { name: 'P1 guard (Naor\'s decision of 24 Nov 2026): a Zendesk ticket number stays readable in the tab bar and the header',
+    input: 'Malicious Browser Extension\n#123457\nPending Incident #123458\nTicket: #123456', exact: true },
+  { name: 'P2 a tab title\'s subgroup in lower_snake case is ORG and its alert id ID_REF', input: 'acme_widgets_eu | Malicious Browser Extension - 160385681\n#123457\nPending Incident #123458',
+    gone: ['acme_widgets_eu', '160385681'], must: [/^ORG_\d+ \| Malicious Browser Extension - ID_REF_\d+\n#123457\n/] },
+  { name: 'P2n near miss: a field in lower_snake case before a bar stays', input: 'source_ip | 203.0.113.9 - 443', keep: ['source_ip | '] },
+  { name: 'P3 guard: a project manager\'s name in a tag; other tags stay', input: 'Tags\npm_dana_levi\nsend_3a\nfrom_xsiam\nsource_ip',
+    gone: ['dana', 'levi'], keep: ['\nsend_3a\nfrom_xsiam\nsource_ip'] },
+  { name: 'P4 the organization glued after the site in the requester line: one token, with a space so Restore reads it',
+    input: 'Requester\nACME_ItalyACME Dana Levi - IT Infrastructure', gone: ['ACME', 'Dana', 'Levi'], must: [/^Requester\n(ORG_\d+)_Italy \1 NAME_\d+ - IT Infrastructure$/],
+    restoreProbe: 'ORG_01_Italy ORG_01', restoreExpect: 'ACME_Italy ACME', restoreExact: true },
+  { name: 'P4b an organization of the case in capitals glued after a word', input: 'Customer: GLOBEX\nTicket from ItalyGLOBEX today', gone: ['GLOBEX'], must: [/Italy (ORG_\d+) today$/] },
+  { name: 'P4n near misses: capitals glued after a word that are no organization of the case', input: 'Customer: GLOBEX\nOpened in macOS and iPhoneSE', keep: ['macOS', 'iPhoneSE'] },
+  { name: 'P5 the team\'s own address in a signature is one token with External domains off; an alert\'s sender keeps its domain', opts: { optExtDomain: false },
+    input: 'Best regards,\nSOC Team\nEmail: soc-shared@acmesoc.example\nSender: x@phish-example.example', gone: ['soc-shared', 'acmesoc'], keep: ['@phish-example.example'] },
+  { name: 'P5n near miss: an Email line with no sign-off above it keeps the external domain', opts: { optExtDomain: false },
+    input: 'Alert fields\nEmail: x@phish-example.example', keep: ['@phish-example.example'] },
+  // The independent review of 1.15.20.
+  { name: 'P r1 near misses: a lure\'s own sign-off, a webmail signature, "Best practice" before an Email line keep the domain readable', opts: { optExtDomain: false },
+    input: 'Regards,\nMicrosoft Account Team\nEmail: no-reply@micros0ft-support.example\nSender domain: micros0ft-support.example\nThanks,\nDana Levi\nEmail: dana.levi@gmail.com\nBest practice is to block it.\nEmail: attacker@bad-sender.example', // allow-real-looking (a made-up webmail address: the point of the case)
+    keep: ['@micros0ft-support.example', 'Sender domain: micros0ft-support.example', '@gmail.com', '@bad-sender.example'] },
+  { name: 'P r2 near misses: a key in lower_snake case before a bar outside a ticket page, or with a date', input: 'error_code | Connection reset by peer - 10054321\n{"error_code": 104}\nbuild_number | nightly release - 20261130', exact: true },
+  { name: 'P r3 near misses: an organization glued inside a link, a path, a host or a blob stays as written', input: 'Organization: ACME\nhttps://portalACME.example.com/x\nC:\\Users\\dlevi\\exportACME.csv\ncaseACME-77 wsACME', mustNot: [/ ORG_\d+[.\-]/, /portal ORG/, /export ORG/] },
+  { name: 'P r4 near misses: capitals before and after a word in code', input: 'const MAX_ValueMAX = 5\nISO_StandardISO', exact: true },
+  { name: 'P r5 a subgroup of the organization the page names keeps one org token (R7 form)', input: 'Organization: ACME\nacme_widgets_eu | Malicious Browser Extension - 160385681\n#123457\nTags\npm_acme_widgets_eu',
+    gone: ['acme'], must: [/^Organization: (ORG_\d+)\n\1_widgets_eu \| /] },
+  { name: 'P r6 near miss: log rows pasted in a comment of a ticket page', input: '#123457\nPending Incident #123458\nCustomer pasted:\nbuild_number | Nightly release build - 20261130\nerror_code | Connection reset by peer - 10054321\n{"error_code": 104}', exact: true },
+  { name: 'P r7 near miss: a lure that signs as a security team keeps its domain readable', opts: { optExtDomain: false },
+    input: 'Your mailbox is locked. Unlock: hxxps://m365-unlock.example/a\nBest regards,\nMicrosoft Security Operations\nEmail: alerts@m365-unlock.example\n---\nIOC: m365-unlock.example', keep: ['@m365-unlock.example', 'IOC: m365-unlock.example'] },
+  { name: 'P r8 the glued organization before a full stop, a colon or a quote', input: 'Customer: GLOBEX\nSee ItalyGLOBEX. Then "ItalyGLOBEX": ok', gone: ['GLOBEX'] },
+];
 const FIX_1155 = [
   { name: '1155.1 CloudTrail: an ARN whose resource is a learned user name: the account a CLOUD token, the user its own token',
     input: '{"userIdentity":{"type":"IAMUser","arn":"arn:aws:iam::123456789012:user/svc-scan"},"userName":"svc-scan"}',
@@ -3551,7 +3709,7 @@ const R13B = [
 
   // Runner page gaps and R2: the same checks plus earlier pastes, a Watch List, a poisoned map, checkbox overrides,
   // custom checks, the review queue and a Restore round trip.
-  for (const [group, list] of [['Runner page gaps', RUNNER], ['R2 false positives, links and ids', R2], ['MDI entity blocks', MDI], ['External domains', EXT], ['R7 names, organizations and hosts', R7], ['R10 rule breaks and command lines', R10], ['R10b structured fields and links', R10B], ['R11 names and places', R11], ['R11b files', R11B], ['Gaps of 8 Nov: hosts and schema names', GAPS_1108], ['Gaps of 8 Nov: name (IP) in a field', NAME_IP], ['R12 one field dictionary', R12], ['R13 one entity layer', R13], ['R13b token notes', R13B], ['1.15.5 default-engine fixes', FIX_1155], ['R17 paste cleanup', R17], ['R18 date-stamped labels', R18], ['R19 formats beyond Microsoft', R19], ['R19 leftover leaks', R19_LEFT], ['1.15.8 independent review', RV158], ['Gaps of 9 to 23 Nov 2026', GAPS_1123], ['Gaps of 24 Nov 2026', GAPS_1124], ["Naor's answers of 24 Nov 2026", ANSWERS_1124], ['Gaps of 27 Nov 2026', GAPS_1127], ['Request of 26 Nov 2026', LOOP_1126]]) for (const c of list) {
+  for (const [group, list] of [['Runner page gaps', RUNNER], ['R2 false positives, links and ids', R2], ['MDI entity blocks', MDI], ['External domains', EXT], ['R7 names, organizations and hosts', R7], ['R10 rule breaks and command lines', R10], ['R10b structured fields and links', R10B], ['R11 names and places', R11], ['R11b files', R11B], ['Gaps of 8 Nov: hosts and schema names', GAPS_1108], ['Gaps of 8 Nov: name (IP) in a field', NAME_IP], ['R12 one field dictionary', R12], ['R13 one entity layer', R13], ['R13b token notes', R13B], ['1.15.5 default-engine fixes', FIX_1155], ['R17 paste cleanup', R17], ['R18 date-stamped labels', R18], ['R19 formats beyond Microsoft', R19], ['R19 leftover leaks', R19_LEFT], ['1.15.8 independent review', RV158], ['Gaps of 9 to 23 Nov 2026', GAPS_1123], ['Gaps of 24 Nov 2026', GAPS_1124], ["Naor's answers of 24 Nov 2026", ANSWERS_1124], ['Gaps of 27 Nov 2026', GAPS_1127], ['Request of 26 Nov 2026', LOOP_1126], ['Own domains of 30 Nov 2026', OWN_1130], ['Gaps of 30 Nov 2026', GAPS_1130], ['Gaps of 29 Nov 2026', GAPS_1129], ['Zendesk page of 28 Nov 2026', PAGE_1128]]) for (const c of list) {
     const r = await page.evaluate(({ c }) => {
       const ct = document.getElementById('customTerms'), had = ct.value;
       ct.value = c.terms || '';

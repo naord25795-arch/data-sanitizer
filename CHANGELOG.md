@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.15.21 (30 Nov 2026), case numbers, automatic names and search
+
+Built by the unattended build run from Naor's brief of 30 Nov 2026 (`releases/1.15.21/NOTES.md`). A page release. Approved by Naor: the storage change (a case number, an automatic name) and the case line in the AI prompt header (its first sentence unchanged).
+
+- **Case numbers**: C-0001, C-0002 … in the sidebar, never reused; older cases numbered oldest first.
+- **Automatic names** from the first sanitized paste: ticket number and bundle code, or an alert's name of tokens and security words, or the date.
+- **Search** (Ctrl+K or Cmd+K) by number, name, ticket, token or a real value (the token shown, never the value), Enter opens, Esc clears; **a date filter** (Today, This week, All).
+- **AI prompt header**: `Case C-0042` on its own line for a saved case.
+- **Tests**: `tests/case-search.test.js`, 43 checks, a new step of run-all; two independent review rounds, their findings fixed.
+
+## 1.15.20 (30 Nov 2026), a Zendesk ticket page copied whole
+
+Built by the unattended build run from the Zendesk SOC Suite's brief of 28 Nov 2026 (`releases/1.15.20/NOTES.md`). An engine release. No change to token formats, the output header, a public interface or billing.
+
+- **A tab title's customer subgroup** (`acme_widgets_eu | … - 160385681` in the tab bar) is ORG, its alert id ID_REF.
+- **The organization glued to the next word** (`ACME_ItalyACME Dana Levi`, `ItalyGLOBEX`) is its token, with a space so Restore reads it.
+- **The team's own address in the SOC's signature** is one token with External domains off; a lure's or a webmail address keeps its domain.
+- **Not built**: ticket numbers in the tab bar (item 1) stay readable, by Naor's decision of 24 Nov 2026, until he decides otherwise.
+- **Tests**: 17 fixtures in "Zendesk page of 28 Nov 2026"; two independent review rounds, their findings fixed.
+
+## 1.15.19 (30 Nov 2026), the SOC audit's gaps of 29 Nov 2026
+
+Built by the unattended build run from the SOC audit's gap list of 29 Nov 2026 (`releases/1.15.19/NOTES.md`). An engine release. No change to token formats, the output header, a public interface or billing.
+
+- **The customer in a scheduled report's title** (`Cortex XDR Report - ACME - …`) is ORG everywhere in the paste, never a report word.
+- **A one-time code in a download link** is one SECRET; **a sender in capitals** after `from` in a forwarded subject is NAME.
+- **Hosts**: a `Connector Server:` host name, and a server name with a capital after its number (`ABSRV0001X`), never a model or a constant.
+- **Tests**: 18 fixtures in "Gaps of 29 Nov 2026"; two independent review rounds, their findings fixed.
+
+## 1.15.18 (30 Nov 2026), the SOC audit's gaps of 30 Nov 2026
+
+Built by the unattended build run from the SOC audit's gap list of 30 Nov 2026 (`releases/1.15.18/NOTES.md`). An engine release. No change to token formats, the output header, a public interface, storage or billing.
+
+- **Leaks closed**: a first name glued to the team code (`SOC-Dana`), a login after `Attached by` and `Created By` and its kin, a domain with escaped dots in a regex, a SIEM active list's customer path and server-like string values, an account glued between an XDR timeline's time and process.
+- **Over-tokenisation fixed**: method calls (`Path.home()`), a program's folder with its version (`Python311`), a WAF rule id, coordinates with fifteen decimals (one GEO token each, no card).
+- **Not built**: item 5 (a name inside a script file name; needs Naor's choice of how it restores); item 1 did not reproduce with real-looking surnames.
+- **Tests**: 24 fixtures in "Gaps of 30 Nov 2026"; two independent review rounds, their findings fixed.
+
+## 1.15.17 (30 Nov 2026), the customer's own domains and the SOC's tool hosts are tokens whatever External domains says
+
+Built by the unattended build run from the SOC audit's brief of 30 Nov 2026 (`releases/1.15.17/NOTES.md`). An engine release. No change to token formats, the output header, a public interface, storage or billing.
+
+- **Own domains**: the domains of an `Own domains:` or `Customer domains:` line (also bulleted, bold, counted, a table row, one a line) are DOMAIN tokens whatever External domains and FQDN say, one token on the list, in prose, in links and at the end of dotted names; an address at one is one USER token.
+- **The SOC's tool hosts**: the host of a `Helper Link:` and of a named automation tool's `Execution URL:` is a token; port, path and query stay.
+- **External domains off** keeps every other domain readable as before (a sender's domain, an alert's execution link, prose).
+- **Tests**: 17 fixtures in "Own domains of 30 Nov 2026"; two independent review rounds, their findings fixed.
+
 ## 1.15.16 (28 Nov 2026), the privacy page covers the lite extension, site only
 
 Built by the promotion chat at Naor's request (`releases/1.15.16/NOTES.md`). The app and the engine are unchanged apart from the version.

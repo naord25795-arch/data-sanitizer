@@ -661,6 +661,11 @@
   .cb-icon{flex:0 0 auto;padding:4px 5px;background:transparent;border-color:transparent;color:var(--text-dim);}
   .cb-icon:hover,#btnCasesSettings[aria-expanded="true"]{background:var(--surface-hover);border-color:var(--border);color:var(--text);}
   .cb-new{flex:0 0 auto;margin:10px 10px 8px;justify-content:center;font-weight:600;padding:7px 10px;}
+  .cb-search{flex:0 0 auto;display:flex;gap:4px;margin:0 10px 8px;}
+  .cb-search input{flex:1 1 auto;min-width:0;font:inherit;font-size:12px;padding:4px 7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);}
+  .cb-search select{flex:0 0 auto;font:inherit;font-size:12px;padding:3px 4px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);}
+  .hi-num{font-variant-numeric:tabular-nums;font-weight:600;margin-right:6px;opacity:.8;}
+  .hi-why{font-size:11px;opacity:.75;margin-top:2px;}
   .cb-settings{flex:0 0 auto;margin:0 10px 8px;padding:10px 11px;display:flex;flex-direction:column;align-items:flex-start;gap:9px;
     border:1px solid var(--border-strong);border-radius:9px;background:var(--surface-raised);}
   .cb-settings .mini-note{font-size:11px;color:var(--text-faint);display:inline-flex;align-items:center;gap:5px;}
@@ -704,7 +709,7 @@
     body.cases-collapsed .cb-head{flex-direction:column;gap:6px;padding:7px 4px;border-bottom:0;background:transparent;}
     body.cases-collapsed .cb-title,body.cases-collapsed .cb-head .count,body.cases-collapsed .cb-head .spacer,body.cases-collapsed #btnCasesSettings,
     body.cases-collapsed .cb-settings,body.cases-collapsed .cases-bar .hist-unlock,body.cases-collapsed .cases-bar .hist-list,
-    body.cases-collapsed .cb-foot,body.cases-collapsed .cb-new-label{display:none!important;}
+    body.cases-collapsed .cb-foot,body.cases-collapsed .cb-new-label,body.cases-collapsed .cb-search{display:none!important;}
     body.cases-collapsed .cb-new{margin:4px 6px;padding:6px;}
   }
   @media (max-width:1100px){
@@ -1760,6 +1765,10 @@
       <button id="btnCasesSettings" class="cb-icon" type="button" title="Case history settings" aria-controls="casesSettings" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg></button>
     </div>
     <button id="btnNewCase" class="cb-new" type="button" title="Start a new, empty case. The open case stays in the list."><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span class="cb-new-label">New case</span></button>
+    <div class="cb-search" id="caseSearchBar">
+      <input type="search" id="caseSearch" placeholder="Search cases" title="Search by case number, name, ticket, token or a value (Ctrl+K or Cmd+K). On this device only." aria-label="Search cases by number, name, ticket, token or value" autocomplete="off" spellcheck="false">
+      <select id="caseDateFilter" title="Show the cases of today, this week or all" aria-label="Show cases from"><option value="all">All</option><option value="today">Today</option><option value="week">This week</option></select>
+    </div>
     <div id="casesSettings" class="cb-settings" hidden>
       <span class="mini-note"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> Saved on this device only</span>
       <label class="hist-set" title="How long a saved case stays on this device before it's auto-deleted">Keep for
@@ -2276,7 +2285,7 @@
 
 // The app's version: the one number bumped by hand at each release. tools/release.sh writes it into app/version.json and,
 // as ENGINE_VERSION, into engine.js (tools/stamp-engine-version.js). Declared first, so the engine check below can read it.
-const APP_VERSION = '1.15.16';
+const APP_VERSION = '1.15.21';
 
 // The engine must have loaded (R8, 1.14.5), and be the one built with this page (R10b, 1.14.8). When engine.js did not load (a
 // request that failed on the first load after a deploy, before the file is cached), or is from another version (an older copy
@@ -5291,6 +5300,7 @@ const SHORTCUTS = [
   { keys:['F'], lbl:'Focus (maximize) mode' },
   { keys:['V'], lbl:'Open/close review mode (low-confidence detections)' },
   { keys:['N'], lbl:'New case (as + New case)' },
+  { keys:[MOD,'K'], lbl:'Search cases' },
   { keys:['J'], lbl:'Review: next item' },
   { keys:['K'], lbl:'Review: previous item' },
   { keys:['Space'], lbl:'Review: accept' },
@@ -6317,6 +6327,9 @@ function syncAttributionToggle(){
   ca.disabled = !freeUnlimited();
   ca.checked = attributionOn();
 }
+// The open case's number in the AI prompt header (Naor, 30 Nov 2026: approved, "yes for all"), its own line after the first paragraph,
+// which stays as it was: "Case C-0042". Only for a case saved in Cases; nothing else of the case.
+function caseHeaderPart(){ const n = currentCaseId ? caseNumById.get(currentCaseId) : 0; return n ? 'Case ' + caseNumLabel(n) + '\n\n' : ''; }
 function exportText(){
   const body = outputArea.value;
   if(!body.trim()) return body;
@@ -6332,7 +6345,7 @@ function exportText(){
       + 'consistent placeholder tokens (e.g. HOST_01, USER_01, IP_INT_01, SECRET_01). '
       + 'Each token is a stable identifier — the same token always refers to the same '
       + 'original value. Keep these tokens unchanged in your analysis and reference them '
-      + 'by name; do not invent real values for them.\n\n' + tokenNotesPart(body) + '----- SANITIZED LOGS (Data Sanitizer ' + APP_VERSION + ') -----\n' + body
+      + 'by name; do not invent real values for them.\n\n' + caseHeaderPart() + tokenNotesPart(body) + '----- SANITIZED LOGS (Data Sanitizer ' + APP_VERSION + ') -----\n' + body
       + footer;
   }
   return body + footer;
@@ -8753,6 +8766,132 @@ function histPut(rec){ return histReq('readwrite', s=> s.put(rec)); }
 function histDelete(id){ return histReq('readwrite', s=> s.delete(id)); }
 function histClearAll(){ return histReq('readwrite', s=> s.clear()); }
 
+// ---- Case numbers, automatic names and search (Naor, 30 Nov 2026: "sanitizer cases need a search button. and maybe name cases and
+// give them a number"; the brief of 30 Nov 2026, approved with the storage change and the AI prompt header's case line) ----
+// A case gets a running number when it is first saved (C-0001, C-0002 …), kept in its record (`num`, plain like its name). The highest
+// number given is remembered on this browser (CASE_SEQ_KEY), so a number is never given again after a delete. Cases saved before 1.15.21
+// are numbered once, oldest first (numberOldCases()).
+const CASE_SEQ_KEY = 'sanitizer_case_seq_v1';
+const caseNumById = new Map();   // the numbers of the listed cases, for the AI prompt header (exportText()); memory only
+function caseNumLabel(n){ return n ? 'C-' + String(n).padStart(4, '0') : ''; }
+function readCaseSeq(){ try{ return parseInt(localStorage.getItem(CASE_SEQ_KEY), 10) || 0; }catch(e){ return 0; } }
+function writeCaseSeq(n){ try{ localStorage.setItem(CASE_SEQ_KEY, String(n)); }catch(e){} }
+function takeCaseNum(all){   // all: every saved record (review: a lost counter must never give a number again)
+  let max = readCaseSeq();
+  for(const c of all || []) if(c && c.num > max) max = c.num;
+  for(const p of histPendingSaves.values()) if(p && p.num > max) max = p.num;
+  writeCaseSeq(max + 1);
+  return max + 1;
+}
+let _casesNumbered = false, _casesNumbering = null;
+// Every render waits for the same numbering, so the first list after the upgrade already shows the numbers (review of 1.15.21).
+function numberOldCases(){
+  if(!_casesNumbered){ _casesNumbered = true; _casesNumbering = numberOldCasesNow().catch(()=>{ _casesNumbered = false; }); }   // a failed write is tried again by the next render
+  return _casesNumbering || Promise.resolve();
+}
+async function numberOldCasesNow(){
+  let all; try{ all = await histGetAll() || []; }catch(e){ return; }
+  const old = all.filter(c => !c.num).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  if(!old.length) return;
+  let next = readCaseSeq(); for(const c of all) if(c.num > next) next = c.num;
+  for(const c of old){ const n = ++next; await histUpdate(c.id, rec => rec && !rec.num ? Object.assign(rec, { num: n }) : null); }
+  writeCaseSeq(next);
+}
+// The automatic name of a new case, from its first sanitized output in Sanitize mode (never Restore's text): the ticket number and the
+// bundle code of a suite bundle ("#100001 · cfc-abc123"), else the alert's name and its first host token ("Suspicious PowerShell ·
+// HOST_01"), else the date and time (defaultCaseName()). Names stay readable with encrypted history, so free text joins a name only when
+// every word of it is a token or a common or security word (caseNameWordsSafe()): "Mass download by k.ito …" gives no alert part
+// (independent review of 1.15.21). Naor can still rename it.
+const CASE_NAME_WORDS = /^(?:mfa|aitm|edr|xdr|siem|soar|c2|rdp|ssh|smb|vpn|dns|http|https|powershell|cmd|sign-?ins?|logons?|logins?|oauth|sso|ad|entra|azure|defender|sentinel|cortex|xsiam|xsoar|crowdstrike|falcon|okta|o365|m365|email|e-mail|phishing|malware|ransomware|beacon|lateral|movement|brute|force|spray|exfiltration|persistence|privilege|escalation|impossible|travel|anomalous|unfamiliar|atypical|suspicious|malicious|unusual|mass|download|upload|failed|successful|multiple|new|rare|process|script|execution|encoded|command|connection|outbound|inbound|token|theft|account|user|host|device|file|alert|incident|detected|blocked|reported|activity|from|to|on|by|of|in|for|with|and|the|a|an|via|at)$/i;
+// Every word a token of this case's mapping or a word of the closed list above (review round 2: an everyday word can be a first name or a
+// company, a word shaped like a token can be a host the engine left).
+function caseNameWordsSafe(t){
+  const toks = new Set(); for(const i of mapping.values()) if(i && i.token) toks.add(i.token);
+  return String(t).split(/[\s\-\/,:;()·|]+/).filter(Boolean).every(w => toks.has(w) || CASE_NAME_WORDS.test(w));
+}
+function autoCaseName(out){
+  const t = String(out || '').slice(0, 20000);
+  const bundle = /\bBundle:[ \t]*(cfc-[a-z0-9]{6})\b/i.exec(t);
+  const ticket = /(?:^|\n)[ \t]*Ticket:[ \t]*(#\d{4,9})(?:[ \t]*·[ \t]*([^\n·]{2,60}))?/i.exec(t);
+  let name = '';
+  if(ticket && bundle) name = ticket[1] + ' · ' + bundle[1];
+  else if(ticket) name = ticket[1] + (ticket[2] && caseNameWordsSafe(ticket[2].trim()) ? ' · ' + ticket[2].trim() : '');
+  else if(bundle) name = bundle[1];
+  else {
+    const alert = /(?:^|\n)[ \t]*["']?(?:Alert(?:[ _]?(?:name|title))?|AlertName|Title|Rule(?:[ _]?name)?|Detection(?:[ _]?name)?|Incident(?:[ _]?(?:name|title))?)["']?[ \t]*[:=][ \t]*["']?([^\n"']{3,60})/i.exec(t);
+    if(alert && caseNameWordsSafe(alert[1].trim())){ const a = alert[1].trim(), host = /\bHOST_\d{2,}\b/.exec(t); name = a + (host && !a.includes(host[0]) ? ' · ' + host[0] : ''); }
+  }
+  return name.replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+// Search (#caseSearch, Ctrl+K or Cmd+K) and the date filter (#caseDateFilter). In the page only: nothing is sent, nothing typed is
+// counted, nothing is stored. A case matches on its number (C-0042 or 42), its name (a ticket number, a bundle code, an alert's name), a
+// token of its mapping (HOST_03) or a real value of its mapping (a host name, a user), on this browser. A real-value match shows the
+// token, never the value. With encrypted history and a locked tab, only numbers and names are searched, and the list says so.
+const caseSearchCache = new Map();   // case id -> { at, rows: [[token, value]] }, decrypted mappings for the tab's searches, memory only
+const CASE_KIND = { HOST:'host', USER:'user', IP_INT:'IP', IP_EXT:'IP', IP6_INT:'IP', IP6_EXT:'IP', DOMAIN:'domain', NAME:'person', ORG:'org', EMAIL:'address', GUID:'id', ID_REF:'ref', GEO:'place', PHONE:'phone', CLOUD:'cloud id', MAC:'MAC' };
+function caseTokenKind(tok){ const p = String(tok).replace(/_\d+$/, ''); return CASE_KIND[p] || 'token'; }
+async function caseSearchRows(c){
+  const hit = caseSearchCache.get(c.id); if(hit && hit.at === c.updatedAt) return hit.rows;
+  let data = null;
+  const p = histPendingSaves.get(c.id);
+  if(p && c.waiting) data = p.payload;
+  else if(c.data && c.data.__enc){ if(!histCryptoKey) return null; try{ data = await histDecryptPayload(c.data, histCryptoKey); }catch(e){ return null; } }
+  else data = c.data;
+  const rows = ((data && data.mapping) || []).filter(r => r && r.anonymized_token).map(r => [String(r.anonymized_token), r.original_value === ONE_WAY_PLACEHOLDER ? '' : String(r.original_value || '')]);
+  caseSearchCache.set(c.id, { at: c.updatedAt, rows });
+  return rows;
+}
+async function caseMatch(c, q){
+  const ql = q.toLowerCase();
+  const num = /^(?:c-?)?0*(\d{1,6})$/i.exec(q);
+  if(num && c.num === +num[1]) return 'case ' + caseNumLabel(c.num);
+  const name = String(c.name || '');
+  // A bare number finds the case of that number, or the ticket of that number, never a date or a time in a name (review of 1.15.21).
+  // A longer number goes on to the mapping too (a phone number); a ticket number matches whole, never as the start of another.
+  const tkn = /^#?0*(\d{4,9})$/.exec(q), ticketHit = tkn && new RegExp('#' + tkn[1] + '(?!\\d)').test(name);
+  if(ticketHit) return 'ticket #' + tkn[1];
+  if(/^#?(?:c-?)?\d{1,6}$/i.test(q)) return null;
+  if(name.toLowerCase().includes(ql)){
+    const tk = /^#?(\d{4,9})$/.exec(q);
+    return tk && new RegExp('#' + tk[1] + '(?!\\d)').test(name) ? 'ticket #' + tk[1] : /^cfc-/i.test(q) ? 'bundle ' + q.toLowerCase() : 'name';
+  }
+  // A locked tab searches numbers and names only, the cases waiting for Unlock too.
+  if(histEncCfg.enabled && !histCryptoKey) return null;
+  const rows = await caseSearchRows(c);
+  if(rows === null) return null;
+  const tokHit = rows.find(([t]) => t.toLowerCase() === ql);
+  if(tokHit) return caseTokenKind(tokHit[0]) + ' ' + tokHit[0];
+  if(ql.length >= 3){ const valHit = rows.find(([, v]) => v && v.toLowerCase().includes(ql)); if(valHit) return caseTokenKind(valHit[0]) + ' ' + valHit[0]; }
+  return null;
+}
+function caseInRange(c, range){
+  if(range === 'today'){ const d = new Date(); d.setHours(0, 0, 0, 0); return (c.updatedAt || 0) >= d.getTime(); }
+  if(range === 'week') return (c.updatedAt || 0) >= Date.now() - 7 * 86400000;
+  return true;
+}
+// Filters the list renderHistory() is about to draw: [{ case, why }], and whether a locked case could only be searched by number and name.
+async function filterCases(all){
+  const q = (($('caseSearch') && $('caseSearch').value) || '').trim();
+  const range = ($('caseDateFilter') && $('caseDateFilter').value) || 'all';
+  const out = []; let lockedOnly = false;
+  for(const c of all){
+    if(!caseInRange(c, range)) continue;
+    if(!q){ out.push({ c, why: '' }); continue; }
+    const why = await caseMatch(c, q);
+    if(why) out.push({ c, why });
+    else if(histEncCfg.enabled && !histCryptoKey) lockedOnly = true;
+  }
+  // The case of the number typed first, so Enter opens it.
+  out.sort((a, b) => (/^case /.test(b.why) ? 1 : 0) - (/^case /.test(a.why) ? 1 : 0));
+  return { list: out, lockedOnly, searching: !!q || range !== 'all' };
+}
+function focusCaseSearch(){
+  if(typeof setCasesCollapsed === 'function' && document.body.classList.contains('cases-collapsed')) setCasesCollapsed(false);
+  if(typeof casesNarrow === 'function' && casesNarrow() && typeof setCasesDrawer === 'function') setCasesDrawer(true);
+  // After the drawer's own focus on + New case (review of 1.15.21: at 1100px and narrower the typed query went to + New case).
+  const go = ()=>{ const s = $('caseSearch'); if(s){ s.focus(); s.select(); } };
+  go(); setTimeout(go, 30);
+}
 let currentCaseId = null;
 function historyEnabled(){ return freeUnlimited(); }                                   // Pro or active trial
 function historyPersists(){ return historyEnabled() && $('chkRemember') && $('chkRemember').checked; }
@@ -8781,6 +8920,7 @@ async function flushLockedHistory(){
     // An autosave right after Unlock may already have written this case, newer and encrypted.
     if(existing && existing.data && existing.data.__enc && existing.updatedAt >= p.updatedAt){ histPendingSaves.delete(id); continue; }
     await histPut({ id, name: (existing && existing.name) || p.name || defaultCaseName(p.createdAt),
+      ...((existing && existing.num) || p.num ? { num: (existing && existing.num) || p.num } : {}),
       createdAt: (existing && existing.createdAt) || p.createdAt, updatedAt: p.updatedAt, stats: p.stats,
       data: await histEncryptPayload(p.payload, histCryptoKey) });
     histPendingSaves.delete(id);
@@ -8825,12 +8965,21 @@ async function saveCaseNow(){
   // The sensitive payload (mapping + rules) is encrypted when history encryption is on and
   // this tab is unlocked; name/stats/timestamps stay plain so the list still renders locked.
   const payload = currentCase();
+  // Its number, given once (C-0001 …), and for a new case a name from its first output (Naor, 30 Nov 2026). The output is read before
+  // any wait, as the rest.
+  const outNow = appMode === 'sanitize' ? outputArea.value : '';   // never Restore's text, which holds the real values
+  let allSaved = []; try{ allSaved = await histGetAll() || []; }catch(e){}
+  const saved = allSaved.find(c => c.id === id) || null;
+  const pend = histPendingSaves.get(id);
+  const num = (saved && saved.num) || (pend && pend.num) || takeCaseNum(allSaved);
+  const autoName = (saved && saved.name) || (pend && pend.name) ? '' : autoCaseName(outNow);
+  caseNumById.set(id, num);
   // Encryption on but this tab still locked (after a reload): never write plain. The case waits in
   // memory until Unlock (flushLockedHistory), the unlock bar shows, and the list shows it as waiting.
   if(histEncCfg.enabled && !histCryptoKey){
     const waiting = histPendingSaves.get(id);
-    histPendingSaves.set(id, { payload, createdAt: waiting ? waiting.createdAt : now, updatedAt: now, stats,
-      ...(waiting && waiting.name ? { name: waiting.name } : {}) });
+    histPendingSaves.set(id, { payload, createdAt: waiting ? waiting.createdAt : now, updatedAt: now, stats, num,
+      ...(waiting && waiting.name ? { name: waiting.name } : autoName ? { name: autoName } : {}) });
     updateHistUnlockBar();
     refreshHistCount(); renderHistory();
     if(!histPendingNoted){
@@ -8843,7 +8992,8 @@ async function saveCaseNow(){
   const data = (histEncCfg.enabled && histCryptoKey) ? await histEncryptPayload(payload, histCryptoKey) : payload;
   await histUpdate(id, existing => ({
     id,
-    name: (existing && existing.name) || defaultCaseName(now),
+    name: (existing && existing.name) || autoName || defaultCaseName(now),
+    num: (existing && existing.num) || num,
     createdAt: (existing && existing.createdAt) || now,
     updatedAt: now,
     stats,
@@ -8911,9 +9061,12 @@ async function renderHistory(){
       + '<button class="hl-cta" id="histUpsell">Unlock with Pro — or start a free 7-day trial</button>'
       + '</div>';
     const up = $('histUpsell'); if(up) up.addEventListener('click', ()=> openUpgrade('history'));
+    if($('caseSearchBar')) $('caseSearchBar').hidden = true;   // the free plan has no cases to search
     return;
   }
   const seq = ++_histRenderSeq;
+  if($('caseSearchBar')) $('caseSearchBar').hidden = false;
+  await numberOldCases();
   let all; try{ all = await histGetAll(); }catch(e){ all = []; }
   if(seq !== _histRenderSeq) return;   // a newer render is on its way
   if(box.querySelector('.hi-name input')){ _histRenderSkipped = true; return; }
@@ -8922,10 +9075,23 @@ async function renderHistory(){
   for(const [id, p] of histPendingSaves){
     const i = all.findIndex(c => c.id === id);
     if(i >= 0) all[i] = Object.assign({}, all[i], { updatedAt: Math.max(all[i].updatedAt || 0, p.updatedAt), stats: p.stats, waiting: true });
-    else all.push({ id, name: p.name || defaultCaseName(p.createdAt), createdAt: p.createdAt, updatedAt: p.updatedAt, stats: p.stats, waiting: true });
+    else all.push({ id, name: p.name || defaultCaseName(p.createdAt), num: p.num, createdAt: p.createdAt, updatedAt: p.updatedAt, stats: p.stats, waiting: true });
   }
   all.sort((a,b)=> b.updatedAt - a.updatedAt);
+  for(const c of all) if(c.num) caseNumById.set(c.id, c.num);
+  // Search and the date filter (Naor, 30 Nov 2026): the matching cases, each with why it matched.
+  const found = await filterCases(all);
+  if(seq !== _histRenderSeq) return;
+  if(box.querySelector('.hi-name input')){ _histRenderSkipped = true; return; }
+  const whyById = new Map(found.list.map(x => [x.c.id, x.why]));
+  const total = all.length;
+  all = found.list.map(x => x.c);
   const note = historyPersists() ? '' : '<div class="hist-note">“Remember on this browser” is off (Detectors panel), so new cases are not saved.</div>';
+  const lockNote = found.lockedOnly ? '<div class="hist-note" id="caseSearchLocked">Unlock to search inside cases. Only numbers and names were searched.</div>' : '';
+  if(!all.length && total){
+    box.innerHTML = note + lockNote + '<div class="hist-empty" id="caseSearchNone">No case matches.</div>';
+    return;
+  }
   if(!all.length){
     box.innerHTML = note + '<div class="hist-empty">No saved cases yet. Sanitize a log and it’s saved here automatically — open it any time to keep the same tokens.</div>';
     return;
@@ -8933,7 +9099,7 @@ async function renderHistory(){
   // Keyboard focus on a case survives the redraw.
   const ae = document.activeElement;
   const focusedId = ae && ae.classList && ae.classList.contains('hist-item') && box.contains(ae) ? ae.getAttribute('data-id') : null;
-  box.innerHTML = note + all.map(c=>{
+  box.innerHTML = note + lockNote + all.map(c=>{
     const st = c.stats || {};
     const when = new Date(c.updatedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
     const cur = c.id === currentCaseId;
@@ -8944,7 +9110,8 @@ async function renderHistory(){
       + (cur ? ' aria-current="true" title="The open case"' : ' title="Open this case"') + '>'
       + '<div class="hi-main">'
       +   '<div class="hi-name">'+caseNameHtml(c.name, cur)+'</div>'
-      +   '<div class="hi-meta"><span class="hi-count">'+(st.total||0)+' value'+(st.total===1?'':'s')+' protected</span><span class="hi-when">'+when+'</span>'+status+'</div>'
+      +   (whyById.get(c.id) ? '<div class="hi-why">'+escHtml(whyById.get(c.id))+'</div>' : '')
+      +   '<div class="hi-meta">'+(c.num ? '<span class="hi-num">'+caseNumLabel(c.num)+'</span>' : '')+'<span class="hi-count">'+(st.total||0)+' value'+(st.total===1?'':'s')+' protected</span><span class="hi-when">'+when+'</span>'+status+'</div>'
       + '</div>'
       + '<button class="hi-del" data-act="del" type="button" title="Delete this case" aria-label="Delete this case">✕</button>'
       + '</div>';
@@ -8971,6 +9138,19 @@ $('histList').addEventListener('keydown', (e)=>{
   const id = item.getAttribute('data-id');
   if(id === currentCaseId){ const n = item.querySelector('.hi-nametext'); if(n && e.key !== ' ') startRenameCase(item, id, n.textContent); }
   else if(e.key !== 'F2') openCase(id, { focus: true });
+});
+// Search: as Naor types the list narrows; Enter opens the first case found, Esc clears the search.
+if($('caseSearch')){
+  $('caseSearch').addEventListener('input', ()=> renderHistory());
+  $('caseSearch').addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); e.target.value = ''; renderHistory(); e.target.blur(); return; }
+    if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation();
+      setTimeout(()=>{ const first = $('histList').querySelector('.hist-item'); if(!first) return; const id = first.getAttribute('data-id'); if(id !== currentCaseId) openCase(id, { focus: true }); }, 0); }
+  });
+}
+if($('caseDateFilter')) $('caseDateFilter').addEventListener('change', ()=> renderHistory());
+document.addEventListener('keydown', (e)=>{
+  if((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K') && historyEnabled()){ e.preventDefault(); focusCaseSearch(); }
 });
 function startRenameCase(item, id, current){
   const holder = item.querySelector('.hi-name');

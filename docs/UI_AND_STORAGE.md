@@ -219,6 +219,8 @@ On the left of the screen, since 1.14.0 (docs/CASES_SIDEBAR_PLAN.md). Built in t
 | Collapse | `#btnCasesCollapse` | | Collapses the sidebar to a thin strip, or opens it again (`setCasesCollapsed()`). Remembered on this browser (`sanitizer_cases_collapsed_v1`). With no choice saved: collapsed on the free plan, open on Pro or a trial (`syncCasesDefault()`, Naor, 6 Nov 2026). A click on the strip opens it. In the drawer it closes the drawer |
 | Count | `#histCount` | | The number of cases in the list |
 | New case | `#btnNewCase` | | `newCase()`: a new, empty case. Empties the text of both modes and the tokens. The case it leaves stays in the list, with its text kept in memory for this tab. When that work is not saved in Cases (free plan, "Remember on this browser" off, nothing sanitized yet), the toast offers Undo, which brings back the text and the tokens (Naor, 6 Nov 2026). A save still waiting for its 0.7 s runs first (`flushAutosave()`). Also in the collapsed strip, as an icon |
+| Search | `#caseSearch` | | Since 1.15.21 (Naor, 30 Nov 2026): as you type, the list narrows to the cases that match on their number (`C-0042` or `42`), their name (a ticket number, a bundle code, an alert's name), a token of their mapping (`HOST_03`) or a real value of their mapping, on this browser (`filterCases()`, `caseMatch()`). Each case found says why (`case C-0042`, `ticket #100001`, `host HOST_03`); a real-value match shows the token, never the value. Ctrl+K or Cmd+K focuses it (`focusCaseSearch()`), Enter opens the first case found, Esc clears it. With Encrypt history on and the tab locked, only numbers and names are searched and the list says "Unlock to search inside cases" (`#caseSearchLocked`). Nothing typed is stored, counted or sent; decrypted mappings are kept in the tab's memory for the searches only (`caseSearchCache`) |
+| Date filter | `#caseDateFilter` | All | Since 1.15.21: Today, This week (the last seven days) or All, by the time a case was last saved (`caseInRange()`) |
 | Settings | `#btnCasesSettings`, `#casesSettings` | | Opens or closes the settings below the button |
 | Keep for | `#histRetention` | | In the settings. This session only, 7, 14 (default), 30 days, never (`cleanupExpiredHistory()`) |
 | Wipe on tab close | `#chkWipeOnClose` | off | In the settings. Deletes every saved case when the tab closes |
@@ -284,6 +286,7 @@ Everything stays in this browser. No log text is ever stored (docs/RULES.md, rul
 | `sanitizer_split_ratio` | Width of the two panes |
 | `sanitizer_map_h` | Height of the bottom panel |
 | `sanitizer_map_collapsed_v1` | Bottom panel collapsed |
+| `sanitizer_case_seq_v1` | The highest case number given on this browser (1.15.21, approved by Naor, 30 Nov 2026, `CASE_SEQ_KEY`), so a number is never given again after a delete. A number only |
 | `sanitizer_cases_collapsed_v1` | Cases sidebar collapsed (`1`) or open (`0`), once chosen on this browser (1.14.0, approved by Naor, 6 Nov 2026). A UI setting only, saved with or without "Remember on this browser", like the bottom panel's |
 | `sanitizer_onboarded_v1` | The browser's first visit happened. Since 1.15.15 nothing pops up on that visit (no tour, rotating tip or selection tip): the empty screen's `#btnEmptyTour` and the ⋯ menu's `#btnTour` start the tour, the tips start on the next visit |
 | `sanitizer_tips_off` | Tips off |
@@ -303,14 +306,15 @@ Everything stays in this browser. No log text is ever stored (docs/RULES.md, rul
 Database `HIST_DB` = 'datasanitizer', store `HIST_STORE` = 'cases', key `id`. One record per case:
 
 ```text
-{ id: 'case-…', name, createdAt, updatedAt,
+{ id: 'case-…', name, num, createdAt, updatedAt,
   stats: { total, ips, hosts, guids },
   data: currentCase()  or, when encrypted, { __enc, … } }
 ```
 
 - `data` is the case file of docs/TOKENS.md: the mapping (one-way values replaced by the placeholder) and the config.
 - With encryption on and the tab unlocked, `data` is AES-GCM-256 with a key derived by PBKDF2-SHA256 (150,000 iterations) from the passphrase (`deriveHistKey()`). The key lives in the tab's memory only. Nothing is written while the tab is still locked (after a reload, before Unlock): the case waits in memory and is saved encrypted on Unlock, together with any plain record an older version wrote while locked (1.13.14).
-- `name`, `stats` and the times are always plain text, so the list shows while locked. That is why the sidebar and the rename box suggest naming a case by ticket number or alert type, never by customer.
+- `num` (since 1.15.21, approved by Naor, 30 Nov 2026) is the case's running number, shown as `C-0042` (`caseNumLabel()`): given when the case is first saved (`takeCaseNum()`), never changed, never given again after a delete; cases saved before 1.15.21 are numbered once, oldest first (`numberOldCases()`). A new case is named from its first sanitized output, tokens only (`autoCaseName()`): a bundle's ticket number and bundle code (`#100001 · cfc-abc123`), else the alert's name and its first host token, else the date and time.
+- `name`, `num`, `stats` and the times are always plain text, so the list shows while locked. That is why the sidebar and the rename box suggest naming a case by ticket number or alert type, never by customer.
 - The text of a case is never part of the record. Switching cases brings it back from memory only (`caseTexts`), while the tab is open.
 - The mapping records keep the fields listed in docs/TOKENS.md and nothing else. What the engine notes beside an entry for the tab only is never saved: whether a domain is the customer's (`custDomain`), a UPN kept linked (`linkOnly`), and since 1.15.1 (R13) the domain written beside an account in a `DOMAIN\user` pair (`domainSpellings`, for Restore) and a spelling folded from an older case's `name (IP)` row (`foldedSpelling`). Loading a case or a mapping file (`loadMappingRecords()`) folds such rows into their name's entity (`foldLegacyEntities()`, docs/ENGINE.md "Identity and merging"); the records themselves are not rewritten. Since 1.15.1 two category endings carry meaning in a saved row, with no new field: " (suffix readable)" (a company written with its legal suffix, which restores as its name alone) and " (earlier token)" (a row kept on a token an earlier paste gave out, after its entity merged into another).
 

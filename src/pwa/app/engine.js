@@ -10,7 +10,7 @@
 
 // The version of this engine (R10b, 1.14.8). Never edited by hand: tools/stamp-engine-version.js writes it from APP_VERSION in
 // index.html (tools/release.sh and tests/run-all.js run it first). The page refuses to run with an engine of another version.
-const ENGINE_VERSION = '1.15.16';
+const ENGINE_VERSION = '1.15.21';
 
 // ---- Mapping state (deterministic) ----
 // key = lowercased original value, value = { token, category, prefix, css, displayOriginal }
@@ -863,8 +863,11 @@ function tenantOrgToken(term, prefix, label){
 // analyst typed this on purpose, it's not a guess, regardless of what prefix it uses.
 // ORG terms route through the tenant registry above so a client/tenant name's token can
 // stay consistent across cases; every other prefix mints normally, per-case, as before.
-function customToken(term, prefix, label){
-  return ungated(() => prefix === 'ORG' ? tenantOrgToken(term, prefix, label) : getToken(term, prefix, label, 'custom', term, 'high'));
+function customToken(term, prefix, label, css){
+  const t = ungated(() => prefix === 'ORG' ? tenantOrgToken(term, prefix, label) : getToken(term, prefix, label, css || 'custom', term, 'high'));
+  // An own domain of a bundle's list (ownDomainTerms()): noted on its entry for the case's later pastes, in memory only, never saved.
+  if(css === CATEGORIES.FQDN.css && prefix === 'DOMAIN' && !resolverRun.dry){ const e = mapping.get(String(term).toLowerCase()); if(e && e.token === t) e.ownListed = true; }
+  return t;
 }
 
 // Parse the custom-terms textarea into {term, prefix, label} objects, longest term first.
@@ -977,6 +980,9 @@ const HOST_ROLE_CODES = new Set([
 // All-caps technical tokens that share the "LETTERS+DIGITS" shape of asset-tag
 // hostnames but are NOT hosts (crypto, RFCs, ISO standards, arch, OS versions…).
 // Kept lowercase; the asset-tag detector below skips anything in here.
+const PROGRAM_VERSION_RE = /^(?:python|py|perl|php|java|jdk|jre|ruby|node|nodejs|dotnet|office|msoffice|vcredist|msvc|mysql|postgres|postgresql|pgsql|tomcat|openssl|golang|go|lua|tcl|qt)\d{2,4}$/i;
+// The run of non-space characters around a match.
+function runAround(str, off, len){ let a = off, b = off + len; while(a > 0 && !/\s/.test(str.charAt(a - 1))) a--; while(b < str.length && !/\s/.test(str.charAt(b))) b++; return str.slice(a, b); }
 const HOST_TECH_DENY = new Set([
   'md4','md5','sha1','sha2','sha3','sha224','sha256','sha384','sha512','ripemd160','blake2','blake3',
   'aes128','aes192','aes256','des3','rc4','chacha20','curve25519','ed25519','x25519','p256','p384','p521',
@@ -1191,12 +1197,19 @@ function autoHostRedactCore(text, dateHeadHosts){
   //     number run is required — this alone drops System32, SysWOW64, Windows10, file01…
   //     while still catching real lowercase hosts like abcd0123 (which carry 3–4 digits).
   // All-caps technical constants that survive (SHA256, RFC1918…) are caught by the denylist.
-  out = out.replace(/\b([A-Za-z]{2,8})([0-9]{2,6})\b/g, (tok, letters, digits, off, str) => {
+  // Since 1.15.19 also with one capital after the number, when the name is in capitals and its letters name a server (ABSRV0001X; gaps of
+  // 29 Nov 2026, item 8), never a model, an error code or a constant with a letter after it (KB12345A, DL380G, SHA256X; review).
+  out = out.replace(/\b([A-Za-z]{2,8})([0-9]{2,6})([A-Z])?\b/g, (tok, letters, digits, cap, off, str) => {
+    if(cap && (!/^[A-Z]+$/.test(letters) || digits.length < 3 || !/(?:SRV|SVR|SERV|DC|FS|SQL|EXCH|ESX|HV)$/.test(letters) || /^(?:NT|HD|EXT|Z|XF|BTR|RE|VM)FS$/.test(letters) || HOST_TECH_DENY.has((letters + digits).toLowerCase()))) return tok;
     if(tok.length < 6) return tok;                             // too short/ambiguous (PC01, WS12)
     if(/^\.\d{1,3}\.\d{1,3}\.\d{1,3}(?!\d)/.test(str.slice(off + tok.length, off + tok.length + 13))) return tok;   // a word glued to an IP (from203.0.113.7to)
     // A compiler's or a build tool's error code (error CS0103:, warning MSB3277; SOC_LOOP item 5).
     if(/^(?:CS|BC|MSB|NU|NETSDK|CA|IDE|SA|TS|FS|LNK|PS)\d{4,5}$/.test(tok) && (/\b(?:error|warning|erreur|avertissement)[ \t]*$/i.test(str.slice(Math.max(0, off - 16), off)) || /^[ \t]?:/.test(str.slice(off + tok.length, off + tok.length + 2)))) return tok;
     if(HOST_TECH_DENY.has(tok.toLowerCase())) return tok;      // known technical constant, not a host
+    // A program with its version (Python311, the folder of `...\Programs\Python\Python311\python.exe`) and a rule of a web application
+    // firewall's rule set (`Microsoft_BotManagerRuleSet-1.0-UnknownBots-Bot100200`): never a host (the SOC audit of 30 Nov 2026, items 7, 8).
+    if(PROGRAM_VERSION_RE.test(tok)) return tok;
+    if(/RuleSet-?\d|[_-](?:OWASP|CRS|DRS)[_-]?\d/i.test(runAround(str, off, tok.length))) return tok;
     if(/[a-z]/.test(letters) && digits.length < 3) return tok; // mixed/lowercase needs a longer number
     return tokenFor(tok, 'HOST');
   });
@@ -4019,6 +4032,9 @@ function redactSecrets(text){
   out = out.replace(/\b([A-Fa-f0-9]{32}):([A-Fa-f0-9]{32})(:::)/g,
                     (full, lm, nt, tail) => tokenFor(lm, 'SECRET') + ':' + tokenFor(nt, 'SECRET') + tail);
 
+  // 5e2) A one-time code in a link's query or fragment ("&otp=839201a1b2c3d4e5f6", a report's download link; the SOC audit's gaps of
+  //      29 Nov 2026, item 3): the whole value one SECRET (only its digits were). Also after an HTML-escaped "&amp;".
+  out = out.replace(/((?:[?&#]|&amp;)(?:otp|one[_-]?time[_-]?code|otc)=)([A-Za-z0-9._~%\-]{6,256})/gi, (full, pre, v) => pre + tokenFor(v, 'SECRET'));
   // 5f) One-time codes: "Votre code de vérification : 123456", "verification code 123456".
   //     Secrets, so they never round-trip. Bare "code" is left out: "error code 50140" is not one.
   out = out.replace(/((?:\b(?:verification|security|authentication|login|one[- ]time|otp)\s+(?:code|pin|password)|\botp\b|\bpasscode\b|\bcode\s+(?:de\s+)?(?:v[ée]rification|s[ée]curit[ée]|confirmation|connexion|d['’]acc[èe]s|authentification|otp)|\b(?:votre|your)\s+code|קוד\s+(?:אימות|אבטחה|חד[\- ]פעמי))[\s:=\-]{0,6})(\d{4,8})(?!\d)/gi,
@@ -4029,6 +4045,9 @@ function redactSecrets(text){
   //    (S-1-…): about one SID in six has a digit run that passes Luhn (R2b, 1.13.13).
   { const guids = [...out.matchAll(RE.GUID), ...out.matchAll(SID_SHAPE_RE)].map(g => [g.index, g.index + g[0].length]);
     out = out.replace(/\b(?:\d[ \-\u00A0]?){13,19}\b/g, (whole, off, str) => {
+      // The decimals of a small number (-6.260300159454346, a longitude) are never a card (the SOC audit of 30 Nov 2026, item 10); a card
+      // after a long number, an address or a dot of its own still is (independent review of 1.15.18).
+      if(/(?:^|[^\d.])-?\d{1,3}\.$/.test(str.slice(Math.max(0, off - 6), off))) return whole;
       // The pattern may end on the space or dash after the last digit ("4111 … 1111 exp"): it stays outside the token (R10).
       let m = whole.replace(/[ \-\u00A0]+$/, ''), sepAfter = whole.slice(m.length);
       // A card followed by more digits ("4111 1111 1111 1111 12/29", a CVV after it): the longest Luhn-valid number that ends
@@ -5355,6 +5374,12 @@ function collectNameCandidates(text, opt, knownOrgs){
     const start = m.index + m[0].length;
     for(const it of nameListItems(lineOf(start))) take(parseNameItem(it), true);
   }
+  // A sender in capitals at the end of a forwarded subject ("Receipt 1234 from JANE MARIE LEVINSON"; the SOC audit's gaps of 29 Nov 2026,
+  // item 5): two or three words in capitals after "from", the first a known first name (take() asks for it), no everyday word or plural.
+  { const re = /\bfrom[ \t]+([A-Z][A-Z'’\-]{1,30}(?:[ \t]+[A-Z][A-Z'’\-]{1,30}){1,2})(?=[ \t]*$|[ \t]*[,;|)(\]<])/gm;
+    while((m = re.exec(text)) !== null){ const w = m[1].split(/[ \t]+/);
+      if(w.slice(1).some(x => { const l = x.toLowerCase(), sg = l.replace(/ies$/, 'y').replace(/s$/, ''); return isProtectedWord(l) || EVERYDAY_WORDS.has(l) || EVERYDAY_WORDS.has(sg) || isProtectedWord(sg); })) continue;
+      take({ first: capName(w[0]), last: w.slice(1).map(capName).join(' ') }, false); } }
   NAME_LABEL_WEAK.lastIndex = 0;
   while((m = NAME_LABEL_WEAK.exec(text)) !== null){
     for(const it of nameListItems(lineOf(m.index + m[0].length))) take(parseNameItem(it), false);
@@ -5969,6 +5994,87 @@ const UPN_LABEL_RE = /\b(?:[A-Za-z]*user[ _-]?principal[ _-]?name|[A-Za-z]*upn)[
 // First labels too common to name one organization: www.contoso.com and www.example.net share nothing.
 const GENERIC_DOMAIN_LABELS = new Set(['www','www2','mail','mx','mx1','mx2','smtp','imap','pop','pop3','webmail','owa','autodiscover','login','sso','portal','cdn','api','app','apps','web','ns1','ns2','vpn','remote','secure','static','img','assets','support','help']);
 const DOMAIN_NAME_RE = /^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
+// The customer's own domains as a bundle lists them (the SOC audit of 30 Nov 2026: the suite's CUSTOMER section writes
+// `Own domains: contoso.com, contoso.co.il`; also `Customer domains:`, after a bullet or in bold, with a count, as a table row, or one a
+// line under the label): the customer's names, so they are DOMAIN tokens whatever the External domains and FQDN checkboxes say, the
+// same token in addresses, UPNs, links, dotted names and prose (ownDomainTerms()). A line that holds anything but domains is prose or
+// a log field, never a list: it is read as before (independent review of 1.15.17).
+const OWN_DOMAINS_LINE_RE = /^[ \t]*(?:[-*•|>][ \t]*)*(?:\*\*|__)?(?:own[ \t]+domains?|customer(?:'s)?[ \t]+domains)(?:[ \t]*\(\d+\))?(?:\*\*|__)?[ \t]*(?:[:=|]|\*\*:|:\*\*)[ \t]*(.*)$/gim;
+const OWN_DOMAIN_ITEM_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
+// A file name is never a domain of the list (report.pdf, setup.exe).
+const OWN_DOMAIN_FILE_ENDINGS = new Set('pdf exe dll txt md ps1 psm1 bat cmd vbs js json xml csv tsv log zip rar 7z gz tar doc docx xls xlsx xlsm ppt pptx png jpg jpeg gif bmp html htm eml msg lnk iso img msi sh py rb php jar ini cfg conf yaml yml tmp bak dat bin'.split(' '));
+// The SOC's own tool links in a bundle's THIS TICKET section (the same audit): a Helper Link and an automation run's link
+// (`Blink Execution URL:`; the automation tools by name only, so a `Payload Execution URL:` of an alert stays an indicator). Their host
+// is the SOC's, so it is a token too; the path, the port and the query stay.
+const SOC_TOOL_LINK_RE = /^[ \t]*(?:[-*•>][ \t]*)*(?:\*\*|__)?(?:helper[ \t]+link|(?:blink|torq|tines|xsoar|swimlane|automation|playbook)(?:[ \t]+(?:workflow|playbook|run))*[ \t]+execution[ \t]+(?:url|link))(?:[ \t]*\([^)\n]*\))?(?:\*\*|__)?[ \t]*(?:[:=]|\*\*:|:\*\*)(.*)$/gim;
+const SOC_TOOL_URL_RE = /[a-z][a-z0-9+.\-]*:\/\/(?:[^\s\/@<>()\[\]]+@)?([A-Za-z0-9][A-Za-z0-9.\-]*\.[A-Za-z]{2,24})(?=[:\/?#\s>)\]]|$)/i;
+function ownDomainItems(value){
+  const items = String(value).replace(/(?:\*\*|__|\|)\s*$/g, '').split(/[\s,;|]+/).map(x => x.replace(/^["'(<\[]+|["')>\]*]+$/g, '').replace(/^\*\./, '').replace(/^\*+/, '').replace(/\.+$/, '').toLowerCase())
+    .filter(x => x && x !== 'and' && x !== '&');   // `contoso.com and contoso.net`; a wildcard `*.contoso.com` is the domain
+  if(!items.length || items.some(d => !OWN_DOMAIN_ITEM_RE.test(d) || OWN_DOMAIN_FILE_ENDINGS.has(d.slice(d.lastIndexOf('.') + 1)))) return [];
+  return items;
+}
+function readOwnDomainList(text){
+  const out = []; const seen = new Set(); let m;
+  const add = d => { if(seen.has(d) || containsToken(d) || isPublicDomain(d)) return; seen.add(d); out.push(d); };
+  const re = new RegExp(OWN_DOMAINS_LINE_RE.source, OWN_DOMAINS_LINE_RE.flags);
+  while((m = re.exec(text)) !== null){
+    if(m[1].trim()){ for(const d of ownDomainItems(m[1])) add(d); continue; }
+    // The label alone on its line: one domain a line under it, each maybe after a bullet, until a line that is not one.
+    // The block keeps the first item's indent and bullet: a line written another way ends it (an indicator under the list; review round 2).
+    const rest = text.slice(m.index + m[0].length).split(/\r?\n/).slice(1); let lead = null;
+    for(const line of rest){ const pre = /^[ \t]*(?:[-*•][ \t]*)?/.exec(line)[0], key = pre.replace(/([-*•])[ \t]+$/, '$1');
+      if(lead === null) lead = key; else if(key !== lead) break;
+      const v = line.slice(pre.length); const items = v.trim() ? ownDomainItems(v) : []; if(!items.length) break; items.forEach(add); }
+  }
+  return out;
+}
+// The domain of an address on an `Email:` line of the SOC's own signature: a sign-off alone on its line (`Best regards,`) within the eight
+// lines above, and a line between them naming the security team (SOC, MDR, CSIRT, NOC, Security Operations). With External domains off
+// the address is one token like any address at a customer domain (the suite's brief of 28 Nov 2026, item 5: `Email:
+// soc-shared@acmesoc.example` gave USER_05@acmesoc.example). Never a webmail domain, never a lure's own sign-off (review of 1.15.20).
+const WEBMAIL_DOMAINS = new Set('gmail.com googlemail.com yahoo.com outlook.com hotmail.com live.com msn.com aol.com icloud.com me.com protonmail.com proton.me gmx.com gmx.de mail.com yandex.ru mail.ru zoho.com'.split(' '));
+function signatureEmailDomains(text){
+  const rows = text.split(/\r?\n/), out = [];
+  for(let i = 0; i < rows.length; i++){
+    const m = /^[ \t]*(?:e-?mail|mail)[ \t]*:[ \t]*<?[A-Za-z0-9._%+\-]{1,64}@([A-Za-z0-9.\-]+\.[A-Za-z]{2,24})>?[ \t]*$/i.exec(rows[i]); if(!m) continue;
+    for(let j = Math.max(0, i - 8); j < i; j++) if(/^[ \t]*(?:(?:best|kind|warm|many)[ \t]+)?(?:regards|thanks|thank you|cheers|sincerely|greetings)[ \t]*[,!.]?[ \t]*$/i.test(rows[j])){
+      const d = m[1].toLowerCase();
+      // Never a domain the paste also writes as an indicator: in a link, defanged, or on an IOC, sender, From or domain line (review round 2:
+      // a lure that signs as a security team).
+      const de = escapeRegExp(d).replace(/\\\./g, '(?:\\.|\\[\\.\\])');
+      const ioc = new RegExp('(?:://(?:[^\\s/]*\\.)?' + de + '|^[^\\n]*\\b(?:IOCs?|Indicators?|Sender|From|Reply-To|Return-Path|[A-Za-z ]*[Dd]omain)\\b[^\\n]*\\b' + de + ')', 'im');
+      if(rows.slice(j + 1, i).some(r => /\b(?:SOC|MDR|CSIRT|CERT|NOC|Security Operations)\b/.test(r)) && !isPublicDomain(d) && !WEBMAIL_DOMAINS.has(d) && !ioc.test(text) && !out.includes(d)) out.push(d);
+      break; }
+  }
+  return out;
+}
+function readSocToolHosts(text){
+  const out = []; let m; const re = new RegExp(SOC_TOOL_LINK_RE.source, SOC_TOOL_LINK_RE.flags);
+  while((m = re.exec(text)) !== null){ const u = SOC_TOOL_URL_RE.exec(m[1]) || /^[ \t]*<?([A-Za-z0-9][A-Za-z0-9.\-]*\.[A-Za-z]{2,24})(?=[:\/?#\s>]|$)/.exec(m[1]); if(!u) continue;   // or a host with no scheme
+    const h = u[1].toLowerCase().replace(/\.+$/, ''); if(DOMAIN_NAME_RE.test(h) && !containsToken(h) && !isPublicHostName(h) && !out.includes(h)) out.push(h); }
+  return out;
+}
+// An own domain is matched as a whole name or the end of a longer one (portal.contoso.com), never glued to more of a name after it or
+// before it (contoso.com-verify.example.net, contoso.co inside contoso.co.il, my-contoso.com): that is another domain, judged as before.
+function ownDomainRegex(d){ return new RegExp('(?<![A-Za-z0-9_\\-])' + escapeRegExp(d) + '(?![A-Za-z0-9_\\-]|\\.[A-Za-z0-9])', 'gi'); }
+// The terms: the domains this paste lists, those an earlier paste of the open case listed (ownListed on the mapping entry, in memory
+// only and never saved, as custDomain: with FQDN off a later paste's dotted names hold them too; independent review of 1.15.17), and
+// the SOC's tool hosts. Terms of the Watch List's two phases, of the FQDN pass's category, merged with the analyst's terms (a term the
+// analyst typed wins).
+function ownDomainTerms(text, terms){
+  const have = new Set(terms.map(t => String(t.term).toLowerCase()));
+  const listed = readOwnDomainList(text);
+  for(const [k, info] of mapping) if(info && info.ownListed && info.prefix === 'DOMAIN' && !listed.includes(k)) listed.push(k);
+  const ownList = [...listed, ...readSocToolHosts(text)].filter((d, i, a) => !have.has(d) && a.indexOf(d) === i);
+  // Minted here in the order the paste lists them, as the FQDN pass would (DOMAIN_01 first), with the fold of domainAliasToken() (a
+  // NetBIOS name of the case and its domain keep one token); the two phases then find each one's token.
+  for(const d of ownList) if(!mapping.has(d) && domainAliasToken(d) === d) customToken(d, 'DOMAIN', CATEGORIES.FQDN.label, CATEGORIES.FQDN.css);
+  for(const d of ownList){ const e = mapping.get(d); if(e && listed.includes(d)) e.ownListed = true; }
+  const own = ownList
+    .map(d => ({ term: d, prefix: 'DOMAIN', label: CATEGORIES.FQDN.label, css: CATEGORIES.FQDN.css, wildcard: false, own: true, re: ownDomainRegex(d) }));
+  return own.length ? terms.concat(own).sort((a, b) => b.term.length - a.term.length) : terms;
+}
 // Top-level endings that never name an organization on their own (the rest of a host "srv01.com" is not a NetBIOS name).
 const PUBLIC_DOMAIN_ENDINGS = new Set(['com','net','org','io','gov','edu','mil','int','co','info','biz','il','uk','de','fr','nl','ru','jp','cn','au','ca','in','br','dev','app','ai','cloud','tech',
   'xyz','top','online','site','club','shop','store','live','me','us','eu','tv','cc','ws','pw','link','click','example','test','invalid','localhost']);
@@ -6151,6 +6257,8 @@ function collectCustomerDomains(text, knownOrgs, terms, entities, full, opt, per
   };
   // The paste: UPNSuffix and DnsDomain values, the customer's domain labels, UPNs, the domain of domain\user, hosts.
   for(const d of entities.domains) addOwn(d);
+  for(const d of readOwnDomainList(text)) addOwn(d);   // `Own domains:` (the SOC audit of 30 Nov 2026)
+  for(const d of signatureEmailDomains(text)) addOwn(d);   // a signature's `Email:` line (the suite's brief of 28 Nov 2026, item 5)
   let m;
   for(const src of [CUSTOMER_DOMAIN_LABEL_RE, UPN_LABEL_RE]){ const re = new RegExp(src.source, 'gi'); while((m = re.exec(text)) !== null) addOwn(m[1]); }
   { const re = new RegExp(RE.DOMAIN_USER.source, 'gi');
@@ -6580,6 +6688,45 @@ const ORG_BASE_FIELD_BEFORE_RE = /(?:host\s?name|host|computer|device|machine|wo
 // case writes it, its words joined, five letters or more, then a capital and a small letter, so a longer word that only starts like it
 // ("ExampleClinical") stays. A folder's or a file's name too (\\ContosoData\\); never inside an address or a dotted name, which their own
 // passes judge.
+// A Zendesk ticket page copied whole (the Zendesk SOC Suite's brief of 28 Nov 2026, 1.15.20):
+//   1. (not built: a Zendesk ticket number always stays readable, Naor's decision of 24 Nov 2026; the brief's item 1 waits for him)
+//   2. a tab title that starts with the customer's subgroup in lower_snake case (`acme_widgets_eu | Malicious Browser Extension - 160385681`):
+//      the subgroup ORG, the alert id at the end ID_REF.
+// Only on a ticket page: the paste holds the tab bar's or the header's ticket number (`#123456` alone on a line, `Pending Incident #123456`)
+// or a Requester or Assignee field (independent review of 1.15.20: a key in lower_snake case before a bar in a log was taken).
+const ZENDESK_PAGE_RE = /^[ \t]*#\d{5,8}[ \t]*$|(?:New|Open|Pending|On-hold|Solved|Closed)[ \t]*(?:Incident|Problem|Question|Task)[ \t]*#\d{5,7}|^[ \t]*(?:Requester|Assignee)\*?[ \t]*$/m;
+function redactZendeskPageRefs(text, opt){
+  let out = text;
+  // A tab of the agent tab bar: the title, then its ticket number alone on the next line (review round 2: a log row pasted in a comment).
+  if(opt.fields && ZENDESK_PAGE_RE.test(text)) out = replaceOutsideTokens(out, /^([ \t]*)([a-z][a-z0-9]*(?:_[a-z0-9]+){1,5})([ \t]+\|[ \t]+)(\p{Lu}[^\n]{2,200}?)([ \t]+[-–][ \t]+)(\d{7,12})[ \t]*(?=\r?\n[ \t]*#\d{5,8}[ \t]*(?:\r?\n|$))/gmu, (m, lead, sub, bar, title, dash, id) => {
+    if(!isTokenizableValue(sub, 'ORG') || isProtectedWord(sub) || !/[ \t]/.test(title)) return m;
+    // A subgroup of an organization the case knows keeps the form of R7 (ORG_01_widgets_eu, pass 1.52).
+    const first = sub.split('_')[0], known = mapping.get(first);
+    if((known && known.prefix === 'ORG') || (runKnownOrgs && runKnownOrgs.has(first))) return m;
+    return lead + tenantOrgToken(sub, 'ORG', CATEGORIES.ORG_NAME.label) + bar + title + dash + (opt.guid ? tokenFor(id, 'ID_REF') : id);
+  });
+  // The requester line's integration and organization glued (`ACME_ItalyACME Dana Levi`): the same name in capitals before and after a
+  // site or country word, the organization (item 4), with one space before its second token so Restore reads it.
+  if(opt.fields) out = replaceOutsideTokens(out, /(?<![A-Za-z0-9_])([A-Z][A-Z0-9]{2,19})_([A-Z][a-z]{2,20})\1(?=[ \t]+[A-Z][a-z])/g, (m, org, site) => {
+    if(!isTokenizableValue(org, 'ORG') || isProtectedWord(org.toLowerCase())) return m;
+    const t = tenantOrgToken(org, 'ORG', CATEGORIES.ORG_NAME.label); return t + '_' + site + ' ' + t; });
+  return out;
+}
+//   4. an organization of the case in capitals glued after a word (`ACME_ItalyACME Dana Levi`, the requester line): its token, with one
+//      space before it so Restore reads it (as the paste cleanup adds beside a token). Four letters or more, the name as the case wrote it.
+function sweepTrailingGluedOrgs(text){
+  const names = new Set();
+  for(const [k, info] of mapping){
+    if(info.prefix !== 'ORG' || isOneWayCategory(info)) continue;
+    const w = String(info.displayOriginal || k);
+    if(/^[A-Z][A-Z0-9]{3,19}$/.test(w) && !isProtectedWord(w.toLowerCase())) names.add(w);
+  }
+  if(!names.size) return text;
+  const alt = [...names].sort((a, b) => b.length - a.length).map(escapeRegExp).join('|');
+  // Only a word of its own glued to it, a capital and small letters after a space (ItalyACME), never inside a link, a path, a host, a hash
+  // or an encoded blob (review of 1.15.20: portalACME.example.com, exportACME.csv).
+  return replaceOutsideTokens(text, new RegExp('(?<=(?:^|[ \\t(,;"\'])[A-Z][a-z]{2,20})(' + alt + ')(?=[,;)"\'.:!?]*(?:[ \\t]|$))', 'gm'), m => { const i = mapping.get(m.toLowerCase()); return i && i.prefix === 'ORG' ? ' ' + i.token : m; });
+}
 function sweepGluedOrgNames(text){
   const names = new Map();
   for(const [k, info] of mapping){
@@ -7099,6 +7246,46 @@ function ensureCanonical(wanted){
 
 // Organizations known before the passes run (see sanitize()), lower case: org labels in the raw text
 // (Customer:, Company: …), the case's ORG tokens and ORG terms on the Watch List.
+// The customer in a report's title (the SOC audit's gaps of 29 Nov 2026, items 1 and 2): a scheduled report's subject names the customer
+// between two dashes after the product ("Cortex XDR Report - ACME - Failed Login and Locked out Daily Report", "Cortex XSIAM Report -
+// Northwind - …"; also an em dash, no spaces, a tag such as [EXTERNAL] before it, "Scheduled Report"). That name is an organization,
+// ORG (it was readable, or USER), in the paste in the spelling written: the attached PDF's name, the requester line, a greeting. One
+// word only, an acronym or a proper name: never a report's own word (Firewall, Summary, Overview…), a protected or everyday word, a
+// country, or a word the paste also writes in small letters (then it is a word, not a name; independent review of 1.15.19).
+const REPORT_SUBJECT_ORG_RE = /(?:^|[\n:>|\]])[ \t]*(?:(?:Fwd|Fw|Re|TR|WG|AW):[ \t]*|\[[^\]\n]{1,20}\][ \t]*)*(?:Cortex[ \t]+(?:XDR|XSIAM|XSOAR)|Prisma[ \t]+Cloud|Microsoft[ \t]+Sentinel|Sentinel|Defender|CrowdStrike|SentinelOne|Splunk|QRadar|Darktrace|MDR|SOC)[ \t]+(?:(?:Daily|Weekly|Monthly|Scheduled)[ \t]+)?[Rr]eport[ \t]*[-–—][ \t]*([A-Z][A-Za-z0-9&'’]{1,30})[ \t]*[-–—][ \t]*\S/g;
+const REPORT_TITLE_WORDS = new Set('firewall summary overview compliance vulnerabilities vulnerability highlights trends trend kpi kpis sla slas executive phishing endpoint endpoints incidents incident alerts alerts malware network email identity cloud daily weekly monthly quarterly annual top risky threat threats hunting offenses activity activities logins login signins audit health status posture exposure inventory assets devices users report reports patch patching update updates sophos zscaler okta intune exchange ransomware'.split(' '));
+function reportSubjectOrgs(text){
+  const out = []; let m; const re = new RegExp(REPORT_SUBJECT_ORG_RE.source, 'g');
+  while((m = re.exec(text)) !== null){
+    const v = m[1].trim(), low = v.toLowerCase();
+    if(v.length < 3 || containsToken(v) || isProtectedWord(low) || EVERYDAY_WORDS.has(low) || COUNTRY_WORDS.has(low) || REPORT_TITLE_WORDS.has(low) || !isTokenizableValue(v, 'ORG')) continue;
+    // The paste writes it in small letters as a word of prose (never inside an address, a domain, a link or a path: review round 2).
+    if(new RegExp('(?<![A-Za-z0-9_.@/\\\\\\-])' + escapeRegExp(low) + '(?![A-Za-z0-9_\\-]|[.@/\\\\][A-Za-z0-9])').test(text)) continue;
+    if(!out.includes(v)) out.push(v);
+  }
+  return out;
+}
+function redactReportSubjectOrgs(text){
+  let out = text;
+  for(const v of reportSubjectOrgs(text)){
+    const re = new RegExp('(?<![A-Za-z0-9])' + escapeRegExp(v) + '(?![A-Za-z0-9])', 'g');
+    out = replaceOutsideTokens(out, re, () => tenantOrgToken(v, 'ORG', CATEGORIES.ORG_NAME.label));
+  }
+  return out;
+}
+// A log collector's server in a device-not-reporting conversation ("Connector Server: colsrv0099.corp.example"; the SOC audit's gaps of
+// 29 Nov 2026, item 7): a host name with a digit, a dash or a dot, HOST (its domain DOMAIN); a word after the label (Primary, Not
+// configured) stays.
+function redactConnectorServers(text){
+  return replaceOutsideTokens(text, /^([ \t]*(?:Connector|Collector)[ \t]+Server[ \t]*:[ \t]*)([A-Za-z0-9][A-Za-z0-9.\-]{2,253}[A-Za-z0-9])[ \t]*$/gim, (m, pre, v) => {
+    if(!/[\d.\-]/.test(v) || !isTokenizableValue(v.split('.')[0], 'HOST')) return m;
+    const dot = v.indexOf('.');
+    if(dot < 0) return pre + tokenFor(v, 'HOST');
+    const head = v.slice(0, dot), rest = v.slice(dot + 1);
+    if(isPublicDomain(rest)) return m;
+    return pre + tokenFor(head, 'HOST') + '.' + markCustDomain(domainAliasToken(rest.toLowerCase()), rest);
+  });
+}
 function collectKnownOrgs(text, terms){
   const known = new Set();
   for(const [v, cat] of learnedFieldsOf(text)) if(cat === 'ORG_NAME') known.add(v.toLowerCase());
@@ -7525,7 +7712,9 @@ function redactGeo(text){
     (full, pre, a, sep, b) => /^%/.test(sep) ? pre + geoTok(a + sep + b) : pre + geoTok(a) + sep + geoTok(b));
   out = out.replace(/(\/@)(-?\d{1,3}\.\d{4,8}),(-?\d{1,3}\.\d{4,8})(?=,\d|\/|$)/g, (full, pre, a, b) => pre + geoTok(a) + ',' + geoTok(b));
   // coordinates: "latitude":32.0853  lat=32.16  geo.location.lon=34.84
-  out = out.replace(/((?:"?(?:latitude|longitude|lat|lon|lng)"?|geo\.location\.(?:lat|lon|lng))\s*[:=]\s*)(-?\d{1,3}\.\d{2,7})/gi,
+  // The whole number, also with the 15 decimals of a double (the SOC audit of 30 Nov 2026, item 10: it was cut, its tail read as a card),
+  // also as a JSON string, an XML element or after a space (independent review of 1.15.18).
+  out = out.replace(/((?:"?(?:latitude|longitude|lat|lon|lng)"?|geo\.location\.(?:lat|lon|lng))\s*[:=]\s*"?|<(?:latitude|longitude|lat|lon|lng)>|\b(?:latitude|longitude)[ \t]+)(-?\d{1,3}\.\d{2,17})(?!\d)/gi,
     (full, pre, num) => pre + getToken(num, 'GEO', 'Location / Geo', 'host', num));
   return out;
 }
@@ -8467,8 +8656,70 @@ function fqdnNewEndingNotDomain(str, off, m){
   if(str.charAt(off - 1) === '$') return true;
   return /^["']?[ \t]*[:=](?![0-9\/])/.test(str.slice(off + m.length, off + m.length + 8));
 }
+// The SOC audit's gaps of 30 Nov 2026 (1.15.18). The ticket trail:
+//   ServiceNow's attachment header "Attached by <login> On <date>", and "Created By: <login>" with its kin (Modified, Updated, Opened,
+//   Closed, Resolved, Attached), with a colon, a tab (a grid copied whole) or none, and anything after the value (a date, a bracket,
+//   the next field): an account-shaped value only (small letters with a digit, a dot, a dash or an underscore, never words joined by a
+//   dash such as auto-remediation), USER;
+//   a SIEM active list's customer path ("/All Customers/_SOC/Customer - EXAMPLE/EXAMPLE"): the customer, ORG;
+//   its string columns ("stringValue1 EXM_SVCWEBFARM"): an identifier in capitals that names a server or a service (SVC, SRV, WEB, APP,
+//   SQL, DB, FARM, a part with letters and digits), HOST; a list's constants (BRUTE_FORCE, TOR_EXIT, CVE_2026_1234) stay;
+//   an XDR timeline row that lost its spaces ("09:30:55jdoexbash.exe2934843340Process"): the account between the time and a known
+//   process with its id, USER, with one space before its token so Restore reads it (as the paste cleanup adds beside a token).
+const TRAIL_ACCOUNT_RE = /^(?=[a-z0-9._\-]*[a-z])(?=[a-z0-9._\-]*[0-9._\-])[a-z][a-z0-9._\-]{1,40}[a-z0-9]$/;
+const TRAIL_PROCESS_ALT = 'bash|sh|zsh|cmd|powershell|pwsh|python\\d*|perl|wscript|cscript|rundll32|regsvr32|mshta|explorer|svchost|conhost|curl|wget|msiexec|certutil|schtasks';
+// Words an automation signs with, never an account (auto-remediation, self-service, workflow-engine).
+const TRAIL_NOT_ACCOUNT_WORDS = new Set('default hand auto automatic automated automation remediation self service services workflow workflows engine system integration integrations scheduler schedule playbook playbooks sync rule rules bot bots api script scripts job jobs task tasks portal import export web mobile app'.split(' '));
+const TRAIL_HOST_PART_RE = /^(?:(?:SVC|SRV|SERVER|WEB|APP|SQL|DB|FARM|CLUSTER|HOST|DC|FS|EXCH|MAIL|FILE|PRT)+\d*|(?:SVC|SRV|WEB|APP|SQL|DB|DC|FS|EXCH|MAIL|FILE|PRT)\d{2,}[A-Z]?)$/;
+function trailAccount(v){
+  const low = String(v).toLowerCase();
+  if(!TRAIL_ACCOUNT_RE.test(low) || !isTokenizableValue(v, 'USER') || isProtectedWord(low)) return false;
+  if(/^[A-Z][a-z]{2,}[-_.]/.test(v)) return false;   // a product or a provider (Microsoft-Windows-Security-Auditing, Intune-MDM)
+  const parts = low.split(/[._\-]+/);
+  return !parts.every(p => /^[a-z]{3,}$/.test(p) && (EVERYDAY_WORDS.has(p) || isProtectedWord(p) || TRAIL_NOT_ACCOUNT_WORDS.has(p)));   // auto-remediation, self-service
+}
+function redactTicketTrailShapes(text){
+  let out = text;
+  out = replaceOutsideTokens(out, /\b(Attached[ \t]+by[ \t]+)([A-Za-z][A-Za-z0-9._\-]{1,40})(?=[ \t]+on[ \t]+\d)/gi, (m, pre, v) => {
+    const low = v.toLowerCase(); return /^[a-z][a-z0-9._\-]{1,40}$/.test(low) && isTokenizableValue(v, 'USER') && !isProtectedWord(low) && !EVERYDAY_WORDS.has(low) && !TRAIL_NOT_ACCOUNT_WORDS.has(low) ? pre + tokenFor(v, 'USER_NAME') : m; });
+  out = replaceOutsideTokens(out, /\b((?:Created|Modified|Updated|Opened|Closed|Resolved|Attached)[ \t]+By(?:[ \t]*:[ \t]*|\t[ \t]*|[ \t]+))([A-Za-z][A-Za-z0-9._\-]{1,40}[A-Za-z0-9])(?=$|[\s,;(|])/gim, (m, pre, v) => trailAccount(v) ? pre + tokenFor(v, 'USER_NAME') : m);
+  out = replaceOutsideTokens(out, /(\/All Customers\/(?:[^\/\n]+\/)*?Customer[ \t]*-[ \t]*)([A-Za-z0-9][A-Za-z0-9 &._\-]{1,40}?)(\/)([A-Za-z0-9][A-Za-z0-9_\-]{1,40})(?=[\/\s]|$)/g, (m, pre, org, sl, sub) => {
+    if(!isTokenizableValue(org, 'ORG')) return m;
+    const t = tokenFor(org.trim(), 'ORG_NAME');
+    return pre + t + sl + (sub.toLowerCase() === org.trim().toLowerCase() ? t : isTokenizableValue(sub, 'ORG') ? tokenFor(sub, 'ORG_NAME') : sub); });
+  out = replaceOutsideTokens(out, /\b(stringValue\d{1,2}[ \t]*[:=]?[ \t]*)([A-Z0-9][A-Z0-9_.\-]{2,63})(?![A-Za-z0-9_.\-])/g, (m, pre, v) =>
+    !/^(?:CVE|CWE|KB|MS|T\d)/.test(v) && /[_\-]/.test(v) && TRAIL_HOST_PART_RE.test(v.split(/[_.\-]+/).pop()) && isTokenizableValue(v, 'HOST') ? pre + tokenFor(v, 'HOST') : m);
+  out = replaceOutsideTokens(out, new RegExp('(\\b\\d{1,2}:\\d{2}:\\d{2})([a-z][a-z0-9._\\-]{1,30}?)((?:' + TRAIL_PROCESS_ALT + ')\\.exe)(?=\\d)', 'gi'), (m, time, v, proc) =>
+    isTokenizableValue(v, 'USER') && !isProtectedWord(v.toLowerCase()) ? time + ' ' + tokenFor(v, 'USER_NAME') + proc : m);
+  return out;
+}
+// A domain with escaped dots in a regular expression (`app\.corp\.example\.test`): when the dotted name it writes holds a name the FQDN
+// pass would replace, the escaped spelling is one DOMAIN token of its own, so Restore gives the expression back as written; linked
+// (related) to the plain name's token when the case holds it.
+function redactEscapedDomains(text){
+  return replaceOutsideTokens(text, /(?<![A-Za-z0-9_\\\-])((?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\\\.){1,8}[A-Za-z]{2,24})(?![A-Za-z0-9_\-]|\\\.)/g, (m) => {
+    const u = m.replace(/\\\./g, '.');
+    let hit = null;
+    u.replace(new RegExp(RE.FQDN.source, 'gi'), (d, off, str) => { if(!hit && !FQDN_DENY_RE.test(d) && !fqdnNotDomainAt(str, off, d) && !isExternalDomain(d) && isTokenizableValue(d, 'DOMAIN')) hit = d; return d; });
+    if(!hit) return m;
+    const t = getToken(m, 'DOMAIN', CATEGORIES.FQDN.label, CATEGORIES.FQDN.css, m);
+    const plain = mapping.get(u.toLowerCase()) || mapping.get(hit.toLowerCase()), e = mapping.get(m.toLowerCase());
+    if(plain && e && e.token === t && plain.token !== t && !e.related && !resolverRun.dry) e.related = plain.token;
+    return t;
+  });
+}
+// "SOC-Dana NAME_01": the person's first name glued to a team code with a dash, before the token of that person's surname. The first name
+// joins the token ("SOC-NAME_01"), as the full name would have; Restore gives the person's name.
+function foldTeamGluedNames(text){
+  return text.replace(/(?<![\p{L}\p{N}_\-])((?:SOC|NOC|PMO|CSIRT|CERT|DFIR|CTI|MSSP?|SECOPS)-)(\p{Lu}[\p{L}'’]+)[ \t]+(NAME_\d+)(?!\d)/gu, (m, team, first, tok) => {
+    const e = mapping.get(first.toLowerCase());
+    return e && e.token === tok ? team + tok : m;
+  });
+}
 function fqdnNotDomainAt(str, off, m){
   if(typeof str !== 'string' || typeof off !== 'number') return false;
+  // Code: a name of two labels right before "(" is a method call (`print(Path.home())`, the SOC audit of 30 Nov 2026, item 6).
+  if(str.charAt(off + m.length) === '(' && /^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$/.test(m)) return true;
   if(fqdnNewEndingNotDomain(str, off, m)) return true;
   const after = str.slice(off + m.length, off + m.length + 160);
   if(/\btype\.googleapis\.com\/$/i.test(str.slice(Math.max(0, off - 20), off)) && after.charAt(0) === '.' && FQDN_TYPE_TAIL_RE.test(after)) return true;
@@ -8514,16 +8765,16 @@ function applyWatchTermsPhaseA(text, terms){
   // And a host the case already holds whole with a term inside it (a later paste names CONTOSO-ITREQUEST in prose; review round 2).
   if(terms.length){ const tl = terms.filter(t => !t.wildcard).map(t => String(t.term).toLowerCase()).filter(t => t.length >= 3);
     if(tl.length) for(const [k, info] of mapping) if(info && info.prefix === 'HOST' && /[-_.]/.test(k) && k.length >= 4 && tl.some(t => k.includes(t))) hostVals.push(k); }
-  for(const {term, prefix, label, wildcard} of terms){
+  for(const {term, prefix, label, wildcard, css, re: termRe} of terms){
     if(wildcard){ out = replaceOutsideTokens(out, wildcardTermRegex(term), m => customToken(m, prefix, label)); continue; }
     const sp = compoundSpans(out);
     const lt = String(term).toLowerCase(), hv = hostVals.filter(v => v.toLowerCase().includes(lt) && v.toLowerCase() !== lt);
     const hostSp = hv.length ? valueSpans(out, hv) : null;
-    out = replaceOutsideTokens(out, boundedTermRegex(term), function(m){
+    out = replaceOutsideTokens(out, termRe ? new RegExp(termRe.source, termRe.flags) : boundedTermRegex(term), function(m){
       const a = arguments, off = a[a.length - 2];
       if(overlapsSpans(sp, off, off + m.length) && !isWholeSpan(sp, off, off + m.length)) return m;   // inside an email/URL/dotted name → phase B
       if(hostSp && overlapsSpans(hostSp, off, off + m.length) && !isWholeSpan(hostSp, off, off + m.length)) return m;
-      return customToken(term, prefix, label);
+      return customToken(term, prefix, label, css);
     });
   }
   return out;
@@ -8572,10 +8823,10 @@ function gluedIsSafe(term, run, idx){
 function isWordLikeTerm(term){ return /^[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF]+(?: [A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF]+)*$/.test(term); }
 function applyWatchTermsPhaseB(text, terms){
   let out = text;
-  for(const {term, prefix, label, wildcard} of terms){
+  for(const {term, prefix, label, wildcard, css, re: termRe} of terms){
     if(wildcard) continue;
     // 1) bounded leftovers (deferred compounds that no detector claimed, e.g. acme.co.il)
-    out = replaceOutsideTokens(out, boundedTermRegex(term), () => customToken(term, prefix, label));
+    out = replaceOutsideTokens(out, termRe ? new RegExp(termRe.source, termRe.flags) : boundedTermRegex(term), () => customToken(term, prefix, label, css));
     // 2) glued identifiers: the whole letter/digit run that contains the term. Only for
     //    word-like terms — "10.1.2.3" glued to a digit is a DIFFERENT value (10.1.2.30).
     if(!isWordLikeTerm(term)) continue;
@@ -9730,7 +9981,9 @@ function sanitizePipeline(text, settings){
   //    Terms match on WORD BOUNDARIES only (never glued inside "acmesoc"), and occurrences
   //    inside structured compounds (emails, URLs, dotted names) are deferred to phase B so
   //    the email/FQDN detectors can tokenize the whole compound first.
-  const customTerms = opt.custom ? parseCustomTerms(runSettings.watchList) : [];
+  // The customer's own domains and the SOC's tool hosts a bundle names (ownDomainTerms(), the SOC audit of 30 Nov 2026) join them, whatever
+  // the Watch List, External domains and FQDN checkboxes say.
+  const customTerms = ownDomainTerms(text, opt.custom ? parseCustomTerms(runSettings.watchList) : []);
   // Organizations known for this paste (org labels, the case, the Watch List): they vouch for a mixed-case
   // org in "Contoso - Dana Roe" lines and for a site after the org in a group path.
   const knownOrgs = (opt.fields || opt.name) ? collectKnownOrgs(text, customTerms) : new Set();
@@ -9739,6 +9992,11 @@ function sanitizePipeline(text, settings){
   const nameCand = (opt.fields || opt.name) ? collectNameCandidates(text, opt, knownOrgs) : null;
   engineProgress(0.08);   // the page's progress bar (R13d): the share of a run done, from the passes' measured times
   if(customTerms.length) out = applyWatchTermsPhaseA(out, customTerms);
+  // The customer in a scheduled report's title ("Cortex XDR Report - ACME - …"; the SOC audit's gaps of 29 Nov 2026, items 1 and 2): ORG.
+  if(opt.fields) out = redactReportSubjectOrgs(out);
+  // A Zendesk ticket page copied whole (the suite's brief of 28 Nov 2026, items 2 and 4): a tab title's subgroup and alert id, the requester
+  // line's organization glued after its site.
+  if(opt.guid || opt.fields) out = redactZendeskPageRefs(out, opt);
 
   // 0a2) Enterprise custom regex patterns (PRO). Options → "Custom Regex Patterns".
   //      e.g.  EMP-[0-9]{5} => USER   or   srv-[a-z0-9]+ => HOST
@@ -10069,6 +10327,10 @@ function sanitizePipeline(text, settings){
   //     a USER token). Before the email pass, which would read the id as an address.
   atStage(RESOLVER_RANK.DEVICE_ID);
   if(opt.guid) pass(MESSAGE_ID_RE, (m, lead, id) => lead + '<' + tokenFor(id, 'GUID') + '>');
+  // 3e) The ticket trail's accounts, organizations and lists (the SOC audit of 30 Nov 2026, items 3, 9, 11): ServiceNow's "Attached by",
+  //     "Created By:" and its kin, a SIEM active list's customer path and string values, an XDR timeline's user glued to the time.
+  if(opt.fields) direct(redactTicketTrailShapes);
+  if(opt.hostname) direct(redactConnectorServers);   // a log collector's server (gaps of 29 Nov 2026, item 7)
   // 4) Emails -> USER token (before FQDN so email domains aren't split off)
   atStage(RESOLVER_RANK.EMAIL);
   if(opt.email) pass(RE.EMAIL, m => {
@@ -10128,6 +10390,8 @@ function sanitizePipeline(text, settings){
   if(opt.fqdn && opt.hostname){ let m; const re = /\bdns[ _-]?domain(?:[ _-]?name)?["']?[ \t]*[:=][ \t]*["']?([A-Za-z0-9][A-Za-z0-9.\-]*\.[A-Za-z]{2,24})/gi;
     while((m = re.exec(text)) !== null) dnsDomainsHere.add(m[1].toLowerCase()); }
   atStage(RESOLVER_RANK.FQDN);
+  // A domain written with escaped dots, in a regular expression (`app\.corp\.example\.test`; the SOC audit of 30 Nov 2026, item 4).
+  if(opt.fqdn) direct(redactEscapedDomains);
   if(opt.fqdn) pass(RE.FQDN, (m, off, str) => {
     if(FQDN_DENY_RE.test(m) || fqdnNotDomainAt(str, off, m)) return m;   // a type name, a JSON key (R19)
     if(isExternalDomain(m)) return m;   // External domains off: not the customer's, kept as written (R5)
@@ -10321,6 +10585,7 @@ function sanitizePipeline(text, settings){
   //     Only meaningful with consistent tokens on (mapping carries across pastes).
   out = sweepOrgBases(out);   // a company's name alone, where it is the company written with its suffix elsewhere (R13)
   out = sweepGluedOrgNames(out);   // the organization glued at the front of a group's name (gaps of 27 Nov 2026, A13)
+  out = sweepTrailingGluedOrgs(out);   // an organization in capitals glued after a word (ItalyACME; the suite's brief of 28 Nov 2026, item 4)
   // The brand of a company the paste names, alone in its own letter case ("transferred to the Contoso MDR ecosystem" beside "Contoso
   // Pflege e.V."; gaps of 24 Nov 2026, item 1), or in small letters at the start of a path segment joined by a dash or an underscore
   // ("/plugins/contoso-booking/", "\\fs01\\contoso-data"): an organization of its own, ORG. After the company's names alone, so
@@ -10329,6 +10594,8 @@ function sanitizePipeline(text, settings){
   if(persistTokens) out = sweepKnownValues(out);
   out = sweepLinkPathSegments(out, customTerms);   // a value of the case as a whole path segment of a link (gaps of 27 Nov 2026, A12)
   out = sweepPathOrgSegments(out);                 // an organization of the case as a whole folder of a file path (SOC_LOOP item 5)
+  // A person's first name glued to a team code before the surname's token ("SOC-Dana NAME_01"; the SOC audit of 30 Nov 2026, item 2).
+  if(nameCand) out = foldTeamGluedNames(out);
 
   if(customTerms.length) linkRelatedTerms(customTerms);
   linkOrgAddresses();

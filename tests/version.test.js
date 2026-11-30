@@ -468,7 +468,9 @@ async function part3b(browser) {
   await page.evaluate(() => { document.getElementById('chkPromptHeader').checked = true; });
   // A hint never stops a copy: an engine function that throws gives the header of 1.15.1.
   const thrown = await page.evaluate(() => { const real = tokenNotes; tokenNotes = () => { throw new Error('x'); }; try { return exportText(); } finally { tokenNotes = real; } });
-  check('a failing tokenNotes(): the header without notes, the copy goes on', thrown.startsWith(INTRO_1151 + '\n\n' + SEP + body), thrown.slice(0, 600));
+  // Since 1.15.21 a case saved in Cases adds its "Case C-…" line after the first paragraph (Naor, 30 Nov 2026); the rest is as before.
+  const caseLine = await page.evaluate(() => typeof caseHeaderPart === 'function' ? caseHeaderPart() : '');
+  check('a failing tokenNotes(): the header without notes, the copy goes on', thrown.startsWith(INTRO_1151 + '\n\n' + caseLine + SEP + body), thrown.slice(0, 600));
   await page.click('[data-mode="restore"]');
   await page.evaluate(b => { document.getElementById('rawInput').value = b; }, body);
   await page.click('#btnSanitize');
@@ -478,7 +480,8 @@ async function part3b(browser) {
   await page.click('[data-mode="sanitize"]');
   // No hint: the header of 1.15.1, byte for byte.
   const { body2, plain } = await page.evaluate(() => { mapping = new Map(); counters = {}; ignoreSet = new Set(); outputArea.value = sanitize('Mail from dana.levi@contoso.example about 192.0.2.10'); return { body2: outputArea.value, plain: exportText() }; });
-  check('no hint: the header of 1.15.1, byte for byte', plain.startsWith(INTRO_1151 + '\n\n' + SEP + body2) && !plain.includes('Token notes'), plain.slice(0, 600));
+  const caseLine2 = await page.evaluate(() => typeof caseHeaderPart === 'function' ? caseHeaderPart() : '');
+  check('no hint: the header of 1.15.1, byte for byte (with the case line of 1.15.21 for a saved case)', plain.startsWith(INTRO_1151 + '\n\n' + caseLine2 + SEP + body2) && !plain.includes('Token notes'), plain.slice(0, 600));
   // More than TOKEN_NOTES_MAX notes: the first ones, then how many more.
   await page.evaluate(() => { mapping = new Map(); counters = {}; ignoreSet = new Set(); });
   const many = Array.from({ length: 205 }, (_, i) => 'Hostname: web' + String(i + 1).padStart(3, '0')).join('\n');

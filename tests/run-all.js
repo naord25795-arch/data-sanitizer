@@ -32,6 +32,8 @@ const steps = [
   // Since 1.14.12 (release R11c): the leak banner's likely misses, Locate and Mask everywhere.
   ['leak banner (PWA)', ['tests/leak-banner.test.js', 'src/pwa/app/index.html']],
   ['cases sidebar (PWA)', ['tests/cases-sidebar.test.js', 'src/pwa/app/index.html']],
+  // Since 1.15.21: case numbers, automatic names, search and the date filter (Naor's brief of 30 Nov 2026).
+  ['case search (PWA)', ['tests/case-search.test.js', 'src/pwa/app/index.html']],
   // Since 1.15.3 (release R13c): daily use (N, every category, re-tag where you look, back through a case's copies) and
   // Report a miss (the block, the look-alikes, the guard, the reports tray).
   ['daily use (PWA)', ['tests/daily-use.test.js', 'src/pwa/app/index.html']],

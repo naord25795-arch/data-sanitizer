@@ -68,6 +68,8 @@ The following logs have been sanitized: real values were replaced with consisten
 <sanitized text>
 ```
 
+Since 1.15.21 (approved by Naor on 30 Nov 2026, "yes for all") a case saved in Cases adds its number on a line of its own after the first paragraph, which is unchanged: `Case C-0042` (`caseHeaderPart()`), so an AI chat names the case and Naor finds it again. A case not saved (free plan, "Remember on this browser" off, nothing sanitized yet) has no such line.
+
 Since 1.15.2 (release R13b, approved by Naor on 8 Nov 2026, "including the change to the copied output") the header can hold a "Token notes" part between the instruction and the separator line (below). The block above is the whole header when no token of the output has a note: byte for byte the header of 1.15.1.
 
 ### Token notes
