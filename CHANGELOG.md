@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.15.25 (1 Dec 2026), query literals and SOC Console Tools copies
+
+Built by the unattended build run from the SOC audit's brief of 30 Nov 2026 on query code and console copies (`releases/1.15.25/NOTES.md`). An engine release, not deployed. No token-format change.
+
+- **A query's literal compared with an account or a host column** is its token, also every item of an `in` list over several lines, XQL and Lucene columns; identifiers, tables, functions and aliases stay.
+- **SOC Console Tools copies**: header, sections, END line and table headers stay; values by field and column (guards for Cortex XDR, IronScales, Sentinel, Kibana, Blink).
+- **Tests**: 12 fixtures in "Query code and console copies of 30 Nov 2026"; two independent review rounds, their findings fixed.
+
+## 1.15.24 (1 Dec 2026), file and script names stay file names
+
+Built by the unattended build run from the SOC audit's brief of 1 Dec 2026 on file names (`releases/1.15.24/NOTES.md`). An engine release, not deployed. No token-format change: the FILE token the brief asks for waits for Naor.
+
+- **A file or script name made of words** is never a SECRET or a HOST token (`Get-MailboxPermissionsReport.ps1`, `TOOLVIEW64.EXE`).
+- **A file name under a Name column** (`Payroll_Update.htm`) is no person.
+- **A known person, customer or internal host inside a file name** keeps its token; a random stem ending like a file is still a secret.
+- **Tests**: 11 fixtures in "File names of 1 Dec 2026"; two independent review rounds, their findings fixed.
+
+## 1.15.23 (1 Dec 2026), the SOC audit's afternoon gaps of 30 Nov 2026
+
+Built by the unattended build run from the SOC audit's afternoon gap list of 30 Nov 2026 (`releases/1.15.23/NOTES.md`). An engine release, not deployed. No token-format change.
+
+- **Identity Protection's risk properties** and a **Multi-stage** incident title are no account; an **ELK JSON label key** is no secret.
+- **An email-security list's people** (Sender, Recipient, First reporter) are NAME; product senders stay readable.
+- **A Relationship Assessment line** gives TITLE and DEPT tokens.
+- **Azure resource groups and child resources** (queues, containers, shares, tables, Cosmos DB…) are CLOUD tokens, consistently; everyday words stay.
+- **The suite's `Recovered host contextEXSRV01`** gives `Recovered host context HOST_01`.
+- **Tests**: 23 fixtures in "Afternoon gaps of 30 Nov 2026"; two independent review rounds, their findings fixed. Rows a, f, i did not reproduce (guards).
+
+## 1.15.22 (1 Dec 2026), the SOC audit's gaps of 1 Dec 2026
+
+Built by the unattended build run from the SOC audit's gap list of 1 Dec 2026 (`releases/1.15.22/NOTES.md`). An engine release, not deployed. No token-format change.
+
+- **A Hebrew description or department with a note in brackets** is one token, the bracket inside it.
+- **One customer with and without a business word** (`Northwind Traders`, `Northwind`) is one ORG token (`ORG_01 Traders`).
+- **Identity attributes**: an employee id and an immutable id are ID_REF, a street address ADDRESS; Entra's `RequestType` inside JSON no longer breaks the object.
+- **A VPN gateway's Vserver and NatIP** addresses are the customer's IP_EXT.
+- **The suite's RAW marker** further down a pasted-back copy, before a bundle heading, is dropped.
+- **Tests**: 28 fixtures in "Gaps of 1 Dec 2026"; two independent review rounds, their findings fixed. Rows 1, 2, 4, 5, 7, 12 did not reproduce (guards); row 6 (unknown signers) and the doubled header of row 11 wait for Naor.
+
 ## 1.15.21 (30 Nov 2026), case numbers, automatic names and search
 
 Built by the unattended build run from Naor's brief of 30 Nov 2026 (`releases/1.15.21/NOTES.md`). A page release. Approved by Naor: the storage change (a case number, an automatic name) and the case line in the AI prompt header (its first sentence unchanged).

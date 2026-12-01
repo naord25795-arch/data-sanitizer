@@ -10,7 +10,7 @@
 
 // The version of this engine (R10b, 1.14.8). Never edited by hand: tools/stamp-engine-version.js writes it from APP_VERSION in
 // index.html (tools/release.sh and tests/run-all.js run it first). The page refuses to run with an engine of another version.
-const ENGINE_VERSION = '1.15.21';
+const ENGINE_VERSION = '1.15.25';
 
 // ---- Mapping state (deterministic) ----
 // key = lowercased original value, value = { token, category, prefix, css, displayOriginal }
@@ -308,6 +308,46 @@ function isMsConsoleDefanged(text, start, m){ return MS_CONSOLE_LINK_RE.test(tex
 // every bare external domain name (R5). The host keeps its own rules (a customer's label on a public suffix still counts). Only the host detectors and the high-entropy pass ask for it (decision of
 // 6 Nov 2026): the specific detectors (GUIDs, emails, Azure and Defender links, known values) still run there.
 const SHIELD_PUBLIC_LINKS = { publicLinks: true };
+const SHIELD_FILE_NAMES = { publicLinks: true, fileNames: true };   // since 1.15.24: also file and script names (fileNameSpans())
+// The file and script names of a text (since 1.15.24): a run of letters, digits, "_", "-", "." and brackets that ends in a known
+// extension (FILE_EXT_RE's list) before no letter or digit: "Payroll_Update.htm", "Get-MailboxPermissionsReport.ps1", "TOOLVIEW64.EXE".
+// Not a link's host (its path's last segment is a file name; the host is the link's own matter), never longer than 255 characters.
+const FILE_NAME_SPAN_RE = /(?<![A-Za-z0-9_\-.])[A-Za-z0-9_(][A-Za-z0-9_\-.()]{0,250}\.(?:exe|dll|sys|drv|ocx|cpl|scr|bat|cmd|ps1|psm1|psd1|vbs|vbe|js|jse|wsf|wsh|hta|msi|msp|lnk|inf|ini|cfg|conf|config|log|evtx|tmp|txt|xml|json|ya?ml|iso|img|vhdx?|zip|rar|7z|cab|jar|py|sh|reg|html?|aspx?|php|jsp|csv|docx?|docm|xlsx?|xlsm|pptx?|pptm|pdf|rtf|one|eml|msg|png|jpe?g|gif|svg)(?![A-Za-z0-9_])/gi;
+// A file name's stem of words: pieces split at "-", "_", ".", spaces and camelCase, each letters of two or more (a short number after
+// them allowed: toolview64, Report2026) or a number of up to eight digits; never a mix of letters and digits inside a piece (kB8zQ2…).
+// A file name's stem that may be a person or an account (round 2 of the review of 1.15.24): a value the case knows (dana.levi), a first
+// name it starts with (Dana_Levi, John.Smith), "first.last" in small letters, or two or three capitalised words alone (Priya_Sharma).
+function fileStemMayBePerson(stem){
+  const low = String(stem).toLowerCase(), pieces = String(stem).split(/[_.\s]+/).filter(Boolean);
+  if(mapping.has(low) || [...mapping.keys()].some(k => k.length >= 4 && low.includes(k) && /^(?:USER|NAME)$/.test((mapping.get(k) || {}).prefix))) return true;
+  if(pieces.length && isFirstNameWord(pieces[0], false)) return true;
+  if(/^[a-z]{2,15}\.[a-z]{2,20}$/.test(stem)) return true;
+  return pieces.length >= 2 && pieces.length <= 3 && pieces.every(x => /^\p{Lu}\p{Ll}{1,15}$/u.test(x)) && !pieces.some(x => isEverydayForm(x));
+}
+function isWordyFileStem(stem){
+  const pieces = String(stem).split(/[-_.\s()]+/).filter(Boolean).flatMap(p => p.split(/(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/));
+  return pieces.length > 0 && pieces.every(p => /^[A-Za-z]{2,}\d{0,4}$/.test(p) || /^\d{1,8}$/.test(p) || /^[A-Za-z]$/.test(p) && pieces.length > 1)
+    && pieces.filter(p => /^[A-Za-z]$/.test(p)).length <= 1;
+}
+function fileNameSpans(text){
+  if(!/\.[A-Za-z][A-Za-z0-9]{0,4}(?![A-Za-z0-9])/.test(text)) return [];
+  const out = []; let m, knownHosts = null; FILE_NAME_SPAN_RE.lastIndex = 0;
+  while((m = FILE_NAME_SPAN_RE.exec(text)) !== null){
+    // A domain followed by a path is no file name (contoso.com/x.js: only "x.js" counts): a "/" right before the name was excluded by the
+    // look-behind only for letters, so a name after "/" or "\\" is a path's last segment and counts.
+    // Only a name made of words (Payroll_Update, Get-MailboxPermissionsReport, Example.Discovery, toolview64): a random stem may be a
+    // secret that ends like a file (key=<random>.txt) and stays the high-entropy pass's; a host-shaped stem (WKS-FIN-022.log,
+    // fin-lt-0042.corp.northwind.log) stays the host passes' (independent review of 1.15.24).
+    { const stem = m[0].replace(/\.[A-Za-z0-9]+$/, '');
+      if((stem.match(/\./g) || []).length >= 2 || !isWordyFileStem(stem) || (/-/.test(stem) && /\d/.test(stem) && isHyphenHostname(stem))) continue; }
+    // A name that holds a host the case knows ("backup-WEBSRV0042.log") is left to the host passes, which replace that host inside it.
+    if(knownHosts === null){ knownHosts = []; for(const [k, info] of mapping) if(info.prefix === 'HOST' && k.length >= 3) knownHosts.push(k); }
+    const low = m[0].toLowerCase();
+    if(knownHosts.some(h => low.includes(h))) continue;
+    out.push([m.index, m.index + m[0].length]);
+  }
+  return out;
+}
 function shieldedSpans(text, shield){
   const spans = []; let m;
   const tre = new RegExp(tokenShieldRegex().source, 'g');
@@ -323,6 +363,10 @@ function shieldedSpans(text, shield){
     }
   }
   if(shield && shield.publicLinks){
+    // A file or script name (a known extension at its end): never a host or a secret (the SOC audit's brief of 1 Dec 2026 on file names).
+    // Only the host-shape detectors (autoHostRedact()) and the high-entropy pass ask for it (SHIELD_FILE_NAMES); a person, a customer or
+    // an internal host the case knows is still replaced inside the name by its own pass.
+    if(shield.fileNames) for(const sp of fileNameSpans(text)){ spans.push(sp); extra = true; }
     for(const l of linkParts(text)){
       if(l.isPublic && l.pathEnd > l.hostEnd){ spans.push([l.hostEnd, l.pathEnd]); extra = true; }
       else if(l.isExternal){ spans.push([l.start, l.pathEnd]); extra = true; }   // External domains off: host and path (R5)
@@ -481,7 +525,10 @@ const FIELD_DICTIONARY = [
                         'Opened By','Closed By','Resolved By','Updated By','Last Modified By','Reporter','Submitter','Creator','Assigned User','Assigned Analyst','Analyst','Recipient',
                         // The Common Information Model's source and destination accounts, as a column or a JSON key (Splunk's src_user, dest_user;
                         // independent review of 1.15.8). Not a key=value label: srcuser=DOMAIN\user stays DOMAIN_nn\USER_nn.
-                        'Src User','Dest User']],
+                        'Src User','Dest User',
+                        // An email-security incident list's people (IronScales: Sender, Recipient, First reporter; the SOC audit's afternoon gaps
+                        // of 30 Nov 2026, row d). An address there stays the address pass's.
+                        'Sender','Sender Name','First Reporter','Reported By']],
   // Host columns by position (R7, 1.14.4); R19 (1.15.8): a search tool's destination and source host columns (Splunk's dest, dest_host,
   // src_host: the Common Information Model's names).
   ['HOST',        'P', ['Host','Hostname','Computer','Computer Name','Device','Device Name','Endpoint','Endpoint Name','Machine','Machine Name','Agent','Agent Name','Workstation',
@@ -511,7 +558,7 @@ const FIELD_DICTIONARY = [
   ['CLOUD',       'K', ['deviceexternalid','deviceserial','serialnumber','serial','devid']],
   // Gaps of 9 to 23 Nov 2026: a storage account or a key vault named after its label is CLOUD, as in an ARM path (1.13.7's decision), not
   // an account ("Storage account: nwtradersprodsa01" read the "account:" half as a user).
-  ['CLOUD',       'L', ['Storage Account Name','Storage Account','Key Vault Name','Key Vault',
+  ['CLOUD',       'L', ['Storage Account Name','Storage Account','Key Vault Name','Key Vault','Resource Group Name','Resource Group',
                         // Gaps of 24 Nov 2026 (item 11): a device's serial number after its label or under its column (a Palo Alto export's
                         // "Serial #"), CLOUD as FortiGate's devid and the serial keys of a key=value log
                         'Serial Number','Serial #','Serial No','Device Serial','Serial']],
@@ -545,7 +592,7 @@ const FALCON_LINK_ID_RE = /(?<![0-9A-Fa-f])(?=[0-9a-f]{32}(?![0-9A-Za-z]))(?<!(?
 function passFalconLinkId(m){ return tokenFor(m, 'GUID'); }
 const DEVICE_ID_RE = new RegExp('(\\b(?:' + DEVICE_ID_KEY_SRC + ')\\b(?:[ \\t]*\\([^)\\r\\n]{1,12}\\))?["\']?[ \\t]*(?:[:=]|[-\u2013](?=[ \\t]))[ \\t]*["\']?)([0-9a-f]{40}|[0-9a-f]{32})(?![A-Za-z0-9])', 'gi');
 // A signer, publisher or certificate issuer label right before a company (the same line): the company is a software vendor.
-const SIGNER_LABEL_BEFORE_RE = /(?:^|\n)[ \t>*\-]*(?:signer(?:[ _-]?name)?|signed[ _-]?by|code[ _-]?signer|publisher(?:[ _-]?name)?|certificate[ _-]?(?:issuer|signer|subject)|issuer(?:[ _-]?name)?|signing[ _-]?certificate)[ \t]*[:=\-\u2013][ \t]*["']?$/i;
+const SIGNER_LABEL_BEFORE_RE = /(?:^|\n)[ \t>*\-]*(?:signer(?:[ _-]?name)?|signed[ _-]?by|code[ _-]?signer|publisher(?:[ _-]?name)?|certificate[ _-]?(?:issuer|signer|subject)|issuer(?:[ _-]?name)?|signing[ _-]?certificate|signature[ _-]?vendor|signer[ _-]?vendor)[ \t]*[:=\-\u2013][ \t]*["']?$/i;
 // Well-known software publishers and certificate authorities: readable after a signer label. Any other company there (a customer's own
 // signing certificate, "Signer: Northwind Traders Ltd") is ORG, as in 1.15.8 (independent review of 1.15.9).
 const SIGNER_VENDOR_RE = /^(?:Microsoft|Google|Apple|Adobe|Oracle|Mozilla|Cisco|Intel|NVIDIA|AMD|Dell|HP|Hewlett[- ]Packard|Lenovo|VMware|Citrix|Zoom(?: Video Communications)?|Slack(?: Technologies)?|Dropbox|Autodesk|Symantec|Broadcom|McAfee|Sophos|Kaspersky(?: Lab)?|ESET|Trend Micro|CrowdStrike|SentinelOne|Palo Alto Networks|Fortinet|Check Point(?: Software Technologies)?|Okta|Atlassian|GitHub|Amazon(?: Web Services)?|Meta(?: Platforms)?|Logitech|Realtek(?: Semiconductor)?|Qualcomm|Samsung(?: Electronics)?|ASUS(?:TeK)?(?: Computer)?|Acer|Zebra(?: Technologies)?|TeamViewer|AnyDesk(?: Software)?|ConnectWise|ScreenConnect|Splashtop|Datto|Kaseya|N-able|SolarWinds|Veeam(?: Software)?|Acronis|Docker|JetBrains|Postman|Igor Pavlov|Notepad\+\+|VideoLAN|Python Software Foundation|OpenJS Foundation|Node\.js Foundation|Linux Foundation|Red Hat|Canonical|SUSE|IBM|SAP|Salesforce|ServiceNow|Zscaler|Netskope|Proofpoint|Mimecast|Rapid7|Tenable|Qualys|Splunk|Elastic(?:search)?|Datadog|New Relic|PagerDuty|Twilio|Nuance|Box|Egnyte|Citrix Systems|Parallels|Corel|WinZip(?: Computing)?|RARLAB|Piriform|CCleaner|Malwarebytes|Avast(?: Software)?|AVG(?: Technologies)?|Bitdefender|Webroot|Carbon Black|Cylance|Tanium|BeyondTrust|CyberArk|Thycotic|Delinea|1Password|AgileBits|LastPass|Bitwarden|KeePass|DigiCert|Sectigo|Comodo|GlobalSign|Entrust|GoDaddy|Let's Encrypt|Thawte|VeriSign|GeoTrust|Certum|SSL\.com|IdenTrust|Actalis|Buypass|QuoVadis|SwissSign|Starfield|Amazon Trust Services|Baltimore CyberTrust|Microsoft Corporation|Microsoft Windows(?: Publisher| Hardware Compatibility Publisher)?|Google LLC|Apple Inc\.?)(?:[ ,]+(?:Inc|LLC|L\.L\.C|Ltd|Limited|Corp|Corporation|GmbH|AG|SA|S\.A|PLC|Co|CA|Root CA)\.?)*$/i;
@@ -561,6 +608,45 @@ function isKnownOrgValue(v){
 // An internet message id after its header or key: "<id@host>" after InternetMessageId, Internet Message Id, Message-ID, In-Reply-To,
 // References (one or more ids), also as a JSON key ("internetMessageId": "<…>").
 const MESSAGE_ID_RE = /((?:\b(?:internet[ _-]?message[ _-]?id|message[ _-]?id|in[ _-]?reply[ _-]?to|references|network[ _-]?message[ _-]?id)\b["']?[ \t]*[:=][ \t]*["']?|(?<=>)[ \t]*)(?=<))<([^<>\s@]{1,120}@[A-Za-z0-9.\-]{1,120})>/gi;
+// A directory user's identity attributes after their key (gaps of 1 Dec 2026, row 9): an employee id and an on-premises immutable id are
+// the person's identifiers, ID_REF; a street address is ADDRESS. As a label ("Employee ID: E1234567", "Employee ID E1234567"), a JSON key
+// or key=value. The id holds a digit (an immutable id may also be 16 or more base64 characters with "=" padding); "Employee ID: none" and prose stay. An Entra
+// sign-in's RequestType ("Login:Login") and its UniqueTokenIdentifier (a per-sign-in id analysts pivot on) stay readable.
+const IDENTITY_ID_RE = /(\b(?:employee[ _-]?(?:id|number)|(?:on[ _-]?premises[ _-]?)?immutable[ _-]?id)\b["']?[ \t]*(?:[:=][ \t]*)?["']?)([A-Za-z0-9][A-Za-z0-9+\/_\-]{3,62}={0,2})(?![A-Za-z0-9+\/=_\-])/gi;
+const STREET_ADDRESS_RE = /(\bstreet[ _-]?address\b["']?[ \t]*[:=][ \t]*)(?:"([0-9\p{L}][^"\r\n]{2,120}?)"|'([0-9\p{L}][^'\r\n]{2,120}?)'|([0-9\p{L}][^"'\r\n|;\t]{2,120}?)(?=[ \t]*(?:[|;\t]|$)))/gimu;
+function passIdentityId(m, lead, v){
+  if(/^\d{4}-\d{2}-\d{2}/.test(v) || /^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(v)) return m;   // a date is no id (review)
+  const ok = /immutable/i.test(lead) ? /^[A-Za-z0-9+\/]{16,}={0,2}$/.test(v) || /\d/.test(v) : /\d/.test(v) && !/^\d{1,3}$/.test(v);
+  return ok ? lead + tokenFor(v, 'ID_REF') : m;
+}
+function passStreetAddress(m, lead, q2, q1, bare){
+  const raw = q2 != null ? q2 : q1 != null ? q1 : bare, v = String(raw).trim(), qt = q2 != null ? '"' : q1 != null ? "'" : '';
+  if(!/\p{L}/u.test(v) || !/\d/.test(v) || /^(?:none|n\/a|unknown|null)$/i.test(v)) return m;
+  return lead + qt + String(raw).replace(v, tokenFor(v, 'ADDRESS')) + qt;
+}
+// A query's literal compared with an account or a host column (since 1.15.25, the SOC audit's brief of 30 Nov 2026 on query code):
+// KQL `where Account == "jdoe"`, `DeviceName =~ 'ws-fin-07'`, `has`, `contains`, `startswith`, `in ("…"`; XQL `filter agent_hostname =
+// "…"`; Lucene `user.name:"jdoe"`. Only a quoted literal; identifiers, table names, functions and aliases are never touched.
+const QUERY_LITERAL_HINT_RE = /(?:==|=~|!=|\b(?:has|has_cs|contains|startswith|endswith|in~?)\b|[A-Za-z_.]+[ \t]*[:=][ \t]*["'])/;
+const QUERY_LITERAL_RE = /\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)([ \t]+(?:has_cs|has|contains|startswith|endswith)[ \t]+|[ \t]*(?:==|=~|!=|=|:)[ \t]*)(["'])([^"'\r\n\\*?]{2,120})\3(?![^\s,)|;])/g;
+// An "in (…)" or "!in (…)" list after an account or a host column, over several lines too: each quoted item on its own (review of 1.15.25).
+const QUERY_IN_LIST_RE = /\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)([ \t]+!?in~?[ \t]*\()([^()]{1,4000})\)/g;
+// A literal of a query that is an account's or a host's name: no dot (a full name is the domain pass's), no placeholder (<hostname>,
+// %USERNAME%), no N/A, WORKGROUP, status or everyday word, one word (review of 1.15.25).
+function queryLiteralOk(v, cat){
+  if(/[.@<>%\s]/.test(v) || /^(?:n\/a|na|none|null|unknown|workgroup|localhost|system|online|offline|active|inactive|enabled|disabled)$/i.test(v)) return false;
+  if(isEverydayForm(v) || isProtectedWord(v)) return false;
+  return isTokenizableValue(v, cat === 'HOST' ? 'HOST' : 'USER');
+}
+const QUERY_ACCOUNT_COL_RE = /^(?:[A-Za-z]*AccountName|Account|AccountUpn|[A-Za-z]*UserPrincipalName|Upn|UserName|User|TargetUserName|SubjectUserName|actor_effective_username|action_username|user\.name|user_name|username|SamAccountName|AccountSamName)$/i;
+const QUERY_HOST_COL_RE = /^(?:DeviceName|RemoteDeviceName|Computer|ComputerName|HostName|Host|host\.name|host\.hostname|agent_hostname|agent_host_name|hostname|DestinationHostName|SourceHostName|WorkstationName)$/i;
+// The suite's bundle line "Recovered host context" with the host glued to it by the copy ("Recovered host contextEXSRV01 · AGENT_TYPE_
+// SERVER"; the SOC audit's afternoon gaps of 30 Nov 2026, row j): the host is a HOST token with one space before it, as the paste cleanup
+// gives a token beside a word, so the label stays whole and Restore reads the token ("Recovered host context EXSRV01").
+const RECOVERED_HOST_GLUED_RE = /(\bRecovered[ \t]+host[ \t]+context)([A-Za-z0-9][A-Za-z0-9._\-]{1,62}?\$?)(?=[ \t]*(?:[·•|(\[,;]|\r?$))/gm;
+const JOB_TITLE_LAST_WORD_RE = /(?:^|[ \t])(?:Analyst|Manager|Engineer|Director|Specialist|Officer|Lead|Consultant|Administrator|Admin|Developer|Architect|Coordinator|Executive|Assistant|Associate|President|Accountant|Clerk|Representative|Rep|Advisor|Adviser|Supervisor|Technician|Controller|Partner|Planner|Buyer|Recruiter|Designer|Scientist|Auditor|Agent|Owner|Head|Intern)$/;
+const RA_STATUS_RE = /^(?:Not[ \t]+\w+|No[ \t]+\w+|N\/A|None|Unknown|Null|Pending|Other)$/i;
+const RISK_PROPERTY_WORD_RE = /^(?:ASN|Browser|IP|Location|Device|TenantIPsubnet|EASId|Country|Region|City|InfrequentCountry)$/i;
 // A PUID (Microsoft's passport unique id, 16 hex) after its key: the user's directory id, a GUID token (gaps of 9 to 23 Nov 2026).
 const PUID_RE = /(\bpuid\b["']?[ \t]*[:=][ \t]*["']?)([0-9A-F]{16})(?![0-9A-Za-z])/gi;
 const IPV4_OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
@@ -1415,6 +1501,12 @@ function acceptLearned(v, cat){
     if(w.length >= 2 && w.slice(1).some(x => GROUP_WORDS.has(x.toLowerCase()) || DISPLAY_GROUP_WORDS.has(x.toLowerCase()))) return false;
     if((String(v).match(/\(/g) || []).length !== (String(v).match(/\)/g) || []).length) return false; }
   if(isFieldLabel(v)) return false;                        // a label ("Surname", "Job Title") is never a value
+  // A file or script name ("Payroll_Update.htm" under a Name column, "TOOLVIEW64.EXE" after File name:) is no person, account or host
+  // (the SOC audit's brief of 1 Dec 2026 on file names).
+  // Only a name joined by "_" or "." (Payroll_Update.htm, Quarterly_Review 1.docx): "Moshe Cohen.pdf", "mcohen.ps1" or "Northwind.xlsx"
+  // there may be the person, the account or the customer, and stay as before (independent review of 1.15.24).
+  if(/^(?:DISPLAY_NAME|USER_NAME|USER_TEXT|PERSON_OR_ACCOUNT|ORG_NAME)$/.test(cat || '') && FILE_EXT_RE.test(v) && !/[\\\/@]/.test(v) && /[_.]/.test(v.replace(/\.[A-Za-z0-9]+$/, ''))
+     && !fileStemMayBePerson(v.replace(/\.[A-Za-z0-9]+$/, ''))) return false;
   if(cat === 'PHONE' && !isLabelledPhone(v)) return false;   // Mobile: Yes, Phone: 2026-11-01, Mobile: 10.0.19045 (R10b)
   if(cat === 'GEO' && !isPlaceValue(v)) return false;   // Office: Remote, Office: Business, City: see ticket name no place (R10b)
   // Outcome/flag vocabulary also has to be skipped here, not just in KV_VALUE_SKIP: this
@@ -1424,7 +1516,9 @@ function acceptLearned(v, cat){
   // one. Keep the two lists in sync when adding a new outcome word.
   const skip = new Set(['n/a','na','none','null','not_exists','false','true','unknown','-','--','—',
                         'up_to_date','protected','excluded','blocked','allowed','denied','success','failure',
-                        'failed','fail','successful','ok','pending','yes','no','on','off','enabled','disabled']);
+                        'failed','fail','successful','ok','pending','yes','no','on','off','enabled','disabled',
+                        // a Defender incident title's first word (afternoon gaps of 30 Nov 2026, row b)
+                        'multi-stage']);
   if(skip.has(v.toLowerCase())) return false;
   if(WELL_KNOWN_PRINCIPALS.has(v.toLowerCase().replace(/\$$/, ''))) return false;
   return true;
@@ -1650,6 +1744,10 @@ function parseEntityLists(text){
   // "LastExternalIpAddress:N, Address:<ip>" written inline, in any line.
   { let m; const re = /\bLastExternalIpAddress[ \t]*:[ \t]*\d+[ \t]*,[ \t]*Address[ \t]*:[ \t]*(\d{1,3}(?:\.\d{1,3}){3})(?!\d)/gi;
     while((m = re.exec(text)) !== null) if(IPV4_ONLY_RE.test(m[1])) custIps.add(m[1]); }
+  // A VPN gateway's own addresses (gaps of 1 Dec 2026, row 10): the virtual server ("Vserver 198.51.100.5:443") and the NAT address
+  // ("NatIP 198.51.100.6") of a NetScaler-style session log are the customer's gateway, never an indicator, also outside RFC 1918.
+  { let m; const re = /\b(?:Vserver|Nat[ _-]?IP)(?:[ _-]?Address)?["']?[ \t]*[:=]?[ \t]*["']?(\d{1,3}(?:\.\d{1,3}){3})(?![\d.])/gi;
+    while((m = re.exec(text)) !== null) if(IPV4_ONLY_RE.test(m[1])) custIps.add(m[1]); }
   // An XDR host-info block's "Public IP:" is the customer's host, not an indicator. The block is the run of non-empty
   // lines around it, and it must name a host: a "Host info" heading, or a Host Name, Private IP or Device Name row.
   lines.forEach((l, i) => {
@@ -1712,9 +1810,14 @@ function extractLearnedFields(text){
   const add = (raw, cat) => {
     // A phone keeps its parentheses ("(555) 010-4477"); a place loses a note in parentheses ("Springfield (IL)": the city), R10b.
     let val = cat === 'PHONE' ? String(raw).trim().replace(/^["']+|["']+$/g, '').replace(/[.,;]+$/, '').trim() : cleanFieldValue(raw);
+    // A free-text field (a description, a job title) keeps the closing bracket of a note inside it ("חשבון שירות (Backup)": the token took
+    // the value without its ")" and left it behind; gaps of 1 Dec 2026, row 3).
+    if((HEBREW_ONLY_CATS.has(cat) || cat === 'DEPARTMENT')) for(const [o, c] of [['(', ')'], ['[', ']']])
+      if(new RegExp('\\' + c + '["\']?[.,;]?\\s*$').test(String(raw)) && (val.split(o).length - val.split(c).length) === 1 && !val.endsWith(c)) val += c;
     if(cat === 'GEO') val = geoFieldValue(val);
     if(!cat || !val || !(acceptLearned(val, cat) || hasIpNote(val, cat))) return;
-    if(cat === 'CLOUD' && !/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/.test(val)) return;   // a storage account or a key vault is one name ("Storage account: not configured" is none)
+    if(cat === 'CLOUD' && !/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/.test(val)) return;
+    if(cat === 'CLOUD' && (isPlainWordName(val) || ARM_SYSTEM_NAMES.has(val.toLowerCase()))) return;   // "Resource group: finance" (review of 1.15.23)   // a storage account or a key vault is one name ("Storage account: not configured" is none)
     // An MDI " - " label takes only a host- or account-shaped single value (no space, a name shape, not an everyday or prose word):
     // "Source device - managed and compliant" stays readable (R12 review finding 3).
     if(curMdiDash){ const core = (withoutIpNote(val) || val).replace(/\$$/, '');
@@ -1745,6 +1848,10 @@ function extractLearnedFields(text){
     // A place label (Office, City) counts only where it starts its line or is a JSON key: "Microsoft Office: installed",
     // "Back Office: running" and "Kansas City:" are prose, not a user's office (R10b).
     if(LABEL_TO_CAT[normLabel(m[1])] === 'GEO' && !atLineStart && !/["']$/.test(before)) continue;
+    if(/\bRecovered[ \t]+$/i.test(before) && /^host[ \t]+context/i.test(text.slice(m.index, m.index + 13))) continue;
+    // A label word at the start of a JSON string's value is that value's text, not a label: Entra's "RequestType": "Login:Login" read
+    // "Login:" as an account label, and its token took the rest of the object (independent review of 1.15.22).
+    if(/"[ \t]*:[ \t]*"$/.test(before) && !/^"/.test(text.slice(m.index + m[1].length, m.index + m[1].length + 1))) continue;
     hits.push({ start: m.index, valStart: m.index + m[0].length, label: m[1], sep, atLineStart, lineStart });
     if(m[0].length === 0) re.lastIndex++;
   }
@@ -1837,7 +1944,49 @@ function extractLearnedFields(text){
   // The organization a security portal names in its header or its browser title, "<Product> | <Org>" (gaps of 24 Nov 2026, item 1):
   // the customer, ORG, read before any other reader so its Owner field, a closing comment and a ticket header take its token too.
   for(const v of portalHeaderOrgs(text)) add(v, 'ORG_NAME');
+  // An email-security tool's Relationship Assessment (IronScales; the SOC audit's afternoon gaps of 30 Nov 2026, row e): the line under
+  // the heading is "<job title>, <department>, <division>": the title TITLE, the others DEPT. Two to four parts of one to five words,
+  // each starting with a capital, no digit; nothing else under any other heading.
+  { const ra = /^[ \t]*Relationship[ \t]+Assessment[ \t]*:?[ \t]*\r?\n(?:[ \t]*\r?\n)?[ \t]*([^\r\n]{3,200}?)[ \t]*\r?$/gim; let m;
+    while((m = ra.exec(text)) !== null){
+      const parts = m[1].split(/[ \t]*,[ \t]*/);
+      if(parts.length < 2 || parts.length > 4 || /\d|[:=|]/.test(m[1])) continue;
+      if(!parts.every(x => /^\p{Lu}[\p{L}&'’.\-]*(?:[ \t]+[\p{L}&'’.\-]+){0,4}$/u.test(x))) continue;
+      // The first part names a job (a job word alone or last, or a VP, Head or Chief title: Director, Security Analyst, VP Engineering),
+      // so a line of other words is no title (independent review of 1.15.23: "First time sender", "New York"). A status phrase (Not
+      // Reported, No Data, Unknown) is no department and stays.
+      if(!(JOB_TITLE_LAST_WORD_RE.test(' ' + parts[0]) || /^(?:VP|SVP|EVP|Vice President|Head|Chief|C[EFIOT]O|CISO)\b/.test(parts[0]))) continue;
+      parts.forEach((x, i) => { if(i > 0 && RA_STATUS_RE.test(x)) return; if(!isReservedToken(x) && !learned.has(x)) learned.set(x, i === 0 ? 'JOB_TITLE' : 'DEPARTMENT'); });
+    } }
   return learned;
+}
+// One customer written with and without a word after its name in one paste ("Customer: Northwind Traders" in the alert, "customer:
+// Northwind" in the history; gaps of 1 Dec 2026, row 8): the shorter name is the organization, one ORG token, and the word after it
+// stays readable after the token as a legal suffix does ("ORG_01 Traders"), so Restore gives each spelling back. Only for learned
+// organizations or one the case already holds, written in the same letter case; a name of three letters or more; one business word
+// after it (ORG_BUSINESS_WORDS: Traders, Group, Systems…), never a person's name or a place; and only when that short name has one
+// such longer spelling (independent review of 1.15.22). Run on the learned map of a run, last.
+const ORG_BUSINESS_WORDS = new Set(('traders trading group industries technologies technology solutions systems services international global ' +
+  'enterprises partners company companies labs networks software consulting logistics retail foods holdings corporation').split(' '));
+function foldOrgCoreNames(learned){
+  const orgs = [...learned].filter(([, c]) => c === 'ORG_NAME').map(([v]) => String(v));
+  if(!orgs.length) return;
+  // The short names: an organization of this paste, or one the case already holds (an earlier paste's ORG token), as written.
+  const shorts = new Set(orgs);
+  for(const [k, info] of mapping) if(info.prefix === 'ORG' && !info.related) shorts.add(String(info.displayOriginal || k));
+  const longer = new Map();   // short name → the longer values that fold into it
+  for(const v of orgs){
+    const core = v.replace(new RegExp('[ \\t,]+(?:' + CORP_SUFFIX_ALT + ')\\.?$', 'i'), '');
+    const m = core.match(/^(\S{3,})[ \t]+(\p{Lu}[\p{Ll}]+)$/u);
+    if(!m || !ORG_BUSINESS_WORDS.has(m[2].toLowerCase()) || !shorts.has(m[1]) || isEverydayForm(m[1]) || isProtectedWord(m[1])) continue;
+    if(!longer.has(m[1])) longer.set(m[1], new Set());
+    longer.get(m[1]).add(core.toLowerCase());
+  }
+  // Two different longer names on one short one (Northwind Traders and Northwind Systems) may be two companies: none folds.
+  for(const v of orgs){
+    const core = v.replace(new RegExp('[ \\t,]+(?:' + CORP_SUFFIX_ALT + ')\\.?$', 'i'), ''), m = core.match(/^(\S{3,})[ \t]+\S+$/);
+    if(m && longer.has(m[1]) && longer.get(m[1]).size === 1 && longer.get(m[1]).has(core.toLowerCase())){ learned.delete(v); if(!learned.has(m[1])) learned.set(m[1], 'ORG_NAME'); }
+  }
 }
 // Sentinel's and Defender's Entities list as a page copies it (gaps of 24 Nov 2026, items 2 and 17): under an "Entities" header, each
 // entity's name on its line and its type on the next ("ltq9x2vbnm" then "Host"), or the type first and the name after it, or both on
@@ -2448,13 +2597,20 @@ function isServiceOrProductName(v){
   const w = String(v).split(/[ \t]+/).map(x => x.toLowerCase().replace(/[.,]+$/, ''));
   return w.some(x => x.length >= 2 && APP_SERVICE_WORDS.has(x));
 }
+// Words of a sender that is a product, a service or a mailbox, not a person (an email-security list's Sender column: DocuSign Notifications,
+// FedEx Delivery, Auto Remediation; independent review of 1.15.23).
+const SENDER_NOT_PERSON_WORDS = new Set(('notifications notification alarm alert alerts video sign delivery shipping express jobs remediation auto ' +
+  'noreply no-reply mailer daemon postmaster billing invoices invoice payments payroll support helpdesk service services team newsletter news ' +
+  'updates update digest reminder reminders system admin security docusign zoom adobe fedex ups dhl linkedin phish ironscales proofpoint mimecast ' +
+  'workspace calendar drive forms teams sharepoint onedrive dropbox box').split(' '));
 function personOrAccountCat(v){
   if(v.includes('@') || v.includes('\\') || v.includes('/')) return null;   // an address or domain\user: their own passes take them whole
   const w = v.split(/[ \t]+/);
   // Two to four words, the first and the last capitalised (a particle between may be lower case: Ahmed abu Hassan), never a
   // product or protected word, never only everyday words (a team: Network Operations), never a service or product name (R12 review).
   if(w.length >= 2 && w.length <= 4 && w.every(x => CSV_NAME_WORD_RE.test(x)) && /^\p{Lu}/u.test(w[0]) && /^\p{Lu}/u.test(w[w.length - 1])
-     && !w.some(x => isProtectedWord(x.replace(/,$/, ''))) && !w.every(x => isEverydayForm(x.replace(/,$/, ''))) && !isServiceOrProductName(v)) return 'DISPLAY_NAME';
+     && !w.some(x => isProtectedWord(x.replace(/,$/, ''))) && !w.every(x => isEverydayForm(x.replace(/,$/, ''))) && !isServiceOrProductName(v)
+     && !w.some(x => SENDER_NOT_PERSON_WORDS.has(x.toLowerCase().replace(/,$/, '')))) return 'DISPLAY_NAME';
   // One word shaped like an account: with a dot, a dash, an underscore, a digit or "$", or all in one letter case (jroe, JROE);
   // never a capitalised word (a plan or a team: Premium), a GUID, a hash, a number, a date or a time; never a team, queue, tier or
   // severity word, nor an everyday word (R12 review finding 3: triage, finance, tier-1 stay readable).
@@ -3484,6 +3640,9 @@ function extractFreeTextEntities(text, opt){
       const sep = m[1], q = m[2], val = m[3];
       if(m.index > 0 && GLUED_BEFORE_RE.test(hay.charAt(m.index - 1)) && !/(?<!\\)\\[ntr]$/.test(hay.slice(Math.max(0, m.index - 3), m.index))) return;   // "srcuser=", "userPrincipalName"; not after a literal \n inside a JSON string (gaps of 9 to 23 Nov 2026)
       if(m.index > 0 && hay.charAt(m.index - 1) === '$') return;                    // a PowerShell variable ($user = Get-ADUser …), not a label (R10)
+      // Identity Protection's "unfamiliar for the given user: ASN, Browser, IP" names sign-in properties, and "Multi-stage" starts a
+      // Defender incident's title: no account (the SOC audit's afternoon gaps of 30 Nov 2026, row b).
+      if(/^multi-stage$/i.test(val) || (/\bgiven[ \t]+$/i.test(hay.slice(Math.max(0, m.index - 8), m.index)) && RISK_PROPERTY_WORD_RE.test(val))) return;
       // "end-user task was handed": a compound word, not a label (R11); a switch is (-User svc-roe: R11 review, as in 1.14.8).
       if(m.index > 1 && hay.charAt(m.index - 1) === '-' && /[\p{L}\p{N}]/u.test(hay.charAt(m.index - 2)) && !/[:=]/.test(m[1])) return;
       if(/[\\@/:]/.test(after.charAt(0))) return;                     // CONTOSO\jdoe / jdoe@corp / arn:aws — other detectors own these
@@ -8154,7 +8313,28 @@ function claimArmResourceNames(text, opt){
     if(SUBTYPE.test(name) || isReservedToken(name) || containsToken(name)) continue;
     tokenFor(name, 'CLOUD');
   }
+  // Since 1.15.23 (the SOC audit's afternoon gaps of 30 Nov 2026, rows g and h): a resource group's name (it often holds the customer's,
+  // "mssp_sentinel_examplecorp") and a child resource's name (a Service Bus queue or topic, a storage container, an Event Hub) are
+  // CLOUD tokens too, so one resource is one token in every link, column and field of the paste. A resource group's name is case-
+  // insensitive in Azure, and the mapping's key is its lower case, so RGEXAMPLE and rgexample share it.
+  // Only a name that is no plain everyday word and no Azure system name (orders, alerts, production, users, master, staging stay as
+  // written: a learned value is replaced wherever it stands in the paste, so a plain word would spread into prose; review of 1.15.23).
+  const armNameOk = name => name.length >= 3 && !SUBTYPE.test(name) && !ARM_SYSTEM_NAMES.has(name.toLowerCase()) && !isPlainWordName(name)
+    && !isReservedToken(name) && !containsToken(name) && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(name);
+  const rg = /\/resourceGroups\/([A-Za-z0-9][A-Za-z0-9._\-()]{0,89})(?=[\/\s"'<>,;?#]|$)/gi;
+  while((m = rg.exec(text)) !== null){ const name = m[1].replace(/[.]+$/, ''); if(armNameOk(name)) tokenFor(name, 'CLOUD'); }
+  // A child resource under a provider path, also under a storage service ("blobServices/default/containers/invoices") or a Cosmos DB
+  // account ("databaseAccounts/x/sqlDatabases/y/containers/z").
+  const child = /\/(?:queues|topics|containers|eventhubs|shares|tables|databases|sqlDatabases|databaseAccounts|slots)\/([A-Za-z0-9][A-Za-z0-9._\-]{1,62})(?=[\/\s"'<>,;?#]|$)/gi;
+  for(const line of text.split('\n')){
+    const at = line.search(/\/providers\/Microsoft\.\w+\//i); if(at < 0) continue;
+    child.lastIndex = at;
+    while((m = child.exec(line)) !== null){ if(armNameOk(m[1])) tokenFor(m[1], 'CLOUD'); child.lastIndex = m.index + m[0].length - m[1].length - 1; }
+  }
 }
+const ARM_SYSTEM_NAMES = new Set(['master', 'staging', 'production', 'default', 'tempdb', 'model', 'msdb', 'primary', 'secondary', '$web', 'logs', 'insights-logs']);
+// One everyday word (orders, alerts, users, finance): left readable in an ARM path, since its token would replace the word everywhere in the paste.
+function isPlainWordName(name){ return /^[A-Za-z]+$/.test(name) && (isEverydayForm(name) || isEverydayForm(name.replace(/e?s$/i, ''))); }
 
 function redactEncodedLeaks(text){
   // JWT-shaped: header.payload.signature — decode the PAYLOAD segment specifically. Most
@@ -8192,6 +8372,9 @@ function redactHighEntropy(text, links, base){
   const pkg = windowsAppsSpans(text);   // a Windows app package's folder name: its publisher id is no secret (gaps of 24 Nov 2026)
   return text.replace(/[A-Za-z0-9+\/_\-]{24,}={0,2}/g, (m, idx) => {
     if(inIoc(idx, m.length)) return m;                            // PowerShell EncodedCommand IOC — keep
+    // A JSON key ("deviceCustomNumber2Label": …) is a field's name, never a secret (the SOC audit's afternoon gaps of 30 Nov 2026, row c).
+    // Only a field name's shape: camelCase words of two letters or more and short numbers (a random key of a map stays a secret: review).
+    if(text.charAt(idx - 1) === '"' && /^"[ \t]*:/.test(text.slice(idx + m.length, idx + m.length + 4)) && /^[a-z]{2,}(?:[A-Z][a-z]{2,}|\d{1,2}|_[a-z]{2,})+$/.test(m)) return m;
     if(pkg && overlapsSpans(pkg, idx, idx + m.length)) return m;
     // A name glued to a token by "_" or "-" ("ConnectSyncProvisioning_" before HOST_01_GUID_01; gaps of 24 Nov 2026): judged without
     // the separators, so a word name stays a name.
@@ -9422,6 +9605,8 @@ function resolverProposers(B, opt, learnedCb){
     P.push({ name: 'alert id', rank: R.ALERT_ID, kind: 'pass', re: RE_ALERT_ID, fn: passAlertId, cls: 'C' });
     P.push({ name: 'device id', rank: R.DEVICE_ID, kind: 'pass', re: DEVICE_ID_RE, fn: passDeviceId, cls: 'C' });
     P.push({ name: 'PUID', rank: R.DEVICE_ID, kind: 'pass', re: PUID_RE, fn: passDeviceId, cls: 'C' });
+    P.push({ name: 'identity id', rank: R.DEVICE_ID, kind: 'pass', re: IDENTITY_ID_RE, fn: passIdentityId, cls: 'C' });
+    P.push({ name: 'street address', rank: R.DEVICE_ID, kind: 'pass', re: STREET_ADDRESS_RE, fn: passStreetAddress, cls: 'C' });
     P.push({ name: 'Falcon id', rank: R.DEVICE_ID, kind: 'pass', re: FALCON_SPACE_ID_RE, fn: passDeviceId, cls: 'C' });
     P.push({ name: 'message id', rank: R.DEVICE_ID, kind: 'pass', re: MESSAGE_ID_RE, fn: (m, lead, id) => lead + '<' + tokenFor(id, 'GUID') + '>', cls: 'C' });
     P.push({ name: 'Falcon link id', rank: R.DEVICE_ID, kind: 'pass', re: FALCON_LINK_ID_RE, fn: passFalconLinkId, cls: 'C' });
@@ -9913,7 +10098,17 @@ function dropRawBundleMarker(text, out){
   if(!i || !o || !isRawBundleMarkerLine(i[2]) || !isRawBundleMarkerLine(o[2])) return out;
   return o[1] + out.slice(o[0].length);
 }
-function sanitize(text, settings){ return dropRawBundleMarker(text, sanitizeTidied(text, settings)); }
+// Since 1.15.22 (the SOC audit's gaps of 1 Dec 2026, row 11): a results copy pasted back holds the marker on a line of its own further
+// down, right before a bundle's heading line ("=== ALERT ==="): it is dropped from the output with its line end. The marker inside a
+// sentence, or alone before anything but a heading (a quote), stays text. An earlier copy's AI prompt header is kept, as since 1.14.2
+// ("pasted again: the separator line stays readable", tests/version.test.js); dropping it waits for Naor (releases/1.15.22/NOTES.md).
+function dropInnerBundleMarkers(text, out){
+  if(typeof text !== 'string' || typeof out !== 'string') return out;
+  if(text.includes(RAW_BUNDLE_MARKER) && out.includes(RAW_BUNDLE_MARKER))
+    out = out.replace(/^[ \t]*=== RAW BUNDLE: paste into the Data Sanitizer first ===[ \t]*\r?\n(?=(?:[ \t]*\r?\n)*[ \t]*=== [^\r\n]*===[ \t]*\r?$)/gm, '');
+  return out;
+}
+function sanitize(text, settings){ return dropInnerBundleMarkers(text, dropRawBundleMarker(text, sanitizeTidied(text, settings))); }
 function sanitizeTidied(text, settings){
   const tidy = typeof text === 'string' ? tidyPaste(text) : null;
   lastPasteTidy = tidyReport(tidy);
@@ -9973,6 +10168,7 @@ function sanitizePipeline(text, settings){
   // The same, but the path of a link on a public service is shielded too (decision of 6 Nov 2026).
   const passPub = (re, fn) => { out = plan ? plan.replace(out, re, fn, stage, SHIELD_PUBLIC_LINKS) : replaceOutsideTokens(out, re, fn, SHIELD_PUBLIC_LINKS); };
   const passFnPub = (fn) => { out = plan ? plan.transform(out, fn, stage, SHIELD_PUBLIC_LINKS) : transformOutsideTokens(out, fn, SHIELD_PUBLIC_LINKS); };
+  const passFnFiles = (fn) => { out = plan ? plan.transform(out, fn, stage, SHIELD_FILE_NAMES) : transformOutsideTokens(out, fn, SHIELD_FILE_NAMES); };
   // A pass that rewrites the text its own way: with the resolver on, the held winners move with its change.
   const direct = fn => { const before = out; out = fn(out); if(plan) plan.direct(before, out, stage); };
 
@@ -10054,6 +10250,27 @@ function sanitizePipeline(text, settings){
   //     usernames/hostnames stated in free-text sentences and AD machine accounts.
   //     Read them, then redact each value everywhere it appears (longest first).
   {
+    // A literal compared with an account or a host column in a query (KQL, XQL, Lucene; the SOC audit's brief of 30 Nov 2026 on query
+    // code): `where Account == "jdoe"` gives `where Account == "USER_01"`; the column, the operator and the quotes stay.
+    if((opt.fields || opt.hostname) && QUERY_LITERAL_HINT_RE.test(out)){
+      const colCat = col => { const cat = QUERY_ACCOUNT_COL_RE.test(col) ? 'USER_NAME' : QUERY_HOST_COL_RE.test(col) ? 'HOST' : null;
+        return !cat || (cat === 'HOST' && !opt.hostname) || (cat === 'USER_NAME' && !opt.fields) ? null : cat; };
+      const one = (x, cat) => queryLiteralOk(x, cat) ? tokenFor(x, cat) : x;
+      out = replaceOutsideTokens(out, QUERY_LITERAL_RE, (m, col, op, q, v) => {
+        const cat = colCat(col); if(!cat) return m;
+        // ":" and a single "=" only after a dotted (Lucene: user.name) or snake_case (XQL: agent_hostname) column; "Host: …" is no query.
+        if(/^[ \t]*[:=][ \t]*$/.test(op) && !/[._]/.test(col)) return m;
+        return col + op + q + one(v, cat) + q;
+      });
+      if(/\bin~?[ \t]*\(/.test(out)) out = replaceOutsideTokens(out, QUERY_IN_LIST_RE, (m, col, op, body) => {
+        const cat = colCat(col); if(!cat) return m;
+        // Each item on its own; one with an escape, a wildcard or a backslash stays as written.
+        return col + op + body.replace(/(["'])([^"'\r\n]{1,120})\1/g, (mm, q, v) => /[\\*?]/.test(v) ? mm : q + one(v, cat) + q) + ')';
+      });
+    }
+    // The suite's "Recovered host context" line with the host glued to it (afternoon gaps of 30 Nov 2026, row j), before any reader takes
+    // "contextEXSRV01" for the host.
+    if(opt.hostname && /Recovered[ \t]+host[ \t]+context[A-Za-z0-9]/.test(out)) out = replaceOutsideTokens(out, RECOVERED_HOST_GLUED_RE, (m, lead, h) => isTokenizableValue(h, 'HOST') ? lead + ' ' + tokenFor(h, 'HOST') : m);
     const learnedMap = opt.fields ? extractLearnedFields(out) : new Map();
     // Defender and MDI entity lists: an account entity's name is USER, over any label's guess (R2b).
     if(opt.fields) for(const [v, cat] of entities.learned) learnedMap.set(v, cat);
@@ -10114,6 +10331,7 @@ function sanitizePipeline(text, settings){
     if(entList) for(const [name, cat] of entList.found){ if(cat === 'HOST' && !opt.hostname) continue; if(!learnedMap.has(name)) learnedMap.set(name, cat); }
     const compEnt = opt.fields ? compromisedEntities(out) : null;
     if(compEnt) for(const [name, cat] of compEnt.found){ if(cat === 'HOST' && !opt.hostname) continue; if(!learnedMap.has(name)) learnedMap.set(name, cat); }
+    if(opt.fields) foldOrgCoreNames(learnedMap);   // gaps of 1 Dec 2026, row 8
     // Name parts read from field rows (Display Name, Given Name, Surname) are one person: each part gets
     // the person's token now, so this pass and the person-name pass (15) agree on one NAME token. A first
     // name or surname shared by two people of the paste stays a value of its own. The full name is learned
@@ -10289,6 +10507,8 @@ function sanitizePipeline(text, settings){
   atStage(RESOLVER_RANK.DEVICE_ID);
   if(opt.guid) pass(DEVICE_ID_RE, passDeviceId);
   if(opt.guid) pass(PUID_RE, passDeviceId);
+  if(opt.guid) pass(IDENTITY_ID_RE, passIdentityId);   // gaps of 1 Dec 2026, row 9
+  if(opt.guid) pass(STREET_ADDRESS_RE, passStreetAddress);
   if(opt.guid) pass(FALCON_SPACE_ID_RE, passDeviceId);
   // A CrowdStrike detection's "Login domain <NETBIOS>" with no colon (SOC_LOOP item 5): the customer's NetBIOS domain, DOMAIN.
   if(opt.fields || opt.domainUser) pass(LOGIN_DOMAIN_SPACE_RE, (m, lead, d, off, str) => d.length >= 3 && !LOGIN_DOMAIN_BUILTIN.has(d.toLowerCase()) && !/^[ \t]+(?:APPPOOL|AUTHORITY|SERVICE|MANAGER)\b/.test(String(str).slice(off + m.length, off + m.length + 12)) && isTokenizableValue(d, 'DOMAIN') ? lead + tokenFor(d, 'DOMAIN_NAME') : m);
@@ -10462,7 +10682,7 @@ function sanitizePipeline(text, settings){
     passPub(RE.HOST, m => tokenFor(m, 'HOST'));   // built-in detection stays free
     atStage(RESOLVER_RANK.AUTO_HOST);
     const dateHeadHosts = dateHeadHostsIn(text);   // R18, independent review of 1.15.7
-    passFnPub(t => autoHostRedact(t, dateHeadHosts));
+    passFnFiles(t => autoHostRedact(t, dateHeadHosts));   // never inside a file name (since 1.15.24)
   }
 
   engineProgress(0.8);
@@ -10475,6 +10695,8 @@ function sanitizePipeline(text, settings){
     pass(COMPANY_SUFFIX_RE, (m, g1, off, str) => /(?:^|[^A-Za-z0-9])[A-Z][A-Z0-9_]*_\d{2,}[ \t]+$/.test(str.slice(Math.max(0, off - 24), off)) && isOrgToken((str.slice(Math.max(0, off - 24), off).match(/([A-Z][A-Z0-9_]*_\d{2,})[ \t]+$/) || [])[1] || '') ? m
       // A software vendor after a signer, publisher or certificate issuer label ("Signer: Google LLC") stays readable (gaps of 9 to 23 Nov
       // 2026); the customer's own organization there is still ORG (the case knows it).
+      // The SOC audit of 1 Dec 2026 (row 6) asks for any vendor there to stay readable; not built in 1.15.22: the independent review found
+      // the customer's own certificate readable under initials, a surname or another spelling (releases/1.15.22/NOTES.md, for Naor).
       : SIGNER_LABEL_BEFORE_RE.test(str.slice(Math.max(0, off - 60), off)) && SIGNER_VENDOR_RE.test(m) && !isKnownOrgValue(m) ? m : tokenFor(m, 'ORG_NAME'));
   }
 
@@ -10575,7 +10797,7 @@ function sanitizePipeline(text, settings){
   // split at its "/" (redactHighEntropy). Links on a public service are shielded.
   if(opt.entropy){
     const links = linkParts(out); let at = 0, res = '';
-    for(const [chunk, tok] of splitByTokens(out, SHIELD_PUBLIC_LINKS)){ res += (chunk ? redactHighEntropy(chunk, links, at) : '') + tok; at += chunk.length + tok.length; }
+    for(const [chunk, tok] of splitByTokens(out, SHIELD_FILE_NAMES)){ res += (chunk ? redactHighEntropy(chunk, links, at) : '') + tok; at += chunk.length + tok.length; }
     out = res;
   }
 
