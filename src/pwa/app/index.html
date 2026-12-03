@@ -909,6 +909,15 @@
   #tokenCard .tc-hint{font-size:10.5px;color:var(--text-faint, var(--text-dim));}
   tbody td.map-cat .cat-pick{margin-left:4px;font-size:10px;line-height:1;padding:2px 5px;border-radius:5px;border:1px solid var(--border);background:none;color:var(--text-dim);cursor:pointer;vertical-align:middle;}
   tbody td.map-cat .cat-pick:hover{color:var(--text);border-color:var(--accent);}
+  .case-strip{padding:4px 14px;border-bottom:1px solid var(--border);font-size:11.5px;color:var(--text-dim);font-family:var(--mono);}
+  .case-strip button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;}
+  .case-strip button:hover{color:var(--accent);}
+  .case-timeline{margin:4px 0 2px;padding-left:18px;max-height:140px;overflow:auto;}
+  .case-timeline li{margin:1px 0;}
+  .case-route{display:flex;flex-direction:column;gap:6px;padding:9px 14px;background:rgba(240,180,80,.14);border-bottom:1px solid rgba(240,180,80,.45);font-size:12.5px;}
+  .case-route .cr-actions{display:flex;flex-wrap:wrap;gap:6px;}
+  .case-route button{font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text);cursor:pointer;}
+  .case-route button:hover{border-color:var(--accent);color:var(--accent);}
   .copy-nav{display:inline-flex;align-items:center;gap:3px;margin-left:8px;font-size:11px;color:var(--text-dim);font-family:var(--mono);white-space:nowrap;}
   .copy-nav button{font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text);cursor:pointer;line-height:1.2;}
   .copy-nav button:disabled{opacity:.35;cursor:default;}
@@ -2002,6 +2011,12 @@
         <button id="btnHighlight" class="mini-toggle" title="Highlight every replaced value so you can see exactly what changed"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg><span>Highlight</span></button>
         <span id="outLineCount" style="font-family:var(--mono);font-size:11px;color:var(--text-faint);margin-left:10px;">0 lines</span>
       </div>
+      <!-- The case hub (1.15.26): the open case's bundle code and its timeline (kind, time, source, token count; never a value) -->
+      <div id="caseStrip" class="case-strip" hidden>
+        <button type="button" id="btnCaseTimeline" aria-expanded="false" aria-controls="caseTimeline" title="The case's timeline: one line per paste and restore, never a value"><span id="caseStripText"></span> <span class="cs-caret" aria-hidden="true">▾</span></button>
+        <ol id="caseTimeline" class="case-timeline" hidden></ol>
+      </div>
+      <div id="caseRouteBar" class="case-route" hidden role="alert"></div>
       <div id="leakBanner" class="leak-banner" hidden></div>
       <textarea id="outputArea" spellcheck="false" readonly aria-labelledby="outPaneTitle" placeholder="Sanitized output will appear here after you run the engine."></textarea>
       <pre id="outHighlight" class="hl-pane" hidden aria-label="Sanitized output with changes highlighted"></pre>
@@ -2285,7 +2300,7 @@
 
 // The app's version: the one number bumped by hand at each release. tools/release.sh writes it into app/version.json and,
 // as ENGINE_VERSION, into engine.js (tools/stamp-engine-version.js). Declared first, so the engine check below can read it.
-const APP_VERSION = '1.15.25';
+const APP_VERSION = '1.15.27';
 
 // The engine must have loaded (R8, 1.14.5), and be the one built with this page (R10b, 1.14.8). When engine.js did not load (a
 // request that failed on the first load after a deploy, before the file is cached), or is from another version (an older copy
@@ -2845,6 +2860,7 @@ function resetCase(){
   const lb = $('leakBanner'); if(lb){ lb.hidden = true; lb.innerHTML=''; }
   lastPasteTidy = null; renderTidyNote();   // the paste cleanup's note (R17) belongs to the run that made the output
   setReplyText('');   // R20: the AI reply under the panes held tokens of the wiped mapping: it never restores against new ones
+  caseHubReset();   // 1.15.26: a new case has no bundle code and an empty timeline yet
   const ds = $('detectSummary'); if(ds){ ds.hidden = true; ds.innerHTML=''; }
   if($('outHighlight')){ $('outHighlight').hidden = true; outputArea.hidden = false; }
   renderTable();
@@ -2910,8 +2926,9 @@ function promptFreeCap(total){
 // finishSanitizeRun() (the output and everything drawn from it).
 function runSanitize(){
   const prep = prepareSanitizeRun();
-  if(!prep) return;
+  if(!prep) return false;   // 1.15.27 (review): empty input or today's free limit; the one-shot copy stops on it
   finishSanitizeRun(prep, sanitize(prep.text));
+  return true;
 }
 const distinctTokenCount = () => new Set([...mapping.values()].map(v => v.token)).size;   // variants share a token
 function prepareSanitizeRun(){
@@ -2995,9 +3012,10 @@ function finishSanitizeSteps(prep, clean){
   const relatedHint = relatedPairs.size ? ` · ${relatedPairs.size} look${relatedPairs.size===1?'s':''} like the same identity — click ↔ in Mappings to merge` : '';
   // "Safe to paste" only when the leak banner lists nothing, as the summary line says (R11c).
   const pasteNote = leakListed ? ` — ${leakListed} possible leak${leakListed===1?'':'s'}: check the list above the output.` : ' — safe to paste.';
-  toast(persistTokens
+  const hubNote = caseNotePaste('sanitize', prep.raw, clean);   // 1.15.26: the case's timeline, and where the paste was filed
+  toast((persistTokens
     ? `Sanitized ${runLines.toLocaleString()} lines · ${added} new value${added===1?'':'s'} protected · ${total} total in case${pasteNote}${relatedHint}`
-    : `Sanitized ${runLines.toLocaleString()} lines · ${total} value${total===1?'':'s'} protected${pasteNote}${relatedHint}`,
+    : `Sanitized ${runLines.toLocaleString()} lines · ${total} value${total===1?'':'s'} protected${pasteNote}${relatedHint}`) + hubNote,
     true, { label:'Copy ⧉', fn:()=> $('btnCopy').click() });
   pulseButton($('btnSanitize'), 'did');
   scheduleAutosave();   // persist this case to local History (Pro/trial + "Remember on")
@@ -3118,7 +3136,7 @@ function clearSession(){
     counters: Object.assign({}, counters), ignore: new Set(ignoreSet), undo: undoStack.slice(),
     allow: $('allowList') ? $('allowList').value : '', allowAdds: new Set(sessionAllowAdds),
     caseId: currentCaseId, lines: cumulativeLines, rst: _restoreStash,
-    copies: caseCopies.slice(), copyIdx, copyDraft, reports: reportsTray.slice(), reply: replyText()
+    copies: caseCopies.slice(), copyIdx, copyDraft, reports: reportsTray.slice(), reply: replyText(), hub: caseHubCapture()
   };
   removeSessionAllowEntries();
   currentCaseId = null;            // the next sanitize starts a new case; the Cases list keeps the old one
@@ -3138,6 +3156,7 @@ function clearSession(){
     currentCaseId = snap.caseId; cumulativeLines = snap.lines; _restoreStash = snap.rst;
     caseCopies = snap.copies; copyIdx = snap.copyIdx; copyDraft = snap.copyDraft; reportsTray = snap.reports; renderReportsTray();
     setReplyText(snap.reply);   // R20: the AI reply comes back with the case's tokens
+    caseHubApply(snap.hub);     // 1.15.26: its bundle code and timeline too
     rawInput.value = snap.raw; outputArea.value = snap.out;
     updateLineCounts(); updateEmptyState();
     if(snap.raw.trim()) rerunSanitize(); else refreshAfterMappingChange();
@@ -3380,6 +3399,13 @@ function beginRunButton(){
 // (runSanitizeInWorker(), R13d); elsewhere the engine is synchronous, and yielding a frame first lets the button repaint before it runs.
 let running = false;
 function runCurrentMode(){
+  if(running) return;
+  // 1.15.26 (the case hub): a paste is filed in the case its bundle code names, and a reply is restored in the case of its code or of its
+  // tokens, before the engine or Restore runs (caseRouteThen()). False when it stopped: nothing runs, and the page says why.
+  if(caseRouteThen(runCurrentModeNow)) return;
+  runCurrentModeNow();
+}
+function runCurrentModeNow(){
   if(running) return;
   const fn = appMode === 'restore' ? runRestore : runSanitize;
   const text = rawInput.value;
@@ -6206,11 +6232,16 @@ async function pasteSanitizeCopy(){
   if(!txt || !txt.trim()){ toast('Clipboard is empty — copy some logs first.'); return; }
   if(appMode === 'restore'){ document.querySelector('[data-mode="sanitize"]').click(); }
   rawInput.value = txt;
-  runSanitize();
+  if(!(await caseRouteSanitize())) return;   // 1.15.26: filed in the case of its bundle code first; a stop says why
+  const hubNote = caseRouteNote;
+  if(!runSanitize()) return;   // 1.15.27 (review): no run (today's free limit): the limit notice is never copied over the clipboard
+  // 1.15.27 (Naor, 3 Dec 2026: the 1.15.26 stop was a regression for him): the one-shot copy copies again, as before 1.15.26.
+  // The leak banner still shows over the output, and the toast names how many values it lists, so a possible leak is never silent.
+  const leakNote = leakListed ? ` The leak banner lists ${leakListed} possible leak${leakListed===1?'':'s'}: check it before you paste.` : '';
   try{
     await navigator.clipboard.writeText(exportText());
     recordCopy();
-    toast('Pasted, sanitized and copied back to your clipboard.', true);
+    toast('Pasted, sanitized and copied back to your clipboard.' + leakNote + hubNote, !leakListed, null, leakListed ? 7000 : undefined);
   }catch(e){
     toast('Sanitized — but couldn’t write to clipboard. Click “Copy Sanitized Logs”.');
   }
@@ -6223,15 +6254,18 @@ async function pasteRestoreCopy(){
   try{ txt = await readClipboardForRestore(); }
   catch(e){ toast('Clipboard read blocked — paste into the box manually, then press ⌘/Ctrl+Enter.'); return; }
   if(!txt || !txt.trim()){ toast('Clipboard is empty — copy the AI’s reply first.'); return; }
-  if(mapping.size === 0){ toast('No mapping in this session — sanitize a log or Import a mapping first.'); return; }
+  if(mapping.size === 0 && !caseCodesIn(txt).length && !(await caseHubHasSavedCases())){ toast('No mapping in this session — sanitize a log or Import a mapping first.'); return; }
   if(appMode === 'sanitize'){ document.querySelector('[data-mode="restore"]').click(); }
   rawInput.value = txt;
+  if(!(await caseRouteRestore())) return;   // 1.15.26: restored in the case of its code or its tokens; none or several: the page asks
+  if(mapping.size === 0){ toast('No mapping in this session — sanitize a log or Import a mapping first.'); return; }
   runRestore();
   if(!outputArea.value.trim()) return;   // the guard (R11b): no token of this case, nothing restored, nothing copied
   try{
     await writeOutputToClipboard(exportText());
     recordCopy();
-    toast('Pasted, restored and copied back to your clipboard.', true);
+    const unk = lastRestoreUnknown;
+    toast('Pasted, restored and copied back to your clipboard.' + (unk.length ? ` ⚠ ${unk.length} token${unk.length===1?'':'s'} not in this case, left as written: ${unk.slice(0,5).join(', ')}${unk.length>5?'…':''}` : ''), !unk.length);
   }catch(e){
     toast('Restored — but couldn’t write to clipboard. Click “Copy”.');
   }
@@ -8846,6 +8880,7 @@ async function caseMatch(c, q){
   const num = /^(?:c-?)?0*(\d{1,6})$/i.exec(q);
   if(num && c.num === +num[1]) return 'case ' + caseNumLabel(c.num);
   const name = String(c.name || '');
+  if(/^cfc-[a-z0-9]{6}$/i.test(q) && String(c.code || '').toLowerCase() === ql) return 'bundle ' + ql;   // 1.15.26: the stored code
   // A bare number finds the case of that number, or the ticket of that number, never a date or a time in a name (review of 1.15.21).
   // A longer number goes on to the mapping too (a phone number); a ticket number matches whole, never as the start of another.
   const tkn = /^#?0*(\d{4,9})$/.exec(q), ticketHit = tkn && new RegExp('#' + tkn[1] + '(?!\\d)').test(name);
@@ -8922,6 +8957,7 @@ async function flushLockedHistory(){
     await histPut({ id, name: (existing && existing.name) || p.name || defaultCaseName(p.createdAt),
       ...((existing && existing.num) || p.num ? { num: (existing && existing.num) || p.num } : {}),
       createdAt: (existing && existing.createdAt) || p.createdAt, updatedAt: p.updatedAt, stats: p.stats,
+      ...(p.code || (existing && existing.code) ? { code: p.code || existing.code } : {}), timeline: p.timeline || (existing && existing.timeline) || [],
       data: await histEncryptPayload(p.payload, histCryptoKey) });
     histPendingSaves.delete(id);
   }
@@ -8965,6 +9001,9 @@ async function saveCaseNow(){
   // The sensitive payload (mapping + rules) is encrypted when history encryption is on and
   // this tab is unlocked; name/stats/timestamps stay plain so the list still renders locked.
   const payload = currentCase();
+  // 1.15.26 (approved by Naor, 2 Dec 2026): the case's bundle code and its timeline (kind, time, source, token count; never a value),
+  // plain beside the name and the stats, so the list can find a case by its code while history is locked.
+  const hubCode = currentCaseCode, hubLines = caseTimeline.slice(-CASE_TIMELINE_MAX);
   // Its number, given once (C-0001 …), and for a new case a name from its first output (Naor, 30 Nov 2026). The output is read before
   // any wait, as the rest.
   const outNow = appMode === 'sanitize' ? outputArea.value : '';   // never Restore's text, which holds the real values
@@ -8978,7 +9017,7 @@ async function saveCaseNow(){
   // memory until Unlock (flushLockedHistory), the unlock bar shows, and the list shows it as waiting.
   if(histEncCfg.enabled && !histCryptoKey){
     const waiting = histPendingSaves.get(id);
-    histPendingSaves.set(id, { payload, createdAt: waiting ? waiting.createdAt : now, updatedAt: now, stats, num,
+    histPendingSaves.set(id, { payload, createdAt: waiting ? waiting.createdAt : now, updatedAt: now, stats, num, code: hubCode, timeline: hubLines,
       ...(waiting && waiting.name ? { name: waiting.name } : autoName ? { name: autoName } : {}) });
     updateHistUnlockBar();
     refreshHistCount(); renderHistory();
@@ -8994,6 +9033,8 @@ async function saveCaseNow(){
     id,
     name: (existing && existing.name) || autoName || defaultCaseName(now),
     num: (existing && existing.num) || num,
+    ...(hubCode || (existing && existing.code) ? { code: hubCode || existing.code } : {}),
+    timeline: hubLines,
     createdAt: (existing && existing.createdAt) || now,
     updatedAt: now,
     stats,
@@ -9001,6 +9042,7 @@ async function saveCaseNow(){
   }));
   await refreshHistCount();
   renderHistory();
+  if(id === currentCaseId) renderCaseStrip();   // 1.15.26: the case's number, now that it has one
 }
 async function refreshHistCount(){
   const el = $('histCount'); if(!el) return;
@@ -9016,11 +9058,13 @@ async function loadCase(id){
   let all; try{ all = await histGetAll(); }catch(e){ all = null; }
   const rec = (all||[]).find(c=> c.id === id) || null;
   const waiting = histPendingSaves.get(id);
-  let data = null, name = '';
+  let data = null, name = '', hub = null;
   if(waiting && !(rec && rec.updatedAt > waiting.updatedAt)){
     data = waiting.payload; name = (rec && rec.name) || waiting.name || defaultCaseName(waiting.createdAt);
+    hub = { code: waiting.code || (rec && rec.code) || '', timeline: waiting.timeline || (rec && rec.timeline) || [] };
   } else if(rec){
     data = rec.data; name = rec.name;
+    hub = { code: rec.code || '', timeline: rec.timeline || [] };
     if(data && data.__enc){
       if(!histUnlocked || !histCryptoKey){ updateHistUnlockBar(); toast('Enter your passphrase to unlock your cases first.'); return null; }
       try{ data = await histDecryptPayload(data, histCryptoKey); }
@@ -9031,7 +9075,9 @@ async function loadCase(id){
   resetCase();
   const added = loadMappingRecords((data && data.mapping) || []);
   currentCaseId = id;
-  return { name, added };
+  // 1.15.26: the bundle code of a case saved before codes were stored is read from its automatic name (#100001 · cfc-abc123).
+  if(hub && !hub.code) hub.code = caseCodeFromName(name);
+  return { name, added, hub };
 }
 async function deleteCase(id){
   { const inp = $('histList').querySelector('.hi-name input'); if(inp) inp.blur(); }   // a rename in progress is written first
@@ -9202,7 +9248,7 @@ function captureCaseText(){
   // R13c: the case's copies and its reports tray go with its text (in memory only). R20: so does the AI reply under the panes (its
   // tokens only: its restored copy is made again from the case's tokens, never kept).
   return { san: { raw: san.raw, out: san.out }, rst: { raw: rst.raw, out: rst.out }, lines: cumulativeLines, secrets,
-    copies: caseCopies.slice(), copyIdx, copyDraft, reports: reportsTray.slice(), reply: replyText() };
+    copies: caseCopies.slice(), copyIdx, copyDraft, reports: reportsTray.slice(), reply: replyText(), hub: caseHubCapture() };
 }
 // Back into the mapping of a reopened case, in place of the placeholders loadMappingRecords() made.
 function restoreCaseSecrets(t){
@@ -9221,6 +9267,7 @@ function applyCaseText(t){
   closeR13cPanels();
   renderReportsTray(); renderCopyNav();
   setReplyText(t && t.reply ? t.reply : '');   // R20: that case's AI reply, restored with its tokens, or none
+  caseHubApply(t && t.hub);   // 1.15.26: that case's bundle code and timeline, or none
 }
 const caseHasText = t => !!(t && (t.san.raw.trim() || t.san.out.trim() || t.rst.raw.trim() || t.rst.out.trim() || (t.reply || '').trim()));
 // The work on screen is saved in Cases: it has a record (or waits for Unlock) and saving is on.
@@ -9283,6 +9330,7 @@ async function openCase(id, how){
     const back = caseTexts.get(id);
     restoreCaseSecrets(back);
     applyCaseText(back);
+    if(!(back && back.hub)) caseHubApply(res.hub);   // 1.15.26: after a reload, the code and timeline saved with the case
     caseTexts.delete(id);   // from now on the panes hold this case's text
     refreshCaseView();
     await renderHistory();
@@ -9326,6 +9374,338 @@ async function newCase(){
   if(saving) await saving;   // saveCaseNow() redraws the list once the case is written
 }
 $('btnNewCase').addEventListener('click', (e)=>{ e.stopPropagation(); newCase(); });
+
+// ---- The case hub (1.15.26, Naor's brief of 2 Dec 2026, handoffs/data-sanitizer/2026-12-02-naor-case-hub.md) ----
+// The Data Sanitizer is the one place an investigation's case lives. Every text the Zendesk SOC Suite and SOC Console Tools write carries
+// the ticket's bundle code after "Bundle:" (cfc- and six letters or digits). A paste is filed in the case of its code by itself, a reply is
+// restored in the case of its code (else in the one case that holds every token it has; none or several: the page asks), and the case
+// keeps a timeline: one line per paste or restore, its kind, time, source console, token count, never a value. A link to the page with
+// #case=<bundle code> switches to that case without a reload. Approved by Naor on 2 Dec 2026: the code and the timeline are stored with
+// the case (plain, beside its name and stats) and the #case= route. Token formats and the output header are unchanged.
+// The case's text still never leaves the tab's memory (docs/RULES.md, rule 2); nothing here sends anything.
+var CASE_TIMELINE_MAX = 100;   // var, as the state below: resetCase() reaches it while the page starts
+var currentCaseCode = '';     // the open case's bundle code, '' when it has none
+var caseTimeline = [];        // the open case's lines: { at, kind, src?, sub?, n, nc? }
+var caseLastRaw = '', caseLastRst = '', caseLastReply = '';   // what the open case's panes were last made from (memory only)
+var caseRouteNote = '';       // said once, by the toast of the run that follows a route
+var _caseRouting = false, _caseRouteBypass = false, _replyBeforePaste = null, _replyHeldSrc = null;
+function caseCodesIn(text){
+  const t = String(text || '');
+  if(!t.includes('Bundle:')) return [];
+  const re = /\bBundle:[ \t]*(cfc-[A-Za-z0-9]{6})(?=[ \t\r\n,;)\]]|$)/g;   // the engine's BUNDLE_CODE_RE: the same code it keeps readable
+  const out = []; let m;
+  while((m = re.exec(t)) !== null){ const c = m[1].toLowerCase(); if(!out.includes(c)) out.push(c); }
+  return out;
+}
+function caseCodeFromName(name){ const m = /(?:^|[^a-z0-9-])(cfc-[a-z0-9]{6})(?![a-z0-9])/i.exec(String(name || '')); return m ? m[1].toLowerCase() : ''; }
+function caseTokensIn(text){ return [...new Set((String(text || '').match(tokenShieldRegex()) || []).map(t => t.toUpperCase()))]; }
+function caseOpenTokens(){ const s = new Set(); for(const v of mapping.values()) if(v && v.token) s.add(String(v.token).toUpperCase()); return s; }
+function caseIsFresh(){ return mapping.size === 0 && !caseTimeline.length; }
+// The work on screen will be kept in Cases when the case is left: saved, waiting for Unlock, or about to be saved by its autosave.
+function caseWorkKept(){ return workIsSaved() || (historyPersists() && mapping.size > 0); }
+function caseHubCapture(){ return { code: currentCaseCode, timeline: caseTimeline.slice(), lastRaw: caseLastRaw, lastRst: caseLastRst, lastReply: caseLastReply }; }
+function caseHubApply(h){
+  currentCaseCode = h && h.code ? String(h.code).toLowerCase() : '';
+  caseTimeline = h && Array.isArray(h.timeline) ? h.timeline.slice(-CASE_TIMELINE_MAX) : [];
+  caseLastRaw = (h && h.lastRaw) || ''; caseLastRst = (h && h.lastRst) || ''; caseLastReply = (h && h.lastReply) || '';
+  hideCaseRouteBar(); renderCaseStrip();
+}
+function caseHubReset(){ caseHubApply(null); }
+function caseTakeRouteNote(){ const n = caseRouteNote; caseRouteNote = ''; return n; }
+async function caseHubAllCases(){
+  let all = []; try{ all = await histGetAll() || []; }catch(e){}
+  for(const [id, p] of histPendingSaves) if(!all.some(c => c.id === id)) all.push({ id, name: p.name || defaultCaseName(p.createdAt), num: p.num, code: p.code, updatedAt: p.updatedAt, waiting: true });
+  return all.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+async function caseHubHasSavedCases(){ return (await caseHubAllCases()).length > 0; }
+// The saved case of a code: its stored code, or for a case saved before 1.15.26 the code in its automatic name. The newest first.
+async function findCaseByCode(code){
+  for(const c of await caseHubAllCases()){
+    if(String(c.code || '').toLowerCase() === code || (!c.code && caseCodeFromName(c.name) === code)) return { id: c.id, name: c.name, num: c.num };
+  }
+  return null;
+}
+// The saved cases other than the open one that hold every token of a reply; locked: how many could not be read (encrypted, tab locked).
+async function casesHoldingAll(toks){
+  const list = []; let locked = 0, others = 0;
+  for(const c of await caseHubAllCases()){
+    if(c.id === currentCaseId) continue;
+    others++;
+    const rows = await caseSearchRows(c);
+    if(rows === null){ locked++; continue; }
+    const set = new Set(rows.map(r => String(r[0]).toUpperCase()));
+    if(toks.every(t => set.has(t))) list.push({ id: c.id, name: c.name, num: c.num });
+  }
+  return { list, locked, others };
+}
+function caseLabel(c){ return c ? (c.num ? caseNumLabel(c.num) + ' “' + (c.name || '') + '”' : '“' + (c.name || '') + '”') : ''; }
+// Moves to a case (or a new one) for a text: the case left keeps the input its panes were made from, never the new text; the case reached
+// gets the text. False when the switch did not happen (a locked case, another switch running): nothing runs then.
+async function caseRouteSwitch(target, code, text, mode, why){
+  const inp = $('replyInput');
+  if(mode === 'sanitize') rawInput.value = caseLastRaw;
+  else if(mode === 'restore') rawInput.value = caseLastRst;
+  else if(inp) inp.value = _replyBeforePaste != null ? _replyBeforePaste : caseLastReply;
+  if(target) await openCase(target.id, { route: true }); else await newCase();
+  const ok = target ? currentCaseId === target.id : (currentCaseId === null && mapping.size === 0);
+  // Review of 1.15.26: when the switch did not happen, the open case keeps its own input (put back above), never the other case's text.
+  if(ok){ if(mode === 'reply') setReplyText(text); else rawInput.value = text; }
+  else if(mode === 'reply' && inp){ inp.value = text; }   // the reply area restores against the open case, which marks unknown tokens
+  updateLineCounts(); updateEmptyState();
+  if(!ok){
+    caseRouteNote = '';
+    toast(target ? `This text belongs to ${caseLabel(target)}, which could not be opened (unlock Cases first). Nothing was ${mode === 'sanitize' ? 'sanitized' : 'restored'}.` : 'Could not start a new case for this text. Nothing was sanitized.', false, null, 7000);
+    return false;
+  }
+  if(code && !currentCaseCode) currentCaseCode = code;
+  renderCaseStrip();
+  caseRouteNote = target ? ` · ${mode === 'sanitize' ? 'Filed in' : 'Restored in'} case ${caseLabel(target)}, ${why === 'tokens' ? 'the one case that holds every token of the reply' : 'named by its bundle code ' + (code || currentCaseCode)}.`
+                         : ` · New case for ${code}.`;
+  return true;
+}
+// Before a run (runCurrentMode()): true when the route took the run over (it runs `next` once the case is right), false to run at once.
+function caseRouteThen(next){
+  if(_caseRouteBypass){ _caseRouteBypass = false; return false; }
+  if(_caseRouting) return true;
+  const text = rawInput.value; if(!text.trim()) return false;
+  hideCaseRouteBar();
+  const codes = caseCodesIn(text);
+  if(appMode === 'sanitize'){
+    if(!codes.length || (codes.length === 1 && codes[0] === currentCaseCode)) return false;
+  } else {
+    if(codes.length === 1 && codes[0] === currentCaseCode) return false;
+    const toks = caseTokensIn(text);
+    if(!codes.length){ const have = caseOpenTokens(); if(!toks.length || toks.every(t => have.has(t))) return false; }
+  }
+  _caseRouting = true;
+  (async () => {
+    let go = false;
+    try{ go = appMode === 'restore' ? await caseRouteRestore() : await caseRouteSanitize(); }
+    catch(e){ go = false; toast('Could not pick the case for this text. Nothing was run.'); }
+    finally{ _caseRouting = false; }
+    if(go) next();
+  })();
+  return true;
+}
+// Sanitize mode: true to sanitize the input in the case now open (after a switch if one was needed), false when it stopped.
+async function caseRouteSanitize(){
+  const text = rawInput.value;
+  const codes = caseCodesIn(text);
+  if(!codes.length) return true;
+  if(codes.length > 1){
+    if(codes.includes(currentCaseCode)){ caseRouteNote = ` · This paste names ${codes.length} bundle codes: filed in the open case (${currentCaseCode}).`; return true; }
+    caseStopInput();
+    toast(`This paste names ${codes.length} bundle codes (${codes.slice(0, 3).join(', ')}): which case it belongs to is not clear, so nothing was sanitized. Open the right case in Cases, or sanitize it in the open case.`,
+      false, { label: 'Sanitize in the open case', fn: () => { _toastHeldUntil = 0; rawInput.value = text; _caseRouteBypass = true; runCurrentMode(); } }, 9000);
+    return false;
+  }
+  const code = codes[0];
+  if(code === currentCaseCode) return true;
+  const target = await findCaseByCode(code);
+  if(target && target.id === currentCaseId){ currentCaseCode = code; renderCaseStrip(); return true; }
+  if(!target && caseIsFresh() && !currentCaseCode){ currentCaseCode = code; renderCaseStrip(); caseRouteNote = ` · New case for ${code}.`; return true; }
+  if(!caseIsFresh() && !caseWorkKept()){
+    // The work on screen is not saved in Cases (free plan, "Remember on this browser" off): never wiped by a paste. One click moves on.
+    caseStopInput();
+    toast(`This paste is for ${target ? caseLabel(target) : 'bundle ' + code}, and the case on screen is ${currentCaseCode ? currentCaseCode : 'another one'}, not saved in Cases. Nothing was sanitized.`,
+      false, { label: target ? 'Open its case' : 'New case for ' + code, fn: async () => {
+        _toastHeldUntil = 0;   // the question was answered: the toasts that follow show at once
+        const w = captureWork();
+        if(await caseRouteSwitch(target, code, text, 'sanitize')){ _caseRouteBypass = true; runCurrentMode(); toastLater('The work you left was not saved in Cases.', w); }
+      } }, 9000);
+    return false;
+  }
+  return await caseRouteSwitch(target, code, text, 'sanitize');
+}
+// A stop: the open case's input goes back to what its output was made from (review of 1.15.26: a later re-run of the page, a Watch List
+// add or Mask everywhere, must never sanitize the other case's text into this one). The text stays on the clipboard and in the toast's action.
+function caseStopInput(){ if(appMode === 'restore') rawInput.value = caseLastRst; else rawInput.value = caseLastRaw; updateLineCounts(); updateEmptyState(); }
+// Moves a reply to another case only when the work on screen is kept in Cases; otherwise asks first (review of 1.15.26).
+async function caseRouteReplySwitch(target, code, text, mode, why){
+  if(caseIsFresh() || caseWorkKept()) return await caseRouteSwitch(target, code, text, mode, why);
+  if(mode === 'reply') _replyHeldSrc = text;   // review round 2: the reply area does not restore it against the open case meanwhile
+  if(mode === 'restore'){ caseStopInput(); outputArea.value = ''; refreshHighlight(); updateOutputButtons(); updateLineCounts(); }
+  toast(`This reply belongs to ${caseLabel(target)}${why === 'code' ? ' (its bundle code)' : ' (it holds every token)'}, and the work on screen is not saved in Cases. Nothing was restored there.`,
+    false, { label: 'Open its case', fn: async () => {
+      _toastHeldUntil = 0;
+      const w = captureWork();
+      if(await caseRouteSwitch(target, code, text, mode, why)){ if(mode === 'restore'){ _caseRouteBypass = true; runCurrentMode(); } toastLater('The work you left was not saved in Cases.', w); }
+    } }, 9000);
+  return false;
+}
+// After a one-click move that left unsaved work: Undo brings it back (as + New case does), while nothing new is on the screen.
+function toastLater(msg, w){ setTimeout(() => { const mark = workMark(); toast(msg, false, { label: 'Undo', fn: () => restoreWork(w, mark) }); }, 1600); }
+// Restore mode: true to restore the input in the case now open, false when the page asks which case.
+async function caseRouteRestore(){ return caseRouteReplyText(rawInput.value, 'restore'); }
+// The AI reply under the panes (Sanitize mode), on a paste: moves with its case as the Restore mode does; the reply restores right after.
+async function caseRouteReply(){
+  const inp = $('replyInput'); if(!inp || !inp.value.trim() || appMode !== 'sanitize') return;
+  const text = inp.value;
+  await caseRouteReplyText(text, 'reply');
+  _replyBeforePaste = null;
+}
+async function caseRouteReplyText(text, mode){
+  const codes = caseCodesIn(text), toks = caseTokensIn(text);
+  let codeNote = '';
+  if(codes.length === 1){
+    const code = codes[0];
+    if(code === currentCaseCode) return true;
+    const target = await findCaseByCode(code);
+    if(target && target.id === currentCaseId){ currentCaseCode = code; renderCaseStrip(); return true; }
+    if(target) return await caseRouteReplySwitch(target, code, text, mode, 'code');
+    codeNote = `No case on this browser has ${code}. `;
+  } else if(codes.length > 1) codeNote = `This reply names ${codes.length} bundle codes. `;
+  if(!toks.length){ if(codeNote) caseRouteNote = ' · ' + codeNote.trim(); return true; }
+  const have = caseOpenTokens();
+  const missing = toks.filter(t => !have.has(t));
+  if(!missing.length){ if(codeNote) caseRouteNote = ' · ' + codeNote + 'Restored in the open case, which holds every token of the reply.'; return true; }
+  const { list, locked, others } = await casesHoldingAll(toks);
+  // No other case on this browser to pick from: Restore as before 1.15.26, which names the tokens the case lacks (review: a user who
+  // never uses bundle codes keeps today's Restore).
+  if(!others && !locked) return true;
+  if(list.length === 1) return await caseRouteReplySwitch(list[0], '', text, mode, 'tokens');
+  showCaseRouteBar({ mode, text, list, missing, locked, codeNote });
+  if(mode === 'restore'){ outputArea.value = ''; refreshHighlight(); updateOutputButtons(); updateLineCounts(); }
+  return false;
+}
+// The question when no case, or several, hold every token of a reply. Never restores against a case that lacks a token without naming it.
+function showCaseRouteBar(o){
+  const bar = $('caseRouteBar'); if(!bar) return;
+  bar.innerHTML = '';
+  const msg = document.createElement('div'); msg.className = 'cr-msg';
+  const lacks = 'The open case lacks ' + o.missing.length + ' token' + (o.missing.length === 1 ? '' : 's') + ' of the reply: ' + o.missing.slice(0, 6).join(', ') + (o.missing.length > 6 ? '…' : '') + '.';
+  msg.textContent = (o.codeNote || '') + (o.list.length
+    ? o.list.length + ' cases hold every token of this reply. Which one is it?'
+    : 'No case on this browser holds every token of this reply.') + ' ' + lacks
+    + (o.locked ? ' ' + o.locked + ' locked case' + (o.locked === 1 ? '' : 's') + ' could not be searched: unlock Cases to include ' + (o.locked === 1 ? 'it' : 'them') + '.' : '');
+  bar.appendChild(msg);
+  const row = document.createElement('div'); row.className = 'cr-actions';
+  for(const c of o.list.slice(0, 6)){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cr-case';
+    b.textContent = (c.num ? caseNumLabel(c.num) + ' · ' : '') + (c.name || '');
+    b.addEventListener('click', async () => {
+      hideCaseRouteBar();
+      if(o.mode === 'reply' && !caseWorkKept() && !caseIsFresh()){ toast('The work on screen is not saved in Cases: save it (Pro, Remember on this browser) or start + New case first.'); return; }
+      if(!(await caseRouteSwitch(c, '', o.text, o.mode, 'pick'))) return;
+      caseRouteNote = ` · Restored in case ${caseLabel(c)}, as you picked.`;
+      if(o.mode === 'restore'){ _caseRouteBypass = true; runCurrentMode(); }
+    });
+    row.appendChild(b);
+  }
+  const here = document.createElement('button'); here.type = 'button'; here.className = 'cr-here';
+  here.textContent = o.mode === 'restore' ? 'Restore in the open case anyway' : 'Keep it in the open case';
+  here.addEventListener('click', () => {
+    hideCaseRouteBar();
+    if(o.mode === 'restore'){ caseRouteNote = ' · Restored in the open case, which lacks: ' + o.missing.slice(0, 6).join(', ') + (o.missing.length > 6 ? '…' : '') + '.'; _caseRouteBypass = true; runCurrentMode(); }
+  });
+  row.appendChild(here);
+  bar.appendChild(row);
+  bar.hidden = false;
+}
+function hideCaseRouteBar(){ const bar = $('caseRouteBar'); if(bar && !bar.hidden){ bar.hidden = true; bar.innerHTML = ''; } }
+// The kind of a sanitized paste, from its own header lines as they came out of the engine (console and page names only; a part that
+// holds a token or anything but plain words is left out, so a line never holds a value).
+// Review of 1.15.26: only consoles of a closed list and page kinds made of words of a closed list are kept (a free word could be a name).
+var CASE_CONSOLES = ['Cortex XDR', 'Cortex XSIAM', 'Cortex', 'Microsoft Sentinel', 'Sentinel', 'Microsoft Defender', 'Defender', 'Kibana', 'Elastic', 'Google SecOps', 'SecOps', 'Google SecOps SOAR', 'IronScales', 'Blink', 'VirusTotal', 'AbuseIPDB', 'CrowdStrike Falcon', 'CrowdStrike', 'Falcon', 'Splunk', 'SentinelOne', 'Okta', 'Entra', 'Microsoft Entra', 'Zendesk'];
+var CASE_PAGE_WORDS = /^(?:alert|alerts|card|query|queries|results?|events?|executions?|steps?|incidents?|list|documents?|endpoints?|devices?|hosts?|users?|accounts?|reputation|cases?|table|search|logs?|details?|timeline|entity|entities|investigation|hunting|advanced|discover|picked|area|page|process|tree|files?|network|email|messages?|sign-ins?|audit|assets?|udm|soar|playbooks?|reports?|inventory|overview|xql|kql|graph|story|causality|summary|evidence|raw|json|and|of|the)$/i;
+function caseSafeLabel(s, kind){
+  s = String(s || '').trim();
+  if(!s || s.length > 40) return '';
+  if(kind === 'src'){ const hit = CASE_CONSOLES.find(c => c.toLowerCase() === s.toLowerCase()); return hit || 'another console'; }
+  return s.split(/\s+/).every(w => CASE_PAGE_WORDS.test(w)) ? s.toLowerCase() : '';
+}
+function caseKindOf(out){
+  const head = String(out || '').slice(0, 6000);
+  const b = /^[ \t]*=== ZENDESK (ALERT|THREAD) BUNDLE v1\b/m.exec(head);
+  if(b) return { kind: 'bundle', sub: b[1] === 'THREAD' ? 'thread' : '' };
+  const c = /^[ \t]*=== CONSOLE COPY v1 · ([^·\n]+?) · ([^·\n]+?)(?: · [^\n]*?)? ===[ \t]*$/m.exec(head);
+  if(c){ const src = caseSafeLabel(c[1], 'src'), sub = caseSafeLabel(c[2], 'sub'); return { kind: /reputation/i.test(sub) ? 'reputation' : 'console', src, sub: /reputation/i.test(sub) ? '' : sub }; }
+  return { kind: 'paste' };
+}
+function caseReplyKind(text){ return /^[ \t>]*(?:☑|✓|⚠)|^[ \t>#*]*Internal (?:close )?note\b|^[ \t>#*]*Close note\b/im.test(String(text || '').slice(0, 20000)) ? 'close' : 'reply'; }
+// One timeline line per new paste (a re-run of the same text adds none). Returns the note for the run's toast.
+function caseNotePaste(mode, raw, out){
+  let note = caseTakeRouteNote();
+  if(mode === 'sanitize'){ if(raw === caseLastRaw && caseTimeline.length) return note; caseLastRaw = raw; }
+  else { if(raw === caseLastRst && caseTimeline.length) return note; caseLastRst = raw; }
+  const codes = caseCodesIn(raw);
+  const k = mode === 'sanitize' ? caseKindOf(out) : { kind: caseReplyKind(raw) };
+  const line = { at: Date.now(), kind: k.kind, n: caseTokensIn(mode === 'sanitize' ? out : raw).length };
+  if(k.src) line.src = k.src; if(k.sub) line.sub = k.sub; if(!codes.length) line.nc = 1;
+  caseTimeline.push(line);
+  if(caseTimeline.length > CASE_TIMELINE_MAX) caseTimeline = caseTimeline.slice(-CASE_TIMELINE_MAX);
+  if(!codes.length && currentCaseCode && !note) note = ` · No bundle code in this ${mode === 'sanitize' ? 'paste' : 'reply'}: ${mode === 'sanitize' ? 'filed' : 'restored'} in the open case (${currentCaseCode}).`;
+  renderCaseStrip();
+  if(mode === 'restore' && mapping.size) scheduleAutosave();
+  return note;
+}
+function caseNoteReply(src){
+  if(src === caseLastReply) return;
+  caseLastReply = src;
+  const codes = caseCodesIn(src);
+  caseTimeline.push(Object.assign({ at: Date.now(), kind: caseReplyKind(src), n: caseTokensIn(src).length }, codes.length ? {} : { nc: 1 }));
+  if(caseTimeline.length > CASE_TIMELINE_MAX) caseTimeline = caseTimeline.slice(-CASE_TIMELINE_MAX);
+  renderCaseStrip();
+  if(mapping.size) scheduleAutosave();
+}
+var CASE_KIND_LABEL = { bundle: 'bundle', console: 'console copy', reputation: 'reputation', close: 'close restored', reply: 'reply restored', paste: 'paste' };
+function caseLineText(l){
+  const d = new Date(l.at || 0);
+  const parts = [d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }), (CASE_KIND_LABEL[l.kind] || 'paste') + (l.kind === 'bundle' && l.sub === 'thread' ? ' (thread)' : '')];
+  if(l.src) parts.push(l.src);
+  if(l.sub && l.kind !== 'bundle') parts.push(l.sub);
+  parts.push((l.n || 0) + ' token' + (l.n === 1 ? '' : 's'));
+  if(l.nc) parts.push('no bundle code');
+  return parts.join(' · ');
+}
+function renderCaseStrip(){
+  const el = $('caseStrip'); if(!el) return;
+  const show = !!(currentCaseCode || caseTimeline.some(l => !l.nc));   // a case that never saw a bundle code shows no strip (as before 1.15.26)
+  el.hidden = !show;
+  const list = $('caseTimeline'), btn = $('btnCaseTimeline');
+  if(!show){ list.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
+  const num = currentCaseId ? caseNumLabel(caseNumById.get(currentCaseId)) : '';
+  const n = caseTimeline.length;
+  $('caseStripText').textContent = ['Case' + (num ? ' ' + num : ''), currentCaseCode || 'no bundle code', n + ' paste' + (n === 1 ? '' : 's') + ' in the timeline'].join(' · ');
+  list.innerHTML = '';
+  for(const l of caseTimeline){ const li = document.createElement('li'); li.textContent = caseLineText(l); list.appendChild(li); }
+  if(!n){ const li = document.createElement('li'); li.className = 'ct-empty'; li.textContent = 'Nothing pasted in this case yet.'; list.appendChild(li); }
+}
+$('btnCaseTimeline').addEventListener('click', () => {
+  const list = $('caseTimeline'), open = list.hidden;
+  list.hidden = !open; $('btnCaseTimeline').setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+// #case=<bundle code> (from the suite's "Open in case"): switches to that case, or starts it, without a reload. Only the code is ever in
+// the address; the hash is taken away once read, so the same link works again later (the next link is a new hash: a hashchange).
+function caseCodeFromHash(){ const m = /^#case=(cfc-[a-z0-9]{6})$/i.exec(location.hash || ''); return m ? m[1].toLowerCase() : ''; }
+async function caseRouteHash(){
+  const code = caseCodeFromHash(); if(!code) return;
+  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+  // Review of 1.15.26: a paste still being sanitized (in the background, or being filed) finishes first; the link never cancels it.
+  for(let i = 0; i < 600 && (engineJob || engineFinishing || _caseRouting || _caseBusy); i++) await new Promise(r => setTimeout(r, 100));
+  await caseOpenByCode(code);
+}
+async function caseOpenByCode(code){
+  if(code === currentCaseCode){ toast(`Case ${code} is open.`, true); return; }
+  const target = await findCaseByCode(code);
+  if(target && target.id === currentCaseId){ currentCaseCode = code; renderCaseStrip(); toast(`Case ${code} is open.`, true); return; }
+  if(target){
+    await openCase(target.id);   // its own Undo when the work left is not saved in Cases
+    if(currentCaseId === target.id && !currentCaseCode){ currentCaseCode = code; renderCaseStrip(); }
+    return;
+  }
+  if(!caseIsFresh() || currentCaseCode){
+    if(!caseIsFresh() && !caseWorkKept()){
+      toast(`The link opens bundle ${code}, which has no case here yet. The case on screen is not saved in Cases.`, false,
+        { label: 'New case for ' + code, fn: async () => { _toastHeldUntil = 0; const w = captureWork(); await newCase(); if(caseIsFresh()){ currentCaseCode = code; renderCaseStrip(); toastLater('The work you left was not saved in Cases.', w); } } }, 9000);
+      return;
+    }
+    await newCase();
+  }
+  if(caseIsFresh() && currentCaseId === null){ currentCaseCode = code; renderCaseStrip(); toast(`New case for ${code}: paste its bundle or a console copy here.`, true); }
+}
+window.addEventListener('hashchange', () => { caseRouteHash(); });
+setTimeout(() => { caseRouteHash(); }, 0);
 
 // Collapse to a thin strip on wide screens (remembered on this browser), a drawer on narrow ones.
 const CASES_COLLAPSE_KEY = 'sanitizer_cases_collapsed_v1';
@@ -9761,7 +10141,9 @@ function flatBreakEdits(text){
   out += text.slice(i);
   return out === recoverFlattenedBreaks(text) ? edits : null;
 }
+var lastRestoreUnknown = [];
 function runRestore(){
+  lastRestoreUnknown = [];
   const text = rawInput.value;
   if(!text.trim()){ toast('Paste the tokenized text to restore.'); return; }
   hideFileNotice();
@@ -9806,7 +10188,9 @@ function runRestore(){
   const unknownNote = unknownTokens.length
     ? ` — ⚠ ${unknownTokens.length} unrecognized token${unknownTokens.length===1?'':'s'} left as-is (not in this case): ${unknownTokens.slice(0,5).join(', ')}${unknownTokens.length>5?'…':''}`
     : '';
-  toast((hits ? ('Restored ' + hits + ' token' + (hits===1?'':'s') + ' to original values.') : 'No known tokens found in that text.') + oneWayNote + unknownNote, !unknownTokens.length);
+  const hubNote = hits ? caseNotePaste('restore', text, '') : caseTakeRouteNote();   // 1.15.26: the timeline and where it was restored
+  lastRestoreUnknown = unknownTokens;   // 1.15.26 (review): the one-shot paste-restore-copy names them too
+  toast((hits ? ('Restored ' + hits + ' token' + (hits===1?'':'s') + ' to original values.') : 'No known tokens found in that text.') + oneWayNote + unknownNote + hubNote, !unknownTokens.length);
   // Once someone has actually completed the round trip, they've learned it — stop
   // nudging them toward Restore after every copy (see btnCopy below).
   if(hits){ try{ localStorage.setItem(RESTORE_USED_KEY, '1'); }catch(e){} }
@@ -10152,6 +10536,8 @@ function replyRestore(){
   const inp = $('replyInput'); if(!inp) return;
   const src = inp.value;
   if(!src.trim()){ replyRes = null; renderReply(); return; }
+  // 1.15.26 (review round 2): a reply that belongs to another case, held while the work on screen is not saved, is not restored here.
+  if(_replyHeldSrc !== null){ if(src === _replyHeldSrc){ replyRes = null; renderReply(); const st = $('replyStatus'); if(st) st.textContent = 'This reply belongs to another case: use “Open its case” in the message, or + New case first. Nothing restored here.'; return; } _replyHeldSrc = null; }
   if(mapping.size === 0){ replyRes = { src, nomap: true }; renderReply(); return; }
   if(!replyIsBig(src)){ replyRes = replyComputeNow(src); replyDone(); return; }
   const c = replyPrepare(src), job = { cancelled: false, c };
@@ -10177,6 +10563,7 @@ function replyRestore(){
 }
 function replyDone(){
   if(replyRes && replyRes.hits && !replyRes.guard){ try{ localStorage.setItem(RESTORE_USED_KEY, '1'); }catch(e){} }   // the round trip is known
+  if(replyRes && replyRes.hits && !replyRes.guard) caseNoteReply(replyRes.src);   // 1.15.26: one timeline line per reply restored
   renderReply();
 }
 function replyProgress(done){
@@ -10281,6 +10668,7 @@ function setReplyOpen(open, focus){
 }
 // Puts a reply in the area (a case opened or left, Clear's Undo) and restores it with the case on screen.
 function setReplyText(text){
+  _replyHeldSrc = null;
   if(replyJob){ replyJob.cancelled = true; replyJob = null; }
   const inp = $('replyInput'); if(!inp) return;
   inp.value = text || '';
@@ -10322,14 +10710,17 @@ $('replyInput').addEventListener('input', () => scheduleReplyRestore(replyIsBig(
 // (richClipboardToMarkdown()); the reply's tokens are plain text inside it.
 $('replyInput').addEventListener('paste', e => {
   const inp = $('replyInput');
+  _replyBeforePaste = inp.value;   // 1.15.26: what the case left keeps if the pasted reply moves to another case
   if(e.clipboardData){
     const html = e.clipboardData.getData('text/html');
     const md = html ? richClipboardToMarkdown(html, e.clipboardData.getData('text/plain')) : null;
     if(md){ e.preventDefault(); insertAtCaret(inp, md); }
   }
-  setTimeout(() => {
+  setTimeout(async () => {
     const collapsed = collapseBlankGaps(inp.value);
     if(collapsed !== inp.value) inp.value = collapsed;
+    // 1.15.26: a pasted reply moves to the case its bundle code names, or to the one case that holds all its tokens.
+    try{ await caseRouteReply(); }catch(e){}
     scheduleReplyRestore(0);
   }, 0);
 });

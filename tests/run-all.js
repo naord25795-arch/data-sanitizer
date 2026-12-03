@@ -34,6 +34,9 @@ const steps = [
   ['cases sidebar (PWA)', ['tests/cases-sidebar.test.js', 'src/pwa/app/index.html']],
   // Since 1.15.21: case numbers, automatic names, search and the date filter (Naor's brief of 30 Nov 2026).
   ['case search (PWA)', ['tests/case-search.test.js', 'src/pwa/app/index.html']],
+  // Since 1.15.26: the case hub (Naor's brief of 2 Dec 2026): a paste filed by its bundle code, the case's timeline, Restore picking the
+  // case by code or by tokens, #case=<code> without a reload, the one-shot copy stopped by the leak banner (1.15.27: copies again and names the leaks).
+  ['case hub (PWA)', ['tests/case-hub.test.js', 'src/pwa/app/index.html']],
   // Since 1.15.3 (release R13c): daily use (N, every category, re-tag where you look, back through a case's copies) and
   // Report a miss (the block, the look-alikes, the guard, the reports tray).
   ['daily use (PWA)', ['tests/daily-use.test.js', 'src/pwa/app/index.html']],

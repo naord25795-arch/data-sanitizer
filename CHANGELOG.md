@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.15.27 (3 Dec 2026), ⌘/Ctrl+Shift+V copies again past the leak banner
+
+At Naor's request (the 1.15.26 stop was a regression for him), built by the SOC audit chat (`releases/1.15.27/NOTES.md`). A page release, deployed on 3 Dec 2026 at Naor's request; the engine is unchanged.
+
+- **⌘/Ctrl+Shift+V** copies again when the leak banner lists a value, as up to 1.15.25; the banner shows and the toast names the count.
+- **Free limit:** the one-shot copy no longer copies the daily-limit notice over the clipboard (found by the independent review).
+- **Tests**: case-hub part 5 rewritten, a free-limit check added (84/84); one independent review round.
+
+## 1.15.26 (3 Dec 2026), the case hub
+
+Built by the unattended build run from Naor's brief of 2 Dec 2026, the case hub (`releases/1.15.26/NOTES.md`). A page release, deployed on 3 Dec 2026 at Naor's request. Storage: a saved case keeps its bundle code and its timeline (approved by Naor, 2 Dec 2026). No token-format or output-header change; the engine is unchanged.
+
+- **A paste is filed in the case of its bundle code** by itself (a new case for a new code); no code stays in the open case and says so; two codes stop; unsaved work is never wiped.
+- **The case's timeline**: one line per paste or restore (kind, time, console, token count, never a value), in a strip over the output, saved with the case.
+- **Restore picks the case**: by its code, else the one case holding every token; none or several: the page asks. Also in the AI reply area and ⌘/Ctrl+Shift+O.
+- **`#case=<bundle code>`** opens that case without a reload.
+- **⌘/Ctrl+Shift+V** no longer copies while the leak banner lists a value.
+- **Tests**: `tests/case-hub.test.js` (82 checks); two independent review rounds, their findings fixed.
+
 ## 1.15.25 (1 Dec 2026), query literals and SOC Console Tools copies
 
 Built by the unattended build run from the SOC audit's brief of 30 Nov 2026 on query code and console copies (`releases/1.15.25/NOTES.md`). An engine release, not deployed. No token-format change.
