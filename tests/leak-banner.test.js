@@ -51,6 +51,7 @@ async function paste(page, text) {
 // What the banner lists for an output text: [{ label, prefix, values, miss }].
 const scan = (page, text, opts) => page.evaluate(([t, o]) => scanLeaks(t, o), [text, opts || null]);
 const listed = (found, value) => found.find(f => f.values.includes(value));
+const openList = async page => { if (!(await page.$eval('#leakBanner .lk-detail', e => !e.hidden))) await page.click('#leakBanner .lk-toggle'); };
 
 // ---- 1. Likely misses, one per shape (output text as the engine leaves it: tokens where it masked) ----------------------
 const SHAPES = [
@@ -238,7 +239,7 @@ async function banner(browser) {
   await page.waitForFunction(() => !document.getElementById('leakBanner').hidden);
   const top = await page.$eval('#leakBanner .lk-msg', e => e.textContent);
   check('the banner names the likely misses', /1 likely name/.test(top) && /1 likely place/.test(top), top);
-  check('"Redact all" shows for the likely name (it turns on Person names)', await page.$eval('#leakBanner .lk-fix', e => !e.hidden));
+  check('no "Redact all" (1.15.28: Mask selected, after a question)', await page.$$eval('#leakBanner .lk-fix', b => b.length === 0));
   check('the sanitize toast says so too, not "safe to paste"', await page.$eval('#toast', e => /2 possible leaks: check the list/.test(e.textContent) && !/safe to paste/.test(e.textContent)), await page.$eval('#toast', e => e.textContent));
   check('the summary says possible leaks, not "Safe to paste"', await page.$eval('#detectSummary', e => /possible leak/.test(e.textContent) && !/Safe to paste/.test(e.textContent)), await page.$eval('#detectSummary', e => e.textContent));
   await page.click('#leakBanner .lk-toggle');
@@ -249,7 +250,7 @@ async function banner(browser) {
   await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("Elmwood")) .lk-locate');
   const sel = await page.evaluate(() => outputArea.value.slice(outputArea.selectionStart, outputArea.selectionEnd));
   check('Locate selects the value in the output', sel === 'Elmwood', sel);
-  check('a click on the value still masks it everywhere, as before 1.14.12', await page.$eval('#leakBanner .lk-val', e => /everywhere/.test(e.title)));
+  check('a click on the value locates it (1.15.28: it masked it before)', await page.$eval('#leakBanner .lk-val', e => /Locate/.test(e.title) && !/everywhere/.test(e.title)));
   // Mask everywhere.
   await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("Ksenia")) .lk-mask');
   await page.waitForFunction(() => !/Ksenia/.test(document.getElementById('outputArea').value));
@@ -261,15 +262,15 @@ async function banner(browser) {
   check('…and says so', /Masked "Ksenia" everywhere as NAME/.test(after.toast), after.toast);
   check('the list stays open after Mask everywhere', await page.$eval('#leakBanner .lk-detail', e => !e.hidden));
   await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("Elmwood")) .lk-mask');
-  await page.waitForFunction(() => document.getElementById('leakBanner').hidden);
-  check('the last one masked: the banner closes and the summary says "Safe to paste"', await page.$eval('#detectSummary', e => /Safe to paste/.test(e.textContent)), await page.$eval('#detectSummary', e => e.textContent));
+  await page.waitForFunction(() => leakListed === 0);
+  check('the last one masked: nothing left to review and the summary says "Safe to paste"', await page.$eval('#detectSummary', e => /Safe to paste/.test(e.textContent)), await page.$eval('#detectSummary', e => e.textContent));
   check('a later paste with the same value gets the same token (the Watch List)', await page.evaluate(() => { const t = mapping.get('elmwood').token; return sanitize('Office: the Elmwood office again').includes(t); }));
-  // A click on the value masks it everywhere too (its job before 1.14.12, kept), within the same checks.
+  // Mask everywhere on a host (before 1.15.28 a click on the value did this).
   await paste(page, 'Please ask Ksenia to reset it. The account logged in to treyr3srv195 at 10:42.');
   if (!(await page.$eval('#leakBanner .lk-detail', e => !e.hidden))) await page.click('#leakBanner .lk-toggle');
-  await page.click('#leakBanner .lk-val:text-is("treyr3srv195")');
+  await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("treyr3srv195")) .lk-mask');
   await page.waitForFunction(() => !/treyr3srv195/.test(document.getElementById('outputArea').value));
-  check('a click on the value adds "treyr3srv195 = HOST" and masks it', await page.evaluate(() => /^treyr3srv195 = HOST$/m.test(document.getElementById('customTerms').value)));
+  check('Mask everywhere adds "treyr3srv195 = HOST" and masks it', await page.evaluate(() => /^treyr3srv195 = HOST$/m.test(document.getElementById('customTerms').value)));
   // Locate goes to the value as a whole word, not to a longer word that holds it (review round 1).
   await paste(page, 'The Northgateway team called back.\nThe sign-in was me, from the Northgate office.');
   if (!(await page.$eval('#leakBanner .lk-detail', e => !e.hidden))) await page.click('#leakBanner .lk-toggle');
@@ -289,23 +290,21 @@ async function banner(browser) {
   const idAfter = await page.evaluate(() => ({ sel: outputArea.value.slice(outputArea.selectionStart, outputArea.selectionEnd), terms: document.getElementById('customTerms').value }));
   check('…a click on it locates it and saves nothing', !asked && idAfter.sel === '123456780' && !/123456780/.test(idAfter.terms), { asked, idAfter });
   check('…and the Watch List refuses a one-way value even when asked directly', await page.evaluate(() => addLeakToWatchList('123456780', 'SSN') === false && !/123456780/.test(document.getElementById('customTerms').value)));
-  // The older "secret/key" group keeps its click as before 1.14.12 (it saved the key), now after a question.
+  // The older "secret/key" group: Mask everywhere saves the key, after a question.
   await page.evaluate(() => { document.getElementById('optSecret').checked = false; document.getElementById('optEntropy').checked = false; });
   await paste(page, 'aws_access_key_id = AKIAEXAMPLE000000001');
   if (!(await page.$eval('#leakBanner .lk-detail', e => !e.hidden))) await page.click('#leakBanner .lk-toggle');
   asked = '';
-  await page.click('#leakBanner .lk-val:text-is("AKIAEXAMPLE000000001")');
+  await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("AKIAEXAMPLE000000001")) .lk-mask');
   await page.waitForTimeout(200);
   page.off('dialog', onDialog);
-  check('a key of the "secret/key" group: a click asks first; Cancel saves nothing', /secret/.test(asked) && await page.evaluate(() => !/AKIAEXAMPLE/.test(document.getElementById('customTerms').value)), asked);
+  check('a key of the "secret/key" group: Mask everywhere asks first; Cancel saves nothing', /secret/.test(asked) && await page.evaluate(() => !/AKIAEXAMPLE/.test(document.getElementById('customTerms').value)), asked);
   await page.evaluate(() => { document.getElementById('optSecret').checked = true; document.getElementById('optEntropy').checked = true; });
-  // Only likely misses of R11c: no detector to turn on, so no "Redact all".
-  await paste(page, 'The account jroe logged in to fabri5srv017 at 10:42.');
-  check('"Redact all" is hidden when no group has a detector to turn on', await page.$eval('#leakBanner', e => !e.hidden && e.querySelector('.lk-fix').hidden && /likely host/.test(e.textContent)), await page.$eval('#leakBanner', e => e.innerHTML.slice(0, 300)));
-  // A detector group still has "Redact all" (the email detector off: a readable address).
+  // 1.15.28: no "Redact all" for any group; a readable address (the email detector off) is listed with Mask everywhere.
   await page.evaluate(() => { document.getElementById('optEmail').checked = false; });
   await paste(page, 'Contact jane.roe@contoso.example about it.');
-  check('"Redact all" shows when a group has a detector to turn on', await page.$eval('#leakBanner .lk-fix', e => !e.hidden));
+  await openList(page);
+  check('a readable address: listed with Mask everywhere, and no "Redact all"', await page.$eval('#leakBanner', e => /jane\.roe@contoso\.example/.test(e.textContent) && !e.querySelector('.lk-fix') && !!e.querySelector('.lk-mask')));
   await page.evaluate(() => { document.getElementById('optEmail').checked = true; });
   check('banner: no page errors', errors.length === 0, errors);
   await ctx.close();
@@ -361,6 +360,128 @@ async function preview(browser) {
   await ctx.close();
 }
 
+// ---- 6. The review panel (1.15.28, Naor, 7 Dec 2026): no change on a stray click, Undo, "Not a leak", less noise --------------
+// Synthetic data only. The short Watch List terms "IR" and "ON" stand for an analyst's short customer code.
+const rowValues = page => page.$$eval('#leakBanner .lk-detail .lk-pair', ps => ps.map(p => (p.querySelector('.lk-val') || {}).textContent));
+async function review(browser) {
+  console.log('6. The review panel: Not a leak, Undo, Mask selected, less noise');
+  const { ctx, page, errors } = await open(browser);
+  // a. Partial watch-term matches: a short term inside an ordinary word is no leak; written in capitals, glued, it still is.
+  await page.evaluate(() => { document.getElementById('customTerms').value = 'IR = ORG\nON = ORG'; renderWatch(); });
+  await paste(page, 'First responder checked the stairs.\nDatos personales del usuario.\nEscalated to the IRsoc queue and the ONcall rota.');
+  const partial = await page.evaluate(() => (scanLeaks(outputArea.value).find(f => f.label === 'partial watch-term match') || { values: [] }).values);
+  check('a short term inside an ordinary word is not listed (First, stairs, personales)', !partial.some(v => /^(?:First|stairs|personales)$/i.test(v)), partial);
+  check('…a short term in capitals glued to a word still is (IRsoc, ONcall)', partial.includes('IRsoc') && partial.includes('ONcall'), partial);
+  await page.evaluate(() => { document.getElementById('allowList').value = 'IRsoc'; rebuildAllowSet(); });
+  const partial2 = await page.evaluate(() => (scanLeaks(outputArea.value).find(f => f.label === 'partial watch-term match') || { values: [] }).values);
+  check('…and a value on the allowlist is not listed', !partial2.includes('IRsoc') && partial2.includes('ONcall'), partial2);
+  await page.evaluate(() => { document.getElementById('allowList').value = ''; rebuildAllowSet(); document.getElementById('customTerms').value = ''; renderWatch(); });
+
+  // b. The rows: the value locates, the line it is on, Mask everywhere and Not a leak; no "Redact all".
+  const INPUT = 'Please ask Ksenia to reset the password.\nThe account was used from the Elmwood office.';
+  await paste(page, INPUT);
+  await openList(page);
+  const rows = await page.$$eval('#leakBanner .lk-detail .lk-pair', ps => ps.map(p => ({ val: (p.querySelector('.lk-val') || {}).textContent, ctx: (p.querySelector('.lk-ctx') || {}).textContent,
+    mask: !!p.querySelector('.lk-mask'), nl: !!p.querySelector('.lk-notleak'), sel: !!p.querySelector('input.lk-sel') })));
+  check('each row: the value, its line, a checkbox, Mask everywhere and Not a leak', rows.length === 2 && rows.every(r => r.mask && r.nl && r.sel) && /Elmwood office/.test(rows.find(r => r.val === 'Elmwood').ctx), rows);
+  check('no "Redact all" button any more', await page.$$eval('#leakBanner .lk-fix', b => b.length === 0));
+  const out0 = await page.evaluate(() => outputArea.value);
+  await page.click('#leakBanner .lk-val:text-is("Elmwood")');
+  const sel = await page.evaluate(() => ({ s: outputArea.value.slice(outputArea.selectionStart, outputArea.selectionEnd), out: outputArea.value, terms: document.getElementById('customTerms').value }));
+  check('a click on the value only locates it: nothing saved, the output unchanged', sel.s === 'Elmwood' && sel.out === out0 && !/Elmwood/.test(sel.terms), sel);
+
+  // c. Mask everywhere: the row stays where it was, done, with Undo; Undo takes the term out and the value is readable again.
+  const order0 = await rowValues(page);
+  await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("' + order0[0] + '")) .lk-mask');
+  await page.waitForFunction(v => !new RegExp('\\b' + v + '\\b').test(document.getElementById('outputArea').value), order0[0]);
+  await openList(page);
+  const order1 = await rowValues(page);
+  const done = await page.$eval('#leakBanner .lk-detail .lk-pair', p => ({ done: p.classList.contains('lk-done'), undo: !!p.querySelector('.lk-undo'), text: p.textContent }));
+  check('after Mask everywhere the rows keep their order, the masked one done in place with Undo', JSON.stringify(order1) === JSON.stringify(order0) && done.done && done.undo, { order0, order1, done });
+  check('…the toast offers Undo', await page.$eval('#toast', e => !!e.querySelector('.t-action') && /Undo/.test(e.textContent)));
+  check('…the headline counts only what is left to review', await page.$eval('#leakBanner .lk-msg', e => /\b1 likely/.test(e.textContent) && !/\b2 /.test(e.textContent)), await page.$eval('#leakBanner .lk-msg', e => e.textContent));
+  await page.click('#leakBanner .lk-detail .lk-pair .lk-undo');
+  await page.waitForFunction(v => new RegExp('\\b' + v + '\\b').test(document.getElementById('outputArea').value), order0[0]);
+  const und = await page.evaluate(v => ({ terms: document.getElementById('customTerms').value, listed: scanLeaks(outputArea.value).some(f => f.values.includes(v)) }), order0[0]);
+  check('Undo: the term leaves the Watch List, the value is readable and listed again', !new RegExp(order0[0]).test(und.terms) && und.listed, und);
+
+  // d. Not a leak: the output does not change, the value is no longer listed, here or in a later paste, and it is kept in its own list.
+  await openList(page);
+  const outB = await page.evaluate(() => outputArea.value);
+  await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("Elmwood")) .lk-notleak');
+  await page.waitForTimeout(150);
+  const nl = await page.evaluate(() => ({ out: outputArea.value, listed: scanLeaks(outputArea.value).some(f => f.values.includes('Elmwood')),
+    stored: JSON.parse(localStorage.getItem('sanitizer_notleak_v1') || 'null'), terms: document.getElementById('customTerms').value, allow: document.getElementById('allowList').value }));
+  check('Not a leak: the output is unchanged and nothing goes to the Watch List or the allowlist', nl.out === outB && !/Elmwood/.test(nl.terms) && !/Elmwood/.test(nl.allow), nl);
+  check('…the value is no longer listed', !nl.listed);
+  check('…it is saved in its own list with its category, time and source', !!nl.stored && nl.stored.v === 1 && nl.stored.items.length === 1 && nl.stored.items[0].value === 'Elmwood'
+    && nl.stored.items[0].label === 'likely place' && nl.stored.items[0].at > 0 && nl.stored.items[0].src === 'leak panel', nl.stored);
+  check('…its row is done in place with Undo', await page.$eval('#leakBanner .lk-pair:has(.lk-val:text-is("Elmwood"))', p => p.classList.contains('lk-done') && !!p.querySelector('.lk-undo')));
+  await paste(page, 'Second paste: the Elmwood office again, ask Ksenia.');
+  check('a later paste: the value is still not listed', await page.evaluate(() => !scanLeaks(outputArea.value).some(f => f.values.includes('Elmwood')) && scanLeaks(outputArea.value).some(f => f.values.includes('Ksenia'))));
+  // The list tab: what was marked, with Remove.
+  await openList(page);
+  await page.click('#leakBanner .lk-tab[data-tab="notleak"]');
+  const tab = await page.$eval('#leakBanner .lk-nl-list', e => e.textContent);
+  check('the "Not a leak" tab lists it with its category', /Elmwood/.test(tab) && /likely place/.test(tab), tab);
+  await page.click('#leakBanner .lk-nl-list .lk-nl-remove');
+  await page.waitForTimeout(150);
+  check('Remove there: it is listed again and gone from storage', await page.evaluate(() => scanLeaks(outputArea.value).some(f => f.values.includes('Elmwood'))
+    && JSON.parse(localStorage.getItem('sanitizer_notleak_v1')).items.length === 0));
+  // Remember on this browser off: kept for this tab only, and the stored list is removed.
+  await page.evaluate(() => { const c = document.getElementById('chkRemember'); c.checked = false; c.dispatchEvent(new Event('change')); });
+  await page.evaluate(() => markNotLeak('Elmwood', 'likely place'));
+  check('with Remember off: honoured in this tab, nothing stored', await page.evaluate(() => !scanLeaks(outputArea.value).some(f => f.values.includes('Elmwood')) && localStorage.getItem('sanitizer_notleak_v1') === null));
+  await page.evaluate(() => { const c = document.getElementById('chkRemember'); c.checked = true; c.dispatchEvent(new Event('change')); unmarkNotLeak('Elmwood'); });
+
+  // e. Mask selected: nothing selected, nothing to do; a selection asks first and lists what will happen; Cancel changes nothing.
+  await paste(page, INPUT);
+  await openList(page);
+  check('"Mask selected" is off until a value is ticked', await page.$eval('#leakBanner .lk-masksel', b => b.disabled));
+  await page.check('#leakBanner .lk-pair:has(.lk-val:text-is("Ksenia")) input.lk-sel');
+  await page.check('#leakBanner .lk-pair:has(.lk-val:text-is("Elmwood")) input.lk-sel');
+  check('…ticking two turns it on, with the count', await page.$eval('#leakBanner .lk-masksel', b => !b.disabled && /\(2\)/.test(b.textContent)));
+  const outC = await page.evaluate(() => outputArea.value);
+  await page.click('#leakBanner .lk-masksel');
+  const conf = await page.$eval('#leakBanner .lk-confirm', e => e.textContent);
+  check('…a click asks first, naming each value and its category, and changes nothing yet', /Ksenia/.test(conf) && /NAME/.test(conf) && /Elmwood/.test(conf) && /GEO/.test(conf)
+    && await page.evaluate(o => outputArea.value === o && !/Ksenia|Elmwood/.test(document.getElementById('customTerms').value), outC), conf);
+  await page.click('#leakBanner .lk-confirm .lk-confirm-no');
+  check('…Cancel: nothing changed', await page.evaluate(o => outputArea.value === o && !document.querySelector('#leakBanner .lk-confirm'), outC));
+  await page.click('#leakBanner .lk-masksel');
+  await page.click('#leakBanner .lk-confirm .lk-confirm-yes');
+  await page.waitForFunction(() => !/Ksenia|Elmwood/.test(document.getElementById('outputArea').value));
+  check('…confirmed: both go to the Watch List and are masked', await page.evaluate(() => /^Ksenia = NAME$/m.test(document.getElementById('customTerms').value) && /^Elmwood = GEO$/m.test(document.getElementById('customTerms').value)));
+  await page.click('#toast .t-action');
+  await page.waitForFunction(() => /Ksenia/.test(document.getElementById('outputArea').value) && /Elmwood/.test(document.getElementById('outputArea').value));
+  check('…Undo in the toast takes both back', await page.evaluate(() => !/Ksenia|Elmwood/.test(document.getElementById('customTerms').value)));
+
+  // e2. Review round 1: Undo puts back the custom-terms option Mask everywhere turned on, and a Watch List line in its place.
+  await page.evaluate(() => { document.getElementById('customTerms').value = 'Alpha = ORG\nKsenia = GEO\nBravo = ORG'; renderWatch(); document.getElementById('optCustom').checked = false; });
+  await paste(page, INPUT);
+  await openList(page);
+  await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("Ksenia")) .lk-mask');
+  await page.waitForFunction(() => !/Ksenia/.test(document.getElementById('outputArea').value));
+  await page.click('#leakBanner .lk-pair:has(.lk-val:text-is("Ksenia")) .lk-undo');
+  await page.waitForFunction(() => /Ksenia/.test(document.getElementById('outputArea').value));
+  const back = await page.evaluate(() => ({ terms: document.getElementById('customTerms').value, custom: document.getElementById('optCustom').checked }));
+  check('Undo: the Watch List is as it was, line in place, and the custom-terms option off again', back.terms === 'Alpha = ORG\nKsenia = GEO\nBravo = ORG' && back.custom === false, back);
+  await page.evaluate(() => { document.getElementById('customTerms').value = ''; renderWatch(); document.getElementById('optCustom').checked = true; });
+
+  // f. Hide for this paste changes nothing; a one-way value has no checkbox and no Not a leak (it is never saved).
+  const outD = await page.evaluate(() => outputArea.value);
+  check('the button says "Hide for this paste"', /Hide for this paste/.test(await page.$eval('#leakBanner .lk-x', e => e.textContent)));
+  await page.click('#leakBanner .lk-x');
+  check('"Hide for this paste" hides the panel and changes nothing', await page.evaluate(o => document.getElementById('leakBanner').hidden && outputArea.value === o, outD));
+  check('…and it stays hidden through a redraw of the same paste (review round 1)', await page.evaluate(() => { renderLeakBanner(); return document.getElementById('leakBanner').hidden; }));
+  await paste(page, 'ID number: 123456780');
+  await openList(page);
+  const idRow = await page.$eval('#leakBanner', e => { const p = [...e.querySelectorAll('.lk-pair')].find(x => /123456780/.test(x.textContent)); return p ? { sel: !!p.querySelector('.lk-sel'), nl: !!p.querySelector('.lk-notleak'), mask: !!p.querySelector('.lk-mask') } : null; });
+  check('a likely ID number: no checkbox, no Mask everywhere, no Not a leak', !!idRow && !idRow.sel && !idRow.nl && !idRow.mask, idRow);
+  check('review: no page errors', errors.length === 0, errors);
+  await ctx.close();
+}
+
 (async () => {
   const srv = await serveBuild(file);
   URL = srv.url;
@@ -370,6 +491,7 @@ async function preview(browser) {
     await banner(browser);
     await freeLimit(browser);
     await preview(browser);
+    await review(browser);
   } catch (e) {
     fail++; console.log('  FAIL crashed: ' + (e && e.stack || e));
   } finally {

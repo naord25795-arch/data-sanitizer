@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.15.28 (7 Dec 2026), the leak panel becomes a review panel
+
+At Naor's request, built by the leak-panel chat (`releases/1.15.28/NOTES.md`). A page release, not deployed; the engine is unchanged. Storage: the new key `sanitizer_notleak_v1` (approved by Naor, 7 Dec 2026).
+
+- **No change on a stray click**: a click on a listed value only locates it; Mask everywhere and Not a leak each have Undo (row and toast); rows keep their place during a paste.
+- **"Redact all" replaced** by ticking values and "Mask selected", which asks first and names each value; "Hide for this paste" changes nothing.
+- **"Not a leak"**: never listed again on this browser, managed in the panel's tab and in Rules → Not a leak; output and engine unchanged; never a one-way value.
+- **Less noise**: a short Watch List term inside an ordinary word is no longer a partial watch-term match; those matches are a folded "Low confidence" group.
+- **Tests**: leak-banner part 6 (29 checks); one independent review round, its two Undo bugs fixed.
+
 ## 1.15.27 (3 Dec 2026), ⌘/Ctrl+Shift+V copies again past the leak banner
 
 At Naor's request (the 1.15.26 stop was a regression for him), built by the SOC audit chat (`releases/1.15.27/NOTES.md`). A page release, deployed on 3 Dec 2026 at Naor's request; the engine is unchanged.

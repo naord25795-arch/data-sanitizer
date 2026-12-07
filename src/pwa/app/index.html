@@ -246,6 +246,44 @@
   .leak-banner .lk-mask{color:#ffb3b3;}
   .leak-banner .lk-mask:hover,.fp-leaks .lk-mask:hover{background:var(--red);color:#1a0808;border-color:var(--red);}
   .leak-banner .lk-more{font-size:11px;color:#ff9a9a;}
+  /* 1.15.28: the review panel: rows with their line, Mask everywhere and Not a leak apart, done rows in place, Mask selected asks first */
+  .leak-banner .lk-lowmsg{color:#e8c37a;}
+  .leak-banner .lk-masksel{font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:7px;border:0;background:var(--red);color:#1a0808;cursor:pointer;}
+  .leak-banner .lk-masksel:disabled{opacity:.35;cursor:default;}
+  .leak-banner .lk-x{font-size:11.5px;}
+  .leak-banner .lk-detail{max-height:320px;}
+  .leak-banner .lk-tabs{display:flex;gap:4px;border-bottom:1px solid rgba(239,106,106,.3);}
+  .leak-banner .lk-tab{background:none;border:0;border-bottom:2px solid transparent;color:#ffb3b3;opacity:.75;font-size:11.5px;font-weight:700;padding:4px 8px;cursor:pointer;}
+  .leak-banner .lk-tab[aria-selected="true"]{opacity:1;border-bottom-color:var(--red);}
+  .leak-banner .lk-tab .count{font-weight:400;opacity:.8;}
+  .leak-banner .lk-review{display:flex;flex-direction:column;gap:7px;}
+  .leak-banner .lk-grp{flex-direction:column;align-items:stretch;gap:2px;}
+  .leak-banner .lk-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 4px;border-radius:6px;}
+  .leak-banner .lk-row:hover{background:rgba(239,106,106,.08);}
+  .leak-banner .lk-row .lk-sel{margin:0;accent-color:var(--red);}
+  .leak-banner .lk-mid{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;}
+  .leak-banner .lk-row .lk-val::after{content:none;}
+  .leak-banner .lk-row .lk-val:hover{background:rgba(239,106,106,.28);color:#ffd9d9;border-color:rgba(239,106,106,.4);}
+  .leak-banner .lk-ctx{flex:1 1 100%;font-family:var(--mono);font-size:11px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .leak-banner .lk-acts{display:flex;gap:14px;}
+  .leak-banner .lk-notleak{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;border:1px solid transparent;background:transparent;color:#d9dde4;cursor:pointer;white-space:nowrap;}
+  .leak-banner .lk-notleak:hover{border-color:rgba(217,221,228,.45);}
+  .leak-banner .lk-done{opacity:.6;}
+  .leak-banner .lk-state{font-size:11px;color:#d9dde4;}
+  .leak-banner .lk-undo{background:none;border:0;color:#8fb3ff;text-decoration:underline;cursor:pointer;font-size:11px;padding:0 0 0 6px;}
+  .leak-banner .lk-lowtoggle{background:none;border:0;color:#e8c37a;font-size:11px;font-weight:700;text-align:left;cursor:pointer;padding:4px 0;}
+  .leak-banner .lk-confirm{border:1px solid var(--red);border-radius:8px;padding:8px 10px;background:rgba(239,106,106,.1);color:#ffd9d9;font-size:12px;}
+  .leak-banner .lk-confirm ul{margin:4px 0 8px;padding-left:18px;font-family:var(--mono);font-size:11.5px;}
+  .leak-banner .lk-confirm-btns{display:flex;gap:8px;}
+  .leak-banner .lk-confirm-yes{font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:7px;border:0;background:var(--red);color:#1a0808;cursor:pointer;}
+  .leak-banner .lk-confirm-no{font-size:11.5px;padding:4px 11px;border-radius:7px;border:1px solid rgba(239,106,106,.5);background:transparent;color:#ffb3b3;cursor:pointer;}
+  .lk-nl-head{font-size:11.5px;color:var(--text-dim);}
+  .lk-nl-filter{font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text);}
+  .lk-nl-list{display:flex;flex-direction:column;gap:2px;}
+  .lk-nl-row{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12px;padding:3px 2px;}
+  .lk-nl-val{font-family:var(--mono);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lk-nl-meta{color:var(--text-dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lk-nl-remove{font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text);cursor:pointer;}
   /* Files in and out (R11b): the notice over the panes, an opened file's report, a large file's preview */
   .real-tag{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--red);border:1px solid rgba(239,106,106,.45);border-radius:5px;padding:0 5px;margin-left:6px;}
   .file-notice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:9px 14px;border-radius:10px;font-size:12.5px;line-height:1.45;background:rgba(230,179,74,.13);border:1px solid rgba(230,179,74,.45);color:var(--text);}
@@ -1935,6 +1973,7 @@
         <div class="rules-tabs" role="tablist" aria-label="Rule type">
           <button type="button" class="rtab active" data-rtab="terms" role="tab" aria-selected="true">Custom terms <span class="count" id="rtCountTerms">0</span></button>
           <button type="button" class="rtab" data-rtab="allow" role="tab" aria-selected="false">Allowlist <span class="count" id="rtCountAllow">0</span></button>
+          <button type="button" class="rtab" data-rtab="notleak" role="tab" aria-selected="false" title="Values marked &quot;Not a leak&quot; in the leak panel">Not a leak <span class="count" id="rtCountNotLeak">0</span></button>
           <button type="button" class="rtab" data-rtab="domains" role="tab" aria-selected="false">Public domains <span class="count" id="rtCountDomains">0</span></button>
           <button type="button" class="rtab" data-rtab="hosts" role="tab" aria-selected="false">Host patterns <span class="count" id="rtCountHosts">0</span> <span class="lock" data-feature="hostpatterns"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>PRO</span></button>
         </div>
@@ -1947,6 +1986,10 @@
         <div class="rules-tabpanel" data-rtabpanel="allow" role="tabpanel" hidden>
           <div class="hint">Values here are always left untouched, even if a detector would catch them — e.g. public DNS <code>8.8.8.8</code>, your product name, a shared test host. One per line, case-insensitive, exact value.</div>
           <textarea id="allowList" spellcheck="false" placeholder="8.8.8.8&#10;1.1.1.1&#10;MyProduct&#10;example.com"></textarea>
+        </div>
+
+        <div class="rules-tabpanel" data-rtabpanel="notleak" role="tabpanel" hidden>
+          <div id="notLeakList" class="lk-nl-box"></div>
         </div>
 
         <div class="rules-tabpanel" data-rtabpanel="domains" role="tabpanel" hidden>
@@ -2300,7 +2343,7 @@
 
 // The app's version: the one number bumped by hand at each release. tools/release.sh writes it into app/version.json and,
 // as ENGINE_VERSION, into engine.js (tools/stamp-engine-version.js). Declared first, so the engine check below can read it.
-const APP_VERSION = '1.15.27';
+const APP_VERSION = '1.15.28';
 
 // The engine must have loaded (R8, 1.14.5), and be the one built with this page (R10b, 1.14.8). When engine.js did not load (a
 // request that failed on the first load after a deploy, before the file is cached), or is from another version (an older copy
@@ -3367,7 +3410,7 @@ function rerunUndoPoint(){
   const text = rawInput.value;
   if(appMode !== 'sanitize' || !engineWorkerUsable() || !(text.length > 200000 || (text.match(/\n/g)||[]).length > 2000)) return;
   const u = { engine: structuredClone(engineStateSnapshot()), cfg: collectConfig(), allowAdds: [...sessionAllowAdds], undo: undoStack.slice(),
-    expanded: [...expandedGroups], mergeSel: [...mergeSel], leakExpanded, catFilter, reviewQueue: reviewQueue.slice(), reviewIdx,
+    expanded: [...expandedGroups], mergeSel: [...mergeSel], leakExpanded, leak: leakPanelSnapshot(), catFilter, reviewQueue: reviewQueue.slice(), reviewIdx,
     registry: (() => { try{ return localStorage.getItem(TENANT_REGISTRY_KEY); }catch(e){ return null; } })(), quality: qualityUndoPoint() };
   _rerunUndo = u;
   setTimeout(() => { if(_rerunUndo === u) _rerunUndo = null; }, 0);
@@ -3377,7 +3420,7 @@ function restoreRerunUndo(u){
   applyConfig(u.cfg); try{ saveConfig(); }catch(e){}
   rebuildAllowSet(); markPrefixesDirty();
   sessionAllowAdds = new Set(u.allowAdds); undoStack = u.undo; expandedGroups = new Set(u.expanded); mergeSel = new Set(u.mergeSel);
-  leakExpanded = u.leakExpanded; catFilter = u.catFilter; reviewQueue = u.reviewQueue; reviewIdx = u.reviewIdx;
+  leakExpanded = u.leakExpanded; if(u.leak) leakPanelRestore(u.leak); catFilter = u.catFilter; reviewQueue = u.reviewQueue; reviewIdx = u.reviewIdx;
   try{ if(localStorage.getItem(TENANT_REGISTRY_KEY) !== u.registry){ if(u.registry == null) localStorage.removeItem(TENANT_REGISTRY_KEY); else localStorage.setItem(TENANT_REGISTRY_KEY, u.registry); } }catch(e){}
   try{ hideSelPopup(); hideTokenCardNow(); closeTokenMenu(); }catch(e){}
   refreshHighlight(); renderTable($('mapFilter').value);
@@ -4094,11 +4137,17 @@ function findLikelyMisses(text){
 function scanLeaks(text, opts){
   const withMisses = !(opts && opts.misses === false);
   const found = [], listed = new Set();
+  // 1.15.28 (Naor, 7 Dec 2026): what the analyst marked "Not a leak", and the allowlist, are never listed. The usage counts of the
+  // banner ({ misses: false }) still count what they counted before. The benchmark runs this function beside the engine, without the
+  // page (tests/benchmark.js): there the list and the partial-match check are absent, and the scan is the one before 1.15.28.
+  const notLeak = withMisses && typeof notLeakSet !== 'undefined' ? notLeakSet : null;
+  const worth = withMisses && typeof partialMatchWorthListing === 'function' ? partialMatchWorthListing : null;
   // miss: a group of the likely misses (R11c). Its values are those no earlier group lists already (an email listed whole).
   const push = (arr, label, fixOpt, prefix, miss) => {
     if(!arr || !arr.length) return;
     let vals = [...new Set(arr)];               // unique
     if(miss) vals = vals.filter(v => !listed.has(String(v).toLowerCase()));
+    if(notLeak) vals = vals.filter(v => { const l = String(v).toLowerCase(); return !notLeak.has(l) && !allowSet.has(l); });
     if(!vals.length) return;
     for(const v of vals) listed.add(String(v).toLowerCase());
     found.push({ label, count:vals.length, values:vals.slice(0, LEAK_MAX_SHOWN), more:Math.max(0, vals.length - LEAK_MAX_SHOWN), fixOpt, prefix, miss: !!miss });
@@ -4119,6 +4168,7 @@ function scanLeaks(text, opts){
   // ("acmeagent", "ACMEs" for a 4-letter "ACME") — the analyst decides, one click each.
   { const byPrefix = new Map();
     for(const w of watchLeftovers){
+      if(worth && !worth(w.value)) continue;   // 1.15.28: a short term inside an ordinary word
       if(!boundedTermRegex(w.value).test(text)) continue;         // no longer in the output
       if(!byPrefix.has(w.prefix)) byPrefix.set(w.prefix, []);
       byPrefix.get(w.prefix).push(w.value);
@@ -4153,58 +4203,345 @@ function scanOutputLeaks(){
   const out = (outputArea.value || '').split('\n──────────── FREE LIMIT')[0];
   return out.trim() ? scanLeaks(out) : [];
 }
+// The panel over the output (1.15.28, Naor, 7 Dec 2026; R11c before it). Nothing changes on a stray click: a click on a value only
+// locates it; "Mask everywhere" and "Not a leak" act on one value, each with Undo; several values are masked only through the
+// checkboxes and "Mask selected", which asks first and names each value. "Redact all" went away (it turned detectors on and saved every
+// partial watch-term match as a Watch List term). During one paste (one input) the rows keep their place: a value handled stays,
+// done, with its Undo, so the list never moves under the pointer. Partial watch-term matches are a folded "Low confidence" group.
+let leakPaste = { input: null, groups: [], done: new Map() };   // groups: [{ label, prefix, miss, values: [first-seen order] }]
+const leakSelected = new Map();                                // lower-case value -> { value, prefix }
+let leakConfirm = false, leakTab = 'review', leakLowOpen = false, leakHiddenFor = null;
+// A cancelled re-run in the worker puts the panel back with the rest (review round 1): its done rows, selection and question.
+function leakPanelSnapshot(){
+  return { input: leakPaste.input, groups: leakPaste.groups.map(g => Object.assign({}, g, { values: g.values.slice() })), done: new Map(leakPaste.done),
+    selected: new Map(leakSelected), confirm: leakConfirm, hidden: leakHiddenFor };
+}
+function leakPanelRestore(p){
+  leakPaste = { input: p.input, groups: p.groups, done: p.done };
+  leakSelected.clear(); for(const [k, v] of p.selected) leakSelected.set(k, v);
+  leakConfirm = p.confirm; leakHiddenFor = p.hidden;
+}
+const LEAK_LOW_LABEL = 'partial watch-term match';
+function leakNewPasteCheck(){
+  if(leakPaste.input === rawInput.value) return;
+  leakPaste = { input: rawInput.value, groups: [], done: new Map() };
+  leakSelected.clear(); leakConfirm = false; leakTab = 'review'; leakHiddenFor = null;
+}
+// The line the value stands on in the output, cut around it, for the row (text only, never HTML).
+function leakContext(v){
+  const out = outputArea.value || '';
+  const hit = wholeValueRegex(v).exec(out);
+  const at = hit ? hit.index : out.indexOf(v);
+  if(at < 0) return '';
+  const ls = out.lastIndexOf('\n', at) + 1, le = out.indexOf('\n', at);
+  let line = out.slice(ls, le < 0 ? out.length : le), off = at - ls;
+  if(line.length > 120){ const a = Math.max(0, off - 50); line = (a ? '…' : '') + line.slice(a, a + 120) + (a + 120 < line.length ? '…' : ''); }
+  return line.trim();
+}
+function leakCanMask(g){ return !(g.miss && ONE_WAY_LEAK_RE.test(g.prefix)); }
+function leakCanMarkNotLeak(g){ return !ONE_WAY_LEAK_RE.test(g.prefix); }   // a one-way value is never saved (docs/RULES.md rule 3)
+function leakCanSelect(g){ return leakCanMask(g) && !ONE_WAY_LEAK_RE.test(g.prefix); }   // a key asks on its own (Mask everywhere)
 function renderLeakBanner(scanned){
   const el = $('leakBanner'); if(!el) return;
   const found = Array.isArray(scanned) ? scanned : scanOutputLeaks();
   leakListed = found.reduce((n, f) => n + f.count, 0);
-  if(!found.length){ el.hidden = true; el.innerHTML = ''; return; }
-  const parts = found.map(f => '<b>' + f.count + '</b> ' + f.label + (f.count>1?'s':''));
-
+  leakNewPasteCheck();
+  // Merge into the paste's groups, keeping the first-seen order.
+  const live = new Map();
+  for(const f of found){
+    let g = leakPaste.groups.find(x => x.label === f.label && x.prefix === f.prefix);
+    if(!g){ g = { label: f.label, prefix: f.prefix, miss: f.miss, values: [] }; leakPaste.groups.push(g); }
+    for(const v of f.values){ if(!g.values.some(x => x.toLowerCase() === String(v).toLowerCase())) g.values.push(v); live.set(String(v).toLowerCase(), f); }
+    g.more = f.more;
+  }
+  for(const g of leakPaste.groups) if(!found.some(f => f.label === g.label && f.prefix === g.prefix)) g.more = 0;
+  for(const k of [...leakSelected.keys()]) if(!live.has(k)) leakSelected.delete(k);
+  const rowsOf = g => g.values.map(v => ({ v, low: String(v).toLowerCase() })).filter(r => live.has(r.low) || leakPaste.done.has(r.low));
+  const shown = leakPaste.groups.filter(g => rowsOf(g).length);
+  if(!shown.length && !notLeakItems.length){ el.hidden = true; el.innerHTML = ''; return; }
+  if(!shown.length && leakTab !== 'notleak'){ el.hidden = true; el.innerHTML = ''; return; }
+  // Hidden for this paste (review round 1: it stays hidden through a redraw; a new paste or the summary's link shows it again).
+  if(leakHiddenFor !== null && leakHiddenFor === rawInput.value){ el.hidden = true; el.innerHTML = ''; return; }
+  const high = found.filter(f => f.label !== LEAK_LOW_LABEL), low = found.filter(f => f.label === LEAK_LOW_LABEL);
+  const lowN = low.reduce((n, f) => n + f.count, 0);
+  const parts = high.map(f => '<b>' + f.count + '</b> ' + escHtml(f.label) + (f.count>1?'s':''));
+  const msg = parts.length ? 'Possible leak in output — ' + parts.join(', ') + ' left unmasked' + (lowN ? '' : '.')
+    : (lowN ? 'Nothing high-risk left in the output' : 'Nothing left to review in this paste.');
+  const lowMsg = lowN ? (parts.length ? ' · ' : ' — ') + '<span class="lk-lowmsg">' + lowN + ' low-confidence (partial watch-term match' + (lowN > 1 ? 'es' : '') + ')</span>.' : '';
+  const nSel = leakSelected.size;
   el.hidden = false;
   el.innerHTML =
     '<div class="lk-top">' +
-      '<span class="lk-msg"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Possible leak in output — ' + parts.join(', ') + ' left unmasked.</span>' +
+      '<span class="lk-msg"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> ' + msg + lowMsg + '</span>' +
       '<button class="lk-toggle" type="button" aria-expanded="' + leakExpanded + '">' + (leakExpanded ? 'Hide list ▲' : 'Show list ▾') + '</button>' +
-      '<button class="lk-fix" type="button" title="Turn on detection for these categories and re-sanitize. A likely miss has no detector: use Mask everywhere">Redact all</button>' +
-      '<button class="lk-x" type="button" title="Dismiss">✕</button>' +
+      '<button class="lk-masksel" type="button" title="Mask the ticked values everywhere: asks first and names each one"' + (nSel ? '' : ' disabled') + '>Mask selected' + (nSel ? ' (' + nSel + ')' : '') + '</button>' +
+      '<button class="lk-x" type="button" title="Hide this panel for this paste. Nothing changes.">Hide for this paste</button>' +
     '</div>' +
-    '<div class="lk-detail"' + (leakExpanded ? '' : ' hidden') + '></div>';
-
-  // Detail list — build with DOM so any characters in the values are safe. Each value: Locate, the value, and "Mask
-  // everywhere", which adds it to the Watch List with its category and sanitizes again (R11c).
-  const det = el.querySelector('.lk-detail');
-  found.forEach(f => {
+    '<div class="lk-detail"' + (leakExpanded ? '' : ' hidden') + '>' +
+      '<div class="lk-tabs" role="tablist">' +
+        '<button type="button" class="lk-tab" role="tab" data-tab="review" aria-selected="' + (leakTab === 'review') + '">To review</button>' +
+        '<button type="button" class="lk-tab" role="tab" data-tab="notleak" aria-selected="' + (leakTab === 'notleak') + '">Not a leak <span class="count">' + notLeakItems.length + '</span></button>' +
+      '</div>' +
+      '<div class="lk-review"' + (leakTab === 'review' ? '' : ' hidden') + '></div>' +
+      '<div class="lk-nl"' + (leakTab === 'notleak' ? '' : ' hidden') + '></div>' +
+    '</div>';
+  const rev = el.querySelector('.lk-review');
+  // The confirmation of Mask selected, above the rows: nothing changes until its button.
+  if(leakConfirm && nSel){
+    const c = document.createElement('div'); c.className = 'lk-confirm';
+    const h = document.createElement('div'); h.className = 'lk-confirm-head';
+    h.textContent = 'Mask ' + nSel + ' value' + (nSel > 1 ? 's' : '') + ' everywhere? Each goes to the Watch List and is masked in this and every later paste:';
+    c.appendChild(h);
+    const ul = document.createElement('ul');
+    for(const { value, prefix } of leakSelected.values()){ const li = document.createElement('li'); li.textContent = value + ' as ' + prefix; ul.appendChild(li); }
+    c.appendChild(ul);
+    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'lk-confirm-yes'; yes.textContent = 'Mask ' + nSel;
+    const no = document.createElement('button'); no.type = 'button'; no.className = 'lk-confirm-no'; no.textContent = 'Cancel';
+    yes.addEventListener('click', maskSelectedLeaks);
+    no.addEventListener('click', () => { leakConfirm = false; renderLeakBanner(); });
+    const bar = document.createElement('div'); bar.className = 'lk-confirm-btns'; bar.append(yes, no); c.appendChild(bar);
+    rev.appendChild(c);
+  } else leakConfirm = false;
+  const addGroup = (g, into) => {
     const grp = document.createElement('div'); grp.className = 'lk-grp';
     const lbl = document.createElement('span'); lbl.className = 'lk-lbl';
-    lbl.textContent = f.label + (f.count>1?'s':''); grp.appendChild(lbl);
-    // A one-way value of the likely misses (an ID number) is Locate only: it is never saved (docs/RULES.md rule 3; review round
-    // 1). The older "secret/key" group keeps its click as before 1.14.12, which asks first.
-    const locateOnly = f.miss && ONE_WAY_LEAK_RE.test(f.prefix);
-    f.values.forEach(v => grp.appendChild(leakItem(v, f.prefix, () => locateLeakValue(v), () => redactLeakValue(v, f.prefix), 'output', locateOnly)));
-    if(locateOnly){ const n = document.createElement('span'); n.className = 'lk-more'; n.textContent = 'Locate only: an ID number is never saved'; grp.appendChild(n); }
-    if(f.more > 0){ const m = document.createElement('span'); m.className = 'lk-more'; m.textContent = '+' + f.more + ' more'; grp.appendChild(m); }
-    det.appendChild(grp);
-  });
-
-  el.querySelector('.lk-toggle').onclick = () => { leakExpanded = !leakExpanded; renderLeakBanner(); };
-  // "Redact all" turns on the detectors of the categories found; the likely misses of R11c have none (Mask everywhere,
-  // one by one), so it shows only when a group has a detector or is a partial watch-term match.
-  const fixable = found.some(f => f.fixOpt);
-  const fixBtn = el.querySelector('.lk-fix');
-  if(!fixable) fixBtn.hidden = true;
-  fixBtn.onclick = () => {
-    rerunUndoPoint();   // R13d review round 2
-    found.forEach(f => { const cb = f.fixOpt && $(f.fixOpt); if(cb) cb.checked = true; });
-    // Partial watch-term matches aren't fixed by a toggle — add each whole word as its own term.
-    const partial = found.filter(f => f.label === 'partial watch-term match');
-    if(partial.length){
-      const seen = new Set();
-      for(const w of watchLeftovers){ const k = w.value.toLowerCase(); if(seen.has(k) || isReservedToken(w.value)) continue; seen.add(k); upsertWatchTerm(w.value, w.prefix, false); }
-      renderWatch();
-    }
-    saveConfig(); rerunSanitize();
+    const rows = rowsOf(g);
+    lbl.textContent = g.label + (rows.length>1?'s':''); grp.appendChild(lbl);
+    for(const r of rows) grp.appendChild(leakRow(r.v, g, leakPaste.done.get(r.low) || null, live.has(r.low)));
+    if(g.miss && ONE_WAY_LEAK_RE.test(g.prefix)){ const n = document.createElement('span'); n.className = 'lk-more'; n.textContent = 'Locate only: an ID number is never saved'; grp.appendChild(n); }
+    if(g.more > 0){ const m = document.createElement('span'); m.className = 'lk-more'; m.textContent = '+' + g.more + ' more'; grp.appendChild(m); }
+    into.appendChild(grp);
   };
-  el.querySelector('.lk-x').onclick = () => { el.hidden = true; };
+  for(const g of shown) if(g.label !== LEAK_LOW_LABEL) addGroup(g, rev);
+  const lows = shown.filter(g => g.label === LEAK_LOW_LABEL);
+  if(lows.length){
+    const n = lows.reduce((a, g) => a + rowsOf(g).length, 0);
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'lk-lowtoggle'; t.setAttribute('aria-expanded', String(leakLowOpen));
+    t.textContent = (leakLowOpen ? '▾ ' : '▸ ') + 'Low confidence · ' + n + ' word' + (n > 1 ? 's' : '') + ' that hold a Watch List term';
+    t.addEventListener('click', () => { leakLowOpen = !leakLowOpen; renderLeakBanner(); });
+    rev.appendChild(t);
+    if(leakLowOpen) for(const g of lows) addGroup(g, rev);
+  }
+  if(!shown.length){ const e = document.createElement('div'); e.className = 'lk-more'; e.textContent = 'Nothing to review in this paste.'; rev.appendChild(e); }
+  renderNotLeakList(el.querySelector('.lk-nl'));
+  el.querySelector('.lk-toggle').onclick = () => { leakExpanded = !leakExpanded; renderLeakBanner(); };
+  el.querySelectorAll('.lk-tab').forEach(b => b.addEventListener('click', () => { leakTab = b.getAttribute('data-tab'); renderLeakBanner(); }));
+  el.querySelector('.lk-masksel').onclick = () => { if(!leakSelected.size) return; leakExpanded = true; leakTab = 'review'; leakConfirm = true; renderLeakBanner(); };
+  el.querySelector('.lk-x').onclick = () => { leakHiddenFor = rawInput.value; el.hidden = true; };
+}
+// One row of the panel: a checkbox, the value (a click locates it), the line it stands on, and its actions; a handled row says what
+// was done, with Undo.
+function leakRow(v, g, done, isLive){
+  const low = String(v).toLowerCase();
+  const row = document.createElement('div'); row.className = 'lk-pair lk-row' + (done ? ' lk-done' : '');
+  if(!done && isLive && leakCanSelect(g)){
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'lk-sel'; cb.checked = leakSelected.has(low);
+    cb.setAttribute('aria-label', 'Select “' + v + '”');
+    cb.addEventListener('change', () => {
+      if(cb.checked) leakSelected.set(low, { value: v, prefix: g.prefix }); else leakSelected.delete(low);
+      // Only the button changes (no redraw under the pointer); an open question is redrawn, as it names the values.
+      if(leakConfirm){ leakConfirm = false; renderLeakBanner(); return; }
+      const b = $('leakBanner') && $('leakBanner').querySelector('.lk-masksel'); const n = leakSelected.size;
+      if(b){ b.disabled = !n; b.textContent = 'Mask selected' + (n ? ' (' + n + ')' : ''); }
+    });
+    row.appendChild(cb);
+  } else { const sp = document.createElement('span'); sp.className = 'lk-sel-sp'; row.appendChild(sp); }
+  const mid = document.createElement('span'); mid.className = 'lk-mid';
+  const val = document.createElement('button'); val.type = 'button'; val.className = 'lk-val lk-locate' + (leakCanMask(g) ? '' : ' lk-only');
+  val.textContent = v; val.title = 'Locate it in the output (changes nothing)';
+  val.setAttribute('aria-label', 'Locate “' + v + '” in the output');
+  val.addEventListener('click', () => locateLeakValue(v));
+  mid.appendChild(val);
+  if(done){
+    const st = document.createElement('span'); st.className = 'lk-state';
+    st.textContent = done.kind === 'mask' ? 'Masked everywhere as ' + done.prefix : 'Marked not a leak';
+    const u = document.createElement('button'); u.type = 'button'; u.className = 'lk-undo'; u.textContent = 'Undo';
+    u.addEventListener('click', () => done.undo());
+    st.appendChild(u); mid.appendChild(st);
+  }
+  const ctx = leakContext(v);
+  if(ctx){ const c = document.createElement('span'); c.className = 'lk-ctx'; c.textContent = ctx; mid.appendChild(c); }
+  row.appendChild(mid);
+  if(!done && isLive){
+    const acts = document.createElement('span'); acts.className = 'lk-acts';
+    if(leakCanMask(g)){
+      const mask = document.createElement('button'); mask.type = 'button'; mask.className = 'lk-mask'; mask.textContent = 'Mask everywhere';
+      mask.title = 'Mask it everywhere as ' + g.prefix + ': adds “' + v + ' = ' + g.prefix + '” to the Watch List and sanitizes again (Undo in the row)';
+      mask.setAttribute('aria-label', 'Mask “' + v + '” everywhere as ' + g.prefix);
+      mask.addEventListener('click', () => redactLeakValue(v, g.prefix));
+      acts.appendChild(mask);
+    }
+    if(leakCanMarkNotLeak(g)){
+      const nl = document.createElement('button'); nl.type = 'button'; nl.className = 'lk-notleak'; nl.textContent = 'Not a leak';
+      nl.title = 'Not a leak: never list it again on this browser. The output does not change (Undo in the row; the list is under "Not a leak")';
+      nl.addEventListener('click', () => markNotLeak(v, g.label, g.prefix, true));
+      acts.appendChild(nl);
+    }
+    row.appendChild(acts);
+  }
+  return row;
+}
+// 1.15.28: a partial watch-term match is listed only when it may be the term glued to a word: the term written in capitals in it
+// (IRsoc, ONcall for "IR" or "ON"), or a digit in it. A short term inside an ordinary word (First, responder, personales) is not.
+function partialMatchWorthListing(run){
+  run = String(run || '');
+  if(/\d/.test(run)) return true;
+  if(run === run.toUpperCase() && typeof isEverydayForm === 'function' && isEverydayForm(run.toLowerCase())) return false;
+  const low = run.toLowerCase();
+  for(const t of parseCustomTerms(($('customTerms') || {}).value || '')){
+    const tl = String(t.term).toLowerCase();
+    if(tl.length < 2 || tl.length > run.length) continue;
+    for(let i = low.indexOf(tl); i !== -1; i = low.indexOf(tl, i + 1)){
+      const hit = run.substr(i, tl.length);
+      if(hit !== hit.toLowerCase() && hit === hit.toUpperCase()) return true;
+    }
+  }
+  return false;
+}
+// ---- "Not a leak" (1.15.28, approved by Naor, 7 Dec 2026): its own list, apart from the allowlist and the Watch List ----
+// A value marked "Not a leak" in the panel is never listed again; the engine and the output do not change. Kept under "Remember on
+// this browser" (sanitizer_notleak_v1: { v: 1, items: [{ value, label, prefix, at, src }] }), in this tab's memory otherwise. Never a
+// one-way value (docs/RULES.md rule 3).
+const NOTLEAK_KEY = 'sanitizer_notleak_v1';
+const NOTLEAK_MAX = 1000;
+let notLeakItems = [];
+let notLeakSet = new Set();
+function notLeakRebuild(){ notLeakSet = new Set(notLeakItems.map(x => String(x.value).toLowerCase())); const c = $('rtCountNotLeak'); if(c) c.textContent = notLeakItems.length; }
+function notLeakLoad(){
+  try{
+    const o = JSON.parse(localStorage.getItem(NOTLEAK_KEY) || 'null');
+    if(o && o.v === 1 && Array.isArray(o.items)) notLeakItems = o.items.filter(x => x && typeof x.value === 'string' && x.value.trim()).slice(-NOTLEAK_MAX);
+  }catch(e){}
+  notLeakRebuild();
+}
+function notLeakSave(){
+  if(!$('chkRemember') || !$('chkRemember').checked) return;
+  try{ localStorage.setItem(NOTLEAK_KEY, JSON.stringify({ v: 1, items: notLeakItems })); }catch(e){}
+}
+function notLeakRefresh(){
+  notLeakRebuild();
+  if(appMode === 'sanitize' && outputArea.value.trim()){ const l = scanOutputLeaks(); buildDetectSummary(l); renderLeakBanner(l); }
+  renderNotLeakList($('notLeakList'));
+}
+function markNotLeak(v, label, prefix, fromRow){
+  v = String(v).trim(); if(!v) return;
+  if(ONE_WAY_LEAK_RE.test(prefix || '')) return;
+  const low = v.toLowerCase();
+  if(!notLeakSet.has(low)){
+    notLeakItems.push({ value: v, label: String(label || ''), prefix: String(prefix || ''), at: Date.now(), src: 'leak panel' });
+    if(notLeakItems.length > NOTLEAK_MAX) notLeakItems = notLeakItems.slice(-NOTLEAK_MAX);
+  }
+  notLeakSave();
+  leakNewPasteCheck();
+  const undo = () => unmarkNotLeak(v, true);
+  leakPaste.done.set(low, { kind: 'notleak', prefix, undo });
+  leakExpanded = true;
+  notLeakRefresh();
+  if(fromRow){ const shown = v.length > 30 ? v.slice(0,30) + '…' : v; toast('"' + shown + '" is not a leak: it won’t be listed again. The output did not change.', true, { label: 'Undo', fn: undo }); }
+}
+function unmarkNotLeak(v, fromUndo){
+  const low = String(v).toLowerCase();
+  notLeakItems = notLeakItems.filter(x => String(x.value).toLowerCase() !== low);
+  notLeakSave();
+  const d = leakPaste.done.get(low); if(d && d.kind === 'notleak') leakPaste.done.delete(low);
+  notLeakRefresh();
+  if(fromUndo){ const shown = v.length > 30 ? v.slice(0,30) + '…' : v; toast('"' + shown + '" will be listed again when it shows up.'); }
+}
+// The list, in the panel's "Not a leak" tab and in Rules → Not a leak: each value, its category, when and where it was marked, Remove.
+function renderNotLeakList(box){
+  if(!box) return;
+  box.innerHTML = '';
+  const head = document.createElement('div'); head.className = 'lk-nl-head';
+  head.textContent = notLeakItems.length ? 'Values you marked "Not a leak": never listed in the leak panel again. The engine is not changed by this list.' : 'Nothing marked "Not a leak" yet. Mark a value in the leak panel over the output.';
+  box.appendChild(head);
+  if(!notLeakItems.length) return;
+  let filter = null;
+  if(notLeakItems.length > 8){
+    filter = document.createElement('input'); filter.type = 'search'; filter.className = 'lk-nl-filter'; filter.placeholder = 'Filter'; filter.setAttribute('aria-label', 'Filter the Not a leak list');
+    box.appendChild(filter);
+  }
+  const list = document.createElement('div'); list.className = 'lk-nl-list';
+  const draw = () => {
+    list.innerHTML = '';
+    const q = filter ? filter.value.trim().toLowerCase() : '';
+    for(const it of notLeakItems.slice().reverse()){
+      if(q && !String(it.value).toLowerCase().includes(q)) continue;
+      const r = document.createElement('div'); r.className = 'lk-nl-row';
+      const vv = document.createElement('span'); vv.className = 'lk-nl-val'; vv.textContent = it.value;
+      const meta = document.createElement('span'); meta.className = 'lk-nl-meta';
+      let when = ''; try{ when = new Date(it.at).toLocaleDateString(); }catch(e){}
+      meta.textContent = [it.label, when, it.src].filter(Boolean).join(' · ');
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'lk-nl-remove'; rm.textContent = 'Remove';
+      rm.title = 'Take it off the list: it is listed again when it shows up';
+      rm.addEventListener('click', () => unmarkNotLeak(it.value, false));
+      r.append(vv, meta, rm); list.appendChild(r);
+    }
+  };
+  if(filter) filter.addEventListener('input', draw);
+  draw(); box.appendChild(list);
+}
+// Mask selected (after its question): every ticked value into the Watch List, one run, one Undo for all.
+function maskSelectedLeaks(){
+  const items = [...leakSelected.values()];
+  leakConfirm = false;
+  if(!items.length){ renderLeakBanner(); return; }
+  rerunUndoPoint();
+  const did = [];
+  for(const { value, prefix } of items){
+    const before = leakMaskBefore(value);
+    if(!addLeakToWatchList(value, prefix)) break;
+    qualityCount('everywhere', prefix);
+    did.push({ value, prefix, before });
+  }
+  leakSelected.clear();
+  if(!did.length){ renderLeakBanner(); return; }
+  leakNewPasteCheck();
+  const undoAll = () => leakUndoMask(did);
+  for(const d of did) leakPaste.done.set(d.value.toLowerCase(), { kind: 'mask', prefix: d.prefix, undo: () => leakUndoMask([d]) });
+  leakExpanded = true;
+  if(appMode === 'sanitize' && rawInput.value.trim()) rerunSanitize(); else renderLeakBanner();
+  toast('Masked ' + did.length + ' value' + (did.length > 1 ? 's' : '') + ' everywhere — added to the Watch List.', true, { label: 'Undo', fn: undoAll });
+}
+// What Undo of a Mask everywhere puts back: the Watch List line the value had (none, or another category) and its allowlist line.
+function leakMaskBefore(val){
+  const low = String(val).toLowerCase();
+  const keyOf = l => { const t = l.trim(); const eq = t.lastIndexOf('='); return (eq > 0 ? t.slice(0, eq) : t).trim().replace(/\*$/, '').trim().toLowerCase(); };
+  const tl = $('customTerms').value.split(/\r\n|\r|\n/);
+  const ti = tl.findIndex(l => l.trim() && keyOf(l) === low);
+  const al = $('allowList'), alines = al ? al.value.split(/\r\n|\r|\n/) : [];
+  const ai = alines.findIndex(l => l.trim().toLowerCase() === low);
+  const oc = $('optCustom');
+  // Review round 1: the option Mask everywhere turns on, and what forgetValue() drops, go back too; a line goes back to its place.
+  return { line: ti >= 0 ? tl[ti] : null, idx: ti, allowLine: ai >= 0 ? alines[ai] : null, allowIdx: ai,
+    custom: oc ? oc.checked : true, ignored: ignoreSet.has(low), sessionAllow: sessionAllowAdds.has(low) };
+}
+function leakUndoMask(list){
+  rerunUndoPoint();
+  const ta = $('customTerms');
+  const keyOf = l => { const t = l.trim(); const eq = t.lastIndexOf('='); return (eq > 0 ? t.slice(0, eq) : t).trim().replace(/\*$/, '').trim().toLowerCase(); };
+  for(const { value, before } of list){
+    const low = String(value).toLowerCase();
+    const lines = ta.value.split(/\r\n|\r|\n/).filter(l => !(l.trim() && keyOf(l) === low));
+    if(before.line != null) lines.splice(Math.min(Math.max(0, before.idx), lines.length), 0, before.line);
+    ta.value = lines.join('\n');
+    markPrefixesDirty();
+    forgetValue(value, false);
+    if(before.allowLine != null){
+      const al = $('allowList');
+      if(al){ const a = al.value ? al.value.split(/\r\n|\r|\n/) : []; a.splice(Math.min(Math.max(0, before.allowIdx), a.length), 0, before.allowLine); al.value = a.join('\n'); }
+      if(before.sessionAllow) sessionAllowAdds.add(low);
+      rebuildAllowSet();
+    }
+    if(before.ignored) ignoreSet.add(low);
+    const d = leakPaste.done.get(low); if(d && d.kind === 'mask') leakPaste.done.delete(low);
+  }
+  // The custom-terms option goes back off when a Mask everywhere turned it on and no other value masked from the panel needs it.
+  const oc = $('optCustom');
+  if(oc && list.some(x => x.before.custom === false) && ![...leakPaste.done.values()].some(d => d.kind === 'mask')) oc.checked = false;
+  renderWatch(); updateRuleTabCounts(); saveConfig();
+  if(appMode === 'sanitize' && rawInput.value.trim()) rerunSanitize(); else renderLeakBanner();
+  const v = list.length === 1 ? '"' + (list[0].value.length > 30 ? list[0].value.slice(0,30) + '…' : list[0].value) + '" is' : list.length + ' values are';
+  toast('Undone: ' + v + ' readable again and out of the Watch List.');
 }
 // Jump to a leaked value's occurrence in the output without redacting it — so the analyst
 // can see it in context before deciding, rather than the leak list being redact-only.
@@ -4286,12 +4623,19 @@ function addLeakToWatchList(val, prefix){
 // Mask everywhere, from the banner over the output: into the Watch List, then sanitize again.
 function redactLeakValue(val, prefix){
   rerunUndoPoint();   // all or nothing when its re-run goes to the worker (R13d review round 2)
+  const before = leakMaskBefore(val);
   if(!addLeakToWatchList(val, prefix)) return;
   qualityCount('everywhere', prefix);                     // R18
   leakExpanded = true;                                    // keep the list open after re-sanitize
+  // 1.15.28: the row stays in place, done, with Undo (the toast has it too).
+  leakNewPasteCheck();
+  const d = [{ value: val, prefix, before }];
+  const undo = () => leakUndoMask(d);
+  leakPaste.done.set(String(val).toLowerCase(), { kind: 'mask', prefix, undo });
+  leakSelected.delete(String(val).toLowerCase());
   if(appMode === 'sanitize' && rawInput.value.trim()) rerunSanitize();   // re-runs renderLeakBanner with this value now gone
   const shown = val.length > 30 ? val.slice(0,30) + '…' : val;
-  toast('Masked "' + shown + '" everywhere as ' + prefix + ' — added to the Watch List.', true);
+  toast('Masked "' + shown + '" everywhere as ' + prefix + ' — added to the Watch List.', true, { label: 'Undo', fn: undo });
 }
 
 // ---- Detection summary ----
@@ -4359,7 +4703,7 @@ function buildDetectSummary(scanned){
   el.innerHTML = lead + chips + clearer;
   if(leakCount){
     const leadEl = el.querySelector('.lead.leaking');
-    if(leadEl) leadEl.addEventListener('click', () => { const lb = $('leakBanner'); if(lb && !lb.hidden) lb.scrollIntoView({behavior:'smooth', block:'nearest'}); });
+    if(leadEl) leadEl.addEventListener('click', () => { const lb = $('leakBanner'); if(lb && lb.hidden && leakHiddenFor !== null){ leakHiddenFor = null; renderLeakBanner(); } if(lb && !lb.hidden) lb.scrollIntoView({behavior:'smooth', block:'nearest'}); });
   }
 }
 
@@ -10820,6 +11164,7 @@ function switchRuleTab(name){
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   document.querySelectorAll('.rules-tabpanel').forEach(p=>{ p.hidden = p.getAttribute('data-rtabpanel') !== name; });
+  if(name === 'notleak') renderNotLeakList($('notLeakList'));
 }
 document.querySelectorAll('.rtab').forEach(b=> b.addEventListener('click', ()=> switchRuleTab(b.getAttribute('data-rtab'))));
 updateRuleTabCounts();
@@ -10829,8 +11174,8 @@ updateRuleTabCounts();
 OPT_IDS.forEach(id=> $(id).addEventListener('change', ()=>{ $('profileSelect').value=''; updateOptMeta(); saveConfig(); autoSanitize(); }));
 $('chkPersist').addEventListener('change', saveConfig);
 $('chkRemember').addEventListener('change', ()=>{
-  if($('chkRemember').checked){ saveConfig(); qualitySave(); toast('Settings will be remembered on this browser.'); }
-  else { try{ localStorage.removeItem(CFG_KEY); localStorage.removeItem(QUALITY_KEY); }catch(e){} toast('Stopped remembering settings on this browser.'); }   // R18: the meter's counts too (kept in memory for this tab)
+  if($('chkRemember').checked){ saveConfig(); qualitySave(); notLeakSave(); toast('Settings will be remembered on this browser.'); }
+  else { try{ localStorage.removeItem(CFG_KEY); localStorage.removeItem(QUALITY_KEY); localStorage.removeItem(NOTLEAK_KEY); }catch(e){} toast('Stopped remembering settings on this browser.'); }   // R18: the meter's counts too (kept in memory for this tab)
 });
 // also save after watch add/remove & manual sanitize (they mutate #customTerms without an input event)
 ['btnWatchAdd'].forEach(id=> $(id).addEventListener('click', ()=> setTimeout(saveConfig,0)));
@@ -11718,6 +12063,7 @@ $('btnMapCollapse').addEventListener('click', ()=> setMapCollapsed(!document.bod
 setCustomPanel(false);
 setOptionsPanel(false);
 loadConfig();          // restore saved rules/settings for this browser
+notLeakLoad();         // 1.15.28: the values marked "Not a leak" in the leak panel
 loadUsage();           // restore today's free-usage meter
 loadLicense();         // restore Pro state, then re-verify in the background
 validateLicense();
