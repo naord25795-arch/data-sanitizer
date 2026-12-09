@@ -549,7 +549,9 @@ async function part6(browser) {
   check('…and its Undo brings it back', (await page.evaluate(() => reportsTray.length)) >= 1);
   const dump = await page.evaluate(async () => {
     const parts = [];
-    for (let i = 0; i < localStorage.length; i++) parts.push(localStorage.getItem(localStorage.key(i)));
+    // Since 1.15.30 the Mistakes list keeps the blocks, and only them, under "Remember on this browser" (tests/mistakes.test.js): the
+    // tray itself writes nothing.
+    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i) !== 'sanitizer_mistakes_v1') parts.push(localStorage.getItem(localStorage.key(i)));
     for (let i = 0; i < sessionStorage.length; i++) parts.push(sessionStorage.getItem(sessionStorage.key(i)));
     parts.push(JSON.stringify(await histGetAll() || []));
     return parts.join('\n');

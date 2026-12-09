@@ -41,6 +41,10 @@ const steps = [
   // Report a miss (the block, the look-alikes, the guard, the reports tray).
   ['daily use (PWA)', ['tests/daily-use.test.js', 'src/pwa/app/index.html']],
   ['report a miss (PWA)', ['tests/report-miss.test.js', 'src/pwa/app/index.html']],
+  // Since 1.15.30: the Mistakes list (Naor, 7 Dec 2026) and the leak panel of the suite's brief of 7 Dec (counts, group actions, folding),
+  // and one Data Sanitizer tab (the same brief): the newest tab takes over, unsaved work stays where it is.
+  ['mistakes list (PWA)', ['tests/mistakes.test.js', 'src/pwa/app/index.html']],
+  ['one tab (PWA)', ['tests/one-tab.test.js', 'src/pwa/app/index.html']],
   ['version and update notice (PWA)', ['tests/version.test.js', 'src/pwa/app/index.html']],
   ['byte-identical baseline (PWA and Node)', ['tests/baseline.test.js', 'src/pwa/app/index.html']],
   // Since 1.15.4 (release R13d): a huge paste without a freeze. The engine in a Web Worker gives the page's bytes and mapping (the whole

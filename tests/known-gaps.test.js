@@ -87,6 +87,8 @@ async function showCases(page, settings) {
 async function sameProfileTab(ctx, errors, onDialog) {
   for (let i = 0; i < 15; i++) {
     const t = await ctx.newPage();
+    // Two tabs of one profile on purpose: the one-tab hand-over (1.15.30, tests/one-tab.test.js) is left out of this one.
+    await t.addInitScript(() => { try { delete window.BroadcastChannel; } catch (e) {} });
     t.on('pageerror', e => errors.push(String(e)));
     if (onDialog) t.on('dialog', onDialog);
     await t.setViewportSize({ width: 1400, height: 900 });

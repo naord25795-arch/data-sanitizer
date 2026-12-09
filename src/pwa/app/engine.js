@@ -10,7 +10,7 @@
 
 // The version of this engine (R10b, 1.14.8). Never edited by hand: tools/stamp-engine-version.js writes it from APP_VERSION in
 // index.html (tools/release.sh and tests/run-all.js run it first). The page refuses to run with an engine of another version.
-const ENGINE_VERSION = '1.15.28';
+const ENGINE_VERSION = '1.15.30';
 
 // ---- Mapping state (deterministic) ----
 // key = lowercased original value, value = { token, category, prefix, css, displayOriginal }
@@ -2302,7 +2302,13 @@ function windowsAppsSpans(text){
 function customerNameLabels(text){
   const labels = new Set();
   let m; const re = /(?<![A-Za-z0-9.\-])([A-Za-z0-9][A-Za-z0-9\-]{2,62})\.(?:[A-Za-z0-9\-]+\.)*[A-Za-z]{2,24}(?![A-Za-z0-9\-])/g;
-  while((m = re.exec(text)) !== null){ labels.add(m[1].toLowerCase()); labels.add(m[1].toLowerCase().split('-')[0]); }
+  while((m = re.exec(text)) !== null){
+    labels.add(m[1].toLowerCase()); labels.add(m[1].toLowerCase().split('-')[0]);
+    // The label before the domain's ending too (portal.contoso.example: "contoso"; contoso.co.uk), as a customer's site is written
+    // (the suite's brief of 8 Dec 2026: "Login page: portal.contoso.example" beside "MTE Alert (Contoso)").
+    const l = m[0].toLowerCase().split('.'), cut = l.length >= 3 && l[l.length - 1].length === 2 && /^(?:co|com|org|net|gov|ac|edu|ltd|plc)$/.test(l[l.length - 2]) ? 3 : 2;
+    if(l.length > cut) labels.add(l[l.length - cut]);
+  }
   const du = /(?:^|[\s="',(\[{:;>|])([A-Za-z][A-Za-z0-9\-]{1,14})\\{1,2}[A-Za-z0-9._$\-]/g;
   while((m = du.exec(text)) !== null) labels.add(m[1].toLowerCase());
   const head = /(?<![A-Za-z0-9_\-])([a-z][a-z0-9]{3,})[-_][a-z0-9]/g;
@@ -2338,6 +2344,15 @@ function redactOrgBrands(text, brands){
     const next = [...nexts].map(escapeRegExp).join('|');
     if(prose){ const re = new RegExp('(?<![\\p{L}\\p{N}_.@\\\\/\\-])' + escapeRegExp(b) + '(?![\\p{L}\\p{N}_@\\\\/\\-]|\\.[\\p{L}\\p{N}]|[ \\t]+(?:' + next + ')(?![\\p{L}\\p{N}]))', 'gu');
     out = replaceOutsideTokens(out, re, m => tokenFor(m, 'ORG_NAME')); }
+    // Glued by an underscore to a word, as a requester's or a monitor's name and a group's name write the customer
+    // ("SocMonitor_Contoso", "Contoso_devices_keepalive", "SOC_CONTOSO_Alerts"; the suite's brief of 8 Dec 2026, items 3 and 5): the same
+    // token, in the brand's own spelling, in capitals or in small letters. Never in an address or a dotted name.
+    if(prose){
+      const sp = [b, b.toUpperCase(), b.toLowerCase()].map(escapeRegExp).join('|');
+      // A file's name may follow (SocMonitor_Contoso.log, as Contoso_Data.xlsx; independent review of 1.15.29), never a dotted name.
+      const glued = new RegExp('(?<=[\\p{L}\\p{N}]_)(?:' + sp + ')(?![\\p{L}\\p{N}@\\-]|\\.(?!' + FILE_EXT_RE.source.slice(2, -1) + '(?![\\p{L}\\p{N}]))[\\p{L}\\p{N}])|(?<![\\p{L}\\p{N}_.@\\\\/\\-])(?:' + sp + ')(?=_[\\p{L}\\p{N}])(?![\\w.\\-]*@)', 'gu');
+      out = replaceOutsideTokens(out, glued, m => { const t = tokenFor(b, 'ORG_NAME'); return t === b ? m : t; });
+    }
     // In small letters at the start of a path segment, joined to a word by a dash or an underscore.
     // Also capitalised or in capitals at the start of a folder's name (\\fs01\Contoso_Data, C:\Data\CONTOSO-Export; review round 2).
     // Those two only where the paste shows the brand as the customer's (else C:\Data\Deutsche-Export would make "Deutsche" a token).
@@ -3108,6 +3123,14 @@ function readStructure(text){
     if(!d) return null;
     const cells = splitDelim(line, d);
     if(cells.length < 2 || cells.length > 60) return null;
+    // One name and a trailing comma in a query's list, one column per line, is a list item, never a header row ("    Country,"; Naor's
+    // KQL of 7 Dec 2026, 1.15.29): indented, or after a query line ("| project") or another list item. A one-column export
+    // ("Account," then its values, not indented) is still a table (independent review of 1.15.29).
+    if(cells.filter(c => c && c.trim()).length < 2){
+      if(/^[ \t]/.test(line)) return null;
+      let p = i - 1; while(p >= 0 && !clean(lines[p]).trim()) p--;
+      if(p >= 0 && /^[ \t]*\||,[ \t]*$/.test(clean(lines[p]))) return null;
+    }
     if(!cells.every(c => !c || (c.length <= 48 && isHeaderCell(c) || /^[\p{Lu}][\p{L}]*(?:[ _\-][\p{L}]+){0,4}$/u.test(c)))) return null;
     const cats = cells.map(dictColumnCat);
     if(!cats.some(Boolean) || cells.filter(c => c && isKnownColumn(c)).length < 1) return null;
@@ -8125,6 +8148,30 @@ function redactDefenderLinks(text, opt){
     (full, pre, id) => (isReservedToken(id) || containsToken(id) || !/[A-Za-z]/.test(id)) ? full : pre + tokenFor(id, 'GUID'));
   return replaceOutsideIocs(out, DEFENDER_NUM_RE, (full, pre, num) => pre + tokenFor(num, 'ID_REF'));
 }
+// ---- A vendor's link to the customer's organization ----
+// A threat-intel or a monitoring platform's link names the customer's account there by its number, and the alert, the incident or
+// the case of that account after it (the suite's brief of 8 Dec 2026, item 4: https://intel.threatplatform.example/org/48213/alerts/99812
+// in an MTE bundle's INDICATORS line): each number is an ID_REF, as a Defender incident's number, the host is left to the domain
+// passes. Only a number after an organization's own folder (/org/, /orgs/, /organization/, /tenant/, /customer/, /account/); a
+// year (/customers/2024/…) stays. A defanged indicator stays whole (rule 9).
+const VENDOR_ORG_LINK_RE = /(?:https?:\/\/|(?<![\w.\-\/@]))(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}(?::\d{1,5})?(?:\/[^\s"'<>?#\/]+)*?\/(?:orgs?|organi[sz]ations?|tenants?|customers?|accounts?)\/\d{4,12}(?=[\/?#\s"'<>,;)\]]|[.:!](?:\s|$)|$)[^\s"'<>,]*/gi;
+const YEAR_ID_RE = /^(?:19[89]\d|20\d\d)$/;   // a year in a link's path (/customers/2024/, /events/2024/12) is no id
+function redactVendorOrgLinks(text, opt){
+  if(!opt.guid || !/\/(?:orgs?|organi[sz]ations?|tenants?|customers?|accounts?)\/\d{4}/i.test(text)) return text;
+  return replaceOutsideIocs(text, VENDOR_ORG_LINK_RE, link => {
+    const tail = (link.match(/[.,;:!)\]]+$/) || [''])[0], body = link.slice(0, link.length - tail.length);   // a link ends before its sentence's mark
+    const q = body.search(/[?#]/), path = q < 0 ? body : body.slice(0, q), rest = (q < 0 ? '' : body.slice(q)) + tail;
+    let hit = false;
+    const out = path.replace(/(\/(orgs?|organi[sz]ations?|tenants?|customers?|accounts?)\/)(\d{4,12})(?=\/|$)/i, (m, pre, folder, id) => {
+      // An AWS account (twelve digits) is the cloud pass's CLOUD token, in its console's links as in its ARNs (independent review).
+      if(YEAR_ID_RE.test(id) || isReservedToken(id) || (/^accounts?$/i.test(folder) && id.length === 12)) return m;
+      hit = true; return pre + tokenFor(id, 'ID_REF');
+    });
+    if(!hit) return link;
+    // The account's alert, incident or case after it.
+    return out.replace(/(\/(?:alerts?|incidents?|cases?|investigations?|detections?|events?)\/)(\d{3,15})(?=\/|$)/gi, (m, pre, id) => isReservedToken(id) || YEAR_ID_RE.test(id) ? m : pre + tokenFor(id, 'ID_REF')) + rest;
+  });
+}
 // ---- Cortex XSIAM and ServiceNow references ----
 // The ids of the customer's own systems that a Runner-page ticket copies: XSIAM incident, case and alert
 // numbers, ServiceNow record numbers (SCTASK0012345) and sys_id values. Each XSIAM number is anchored by a
@@ -8235,7 +8282,9 @@ function redactCaseRefs(text, opt){
 // path, a "#", or an incident, case or alert label (Incident 123, Incident number: 123, IncidentNumber=123,
 // "ProviderIncidentId":"123", INCIDENT-123, caseId=123, אירוע 123), and before "-caseinfo". As for
 // every sweep, under 3 characters it does not run.
-const ID_REF_CONTEXT_SRC = '(?:' + DEFENDER_NUM_PATH + '|#\\s*|(?:\\b(?:provider[ _\\-]?)?(?:incident|case|alert)s?(?:[ _\\-]?(?:id|no|num|number))?\\.?|אירוע(?:\\s+מספר)?)["\'\\s:#=\\-]*)';
+// Since 1.15.29 also after an organization, tenant, customer or account word, for the number a vendor's link gave its token
+// (redactVendorOrgLinks(); independent review of 1.15.29: "Organization ID: 48213" beside "…/org/48213/…").
+const ID_REF_CONTEXT_SRC = '(?:' + DEFENDER_NUM_PATH + '|#\\s*|(?:\\b(?:provider[ _\\-]?)?(?:incident|case|alert|org|organi[sz]ation|tenant|customer|account)s?(?:[ _\\-]?(?:id|no|num|number))?\\.?|אירוע(?:\\s+מספר)?)["\'\\s:#=\\-]*)';
 function isIdRefNumber(k, info){ return !!info && info.prefix === 'ID_REF' && /^\d+$/.test(k); }
 // Regex source for the known incident numbers in their contexts, or '' when there are none. It
 // matches the number first and looks back after, so it costs nothing on the rest of the text.
@@ -8777,6 +8826,8 @@ function isSaasTenantHost(h){
   if(SERVICE_HOST_RE.test(h) || SAAS_SERVICE_LABEL_RE.test(m[1])) return false;
   return true;
 }
+// A line of a Kusto query: a pipe and an operator ("| project …", "| extend …"), as Sentinel and Defender's hunting write them.
+const KQL_OPERATOR_LINE_RE = /^[ \t]*\|[ \t]*(?:where|extend|project(?:-away|-keep|-rename|-reorder)?|summarize|order|sort|top|distinct|mv-expand|mv-apply|parse(?:-where)?|join|union|take|limit|render|make-series|evaluate|lookup|invoke|sample|serialize|count|as|filter)\b/i;
 
 // =====================================================================================
 // WATCH-LIST TERMS — boundary-safe, structure-aware matching
@@ -8904,6 +8955,14 @@ function fqdnNotDomainAt(str, off, m){
   // Code: a name of two labels right before "(" is a method call (`print(Path.home())`, the SOC audit of 30 Nov 2026, item 6).
   if(str.charAt(off + m.length) === '(' && /^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$/.test(m)) return true;
   if(fqdnNewEndingNotDomain(str, off, m)) return true;
+  // Query code: a column's property path in a function call, `tostring(InitiatedBy.app)`, `parse_json(DeviceDetail.app)` (Naor's KQL of
+  // 7 Dec 2026, 1.15.29): two labels, the first a column name in PascalCase with two humps or more, inside "(" … ")" or on a query line.
+  // A function's own "(" (a name character before it: never "(ContosoShop.com)" in prose), or a line of a query operator (never a
+  // markdown table's row; independent review of 1.15.29).
+  if(/^[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+\.[a-z]+$/.test(m) && /^[ \t]*[),]/.test(str.slice(off + m.length, off + m.length + 4))){
+    const ls = str.lastIndexOf('\n', off - 1) + 1;
+    if(/[A-Za-z0-9_]\($/.test(str.slice(Math.max(0, off - 2), off)) || KQL_OPERATOR_LINE_RE.test(str.slice(ls, off))) return true;
+  }
   const after = str.slice(off + m.length, off + m.length + 160);
   if(/\btype\.googleapis\.com\/$/i.test(str.slice(Math.max(0, off - 20), off)) && after.charAt(0) === '.' && FQDN_TYPE_TAIL_RE.test(after)) return true;
   return /\.domain$/i.test(m) && FQDN_SCHEMA_DOMAIN_KEY_RE.test(m) && str.charAt(off - 1) === '"' && /^"[ \t]*:/.test(after);
@@ -9671,6 +9730,54 @@ const TIDY_SPLIT_LABELS = [...new Set(TIDY_PAIR_LABELS.concat(['From', 'To', 'Cc
 const TIDY_PAIR_BY_HEAD = new Map();   // the pair labels by their first two letters, longest first (tidyGluedLabel())
 for(const k of TIDY_PAIR_LABELS){ const h = k.slice(0, 2).toLowerCase(); if(!TIDY_PAIR_BY_HEAD.has(h)) TIDY_PAIR_BY_HEAD.set(h, []); TIDY_PAIR_BY_HEAD.get(h).push(k); }
 const TIDY_SPLIT_SET = new Set(TIDY_SPLIT_LABELS.map(k => k.toLowerCase()));
+// A key glued to its value at the start of a line or of a table cell, as a leak alert's card and its table of found credentials copy
+// (the suite's brief of 8 Dec 2026, MTE tickets: "emailj.doe77@mail.example<TAB>domainmail.example<TAB>password…", "Login
+// pageportal.contoso.example", "Matched termportal.contoso.example"): the key, then the shape its value must have, whole, to the end of
+// the cell. Read glued, the value was a token of its own (USER_02 beside USER_03 for the same address) or a wrong type ("Login USER_01").
+const TIDY_CELL_HOST = '(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,24}(?::\\d{1,5})?(?:\\/[^\\s,;]*)?';
+const TIDY_CELL_ADDR = "[A-Za-z0-9][A-Za-z0-9._%+'\\-]{0,63}@(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,24}";
+const TIDY_CELL_SHAPES = {
+  host: new RegExp('^' + TIDY_CELL_HOST + '$'),
+  list: new RegExp('^' + TIDY_CELL_HOST + '(?:[ \\t]*[,;][ \\t]*' + TIDY_CELL_HOST + ')*$'),
+  url: new RegExp('^(?:(?:https?|hxxps?):\\/\\/\\S+|' + TIDY_CELL_HOST + ')$', 'i'),
+  addr: new RegExp('^' + TIDY_CELL_ADDR + '$'),
+  acct: new RegExp('^(?:' + TIDY_CELL_ADDR + '|(?=[^\\s]*[\\d._\\\\])[A-Za-z0-9][A-Za-z0-9._\\\\\\-]{2,63})$'),
+  any: /^\S{1,200}$/,
+};
+const TIDY_CELL_KEYS = [['customer entities', 'list'], ['customer entity', 'host'], ['matched terms', 'list'], ['matched term', 'host'],
+  ['leaked account', 'acct'], ['leaked email', 'addr'], ['login page', 'url'], ['login url', 'url'], ['username', 'acct'], ['password', 'any'],
+  ['e-mail', 'addr'], ['domain', 'host'], ['email', 'addr'], ['login', 'acct'], ['url', 'url']];
+// The glued keys of one line to mark: [{ at (in the line), sep }]. A cell is the line (after its lead) or a part of it between tabs.
+// A key of two words vouches for itself; a key of one word only beside a glued cell of another key on the same row (independent
+// review of 1.15.29: "urlscan.io" and "domaintools.com" on two rows, "urls.txt" and "passwords.txt" in a list), never on a file's name.
+// The separator is ": " (a field: a password after it is a secret), but a space where a cell of another kind follows on the row, since
+// a field reader takes the rest of the row into a domain's or an account's value ("domain: x.example<TAB>Combolist 2026").
+function tidyGluedCells(line){
+  const found = [];
+  const cells = line.split('\t');
+  let off = 0;
+  for(let c = 0; c < cells.length; off += cells[c].length + 1, c++){
+    // The first cell after the line's lead, or after a label of its own ("BOT table: emailj.doe77@…").
+    const cell = cells[c], lead = c ? (cell.match(/^[ ]*/) || [''])[0] : (cell.match(/^[ \t>*•·﻿-]*(?:\p{L}[\p{L}\d ]{0,30}:[ ]+)?/u) || [''])[0];
+    const body = cell.slice(lead.length).replace(/[ ]+$/, ''), low = body.toLowerCase();
+    for(const [key, shape] of TIDY_CELL_KEYS){
+      if(!low.startsWith(key) || body.length <= key.length) continue;
+      const a = body.charAt(key.length - 1), b = body.charAt(key.length), value = body.slice(key.length);
+      if(!/[A-Za-z]/.test(a) || !/[A-Za-z0-9*]/.test(b)) break;   // a separator after the key: not glued
+      if(TIDY_CELL_SHAPES[shape].test(value) && !(shape !== 'any' && FILE_EXT_RE.test(value.slice(value.lastIndexOf('.'))) && !value.includes('@')))
+        found.push({ c, at: off + lead.length + key.length, key, shape });
+      break;
+    }
+  }
+  if(!found.length) return found;
+  const words = new Set(found.filter(g => !g.key.includes(' ')).map(g => g.key));
+  const glue = new Set(found.map(g => g.c));
+  return found.filter(g => g.key.includes(' ') || words.size >= 2).map(g => {
+    let n = g.c + 1; while(n < cells.length && !cells[n].trim()) n++;
+    const last = n >= cells.length, nextGlued = glue.has(n);
+    return { at: g.at, sep: g.shape === 'addr' || g.shape === 'any' || last || nextGlued ? ': ' : ' ' };
+  });
+}
 // Where a field may start after a value whose line break was lost: capitalised words glued to a small letter, a digit or a closing
 // mark, then a colon or " - " ("ws01Public IP: …"). tidyPaste() keeps the ones that are a label of TIDY_SPLIT_LABELS, on a line that
 // starts with a field.
@@ -9858,10 +9965,12 @@ function tidyPaste(src){
       }
     }
     // A label glued to its value at the start of a line ("Device nameWS-FIN-07", "UserCONTOSO\jroe"): marked as a field (": ").
+    let gl = null;
     if(!/[\t{]/.test(line) && !/^\s*["<]/.test(line)){
-      const g = tidyGluedLabel(line);
-      if(g) glued.push({ at: start + g.at, kind: g.kind });
+      gl = tidyGluedLabel(line);
+      if(gl) glued.push({ at: start + gl.at, kind: gl.kind });
     }
+    if(!gl && !/^\s*["<{]/.test(line)) for(const g of tidyGluedCells(line)) add(start + g.at, 0, g.sep, 'pairs');
     // A lost line break between a value and the next field ("Host Name: ws01Public IP: 203.0.113.9User: jroe"): restored, as often as
     // it happens on the line. The line starts with a field; the value before the glued label holds no colon but one inside a time.
     if(!/\t/.test(line) && /[\p{L}\d)\]>"'’]\p{Lu}/u.test(line)){
@@ -10224,6 +10333,7 @@ function sanitizePipeline(text, settings){
   // 0a3) Azure portal deep links: tokenize each variable piece, keep the structure.
   out = redactAzurePortalLinks(out, opt);
   out = redactDefenderLinks(out, opt);
+  out = redactVendorOrgLinks(out, opt);   // a vendor's link to the customer's account there (the suite's brief of 8 Dec 2026, item 4)
   out = redactCaseRefs(out, opt);
   out = sweepIdRefs(out);
   out = redactQueryResourceIds(out);

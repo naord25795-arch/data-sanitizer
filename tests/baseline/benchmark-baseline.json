@@ -1,7 +1,7 @@
 {
  "note": "Benchmark baseline (docs/TESTS.md, \"Benchmark\"). Written by node tests/benchmark.js --update; say why in the release NOTES.md.",
- "version": "1.15.12",
- "engineSha256": "e58b8cc44ebe6bdbd7c89620d6c0ecdbb243cc2a5dc65cdaf8a8e972e4dc3389",
+ "version": "1.15.29",
+ "engineSha256": "80d86289d541d26aa9dca48541e26a4195b1075fe560017758a2a3cce295d8b0",
  "seed": 9,
  "cases": 1000,
  "tolerance": 0.005,
@@ -751,144 +751,152 @@
    "n": 160
   },
   "tidy.NAME.recall": {
-   "value": 0.967741935483871,
-   "n": 186
+   "value": 0.9244186046511628,
+   "n": 172
   },
   "tidy.NAME.precision": {
    "value": 1,
-   "n": 190
+   "n": 165
   },
   "tidy.NAME.consistency": {
    "value": 1,
-   "n": 58
+   "n": 51
   },
   "tidy.NAME.type": {
    "value": 1,
-   "n": 180
+   "n": 159
   },
   "tidy.USER.recall": {
-   "value": 0.8333333333333334,
-   "n": 180
+   "value": 0.8089171974522293,
+   "n": 157
   },
   "tidy.USER.precision": {
    "value": 1,
-   "n": 260
+   "n": 261
   },
   "tidy.USER.consistency": {
    "value": 1,
-   "n": 46
+   "n": 45
   },
   "tidy.USER.type": {
-   "value": 0.9333333333333333,
-   "n": 150
+   "value": 0.952755905511811,
+   "n": 127
   },
   "tidy.EMAIL.recall": {
    "value": 1,
-   "n": 120
+   "n": 140
+  },
+  "tidy.EMAIL.consistency": {
+   "value": 1,
+   "n": 17
   },
   "tidy.EMAIL.type": {
    "value": 1,
-   "n": 120
+   "n": 140
   },
   "tidy.HOST.recall": {
-   "value": 0.963855421686747,
-   "n": 166
+   "value": 0.92,
+   "n": 150
   },
   "tidy.HOST.precision": {
    "value": 1,
-   "n": 160
+   "n": 138
   },
   "tidy.HOST.consistency": {
    "value": 1,
-   "n": 62
+   "n": 56
   },
   "tidy.HOST.type": {
    "value": 1,
-   "n": 160
+   "n": 138
   },
   "tidy.DOMAIN.recall": {
    "value": 1,
-   "n": 60
+   "n": 121
   },
   "tidy.DOMAIN.precision": {
    "value": 1,
-   "n": 60
+   "n": 121
+  },
+  "tidy.DOMAIN.consistency": {
+   "value": 1,
+   "n": 17
   },
   "tidy.DOMAIN.type": {
    "value": 1,
-   "n": 60
+   "n": 121
   },
   "tidy.IP.recall": {
    "value": 1,
-   "n": 20
+   "n": 17
   },
   "tidy.IP.precision": {
    "value": 1,
-   "n": 20
+   "n": 17
   },
   "tidy.IP.type": {
    "value": 1,
-   "n": 20
+   "n": 17
   },
   "tidy.IP_INT.recall": {
    "value": 1,
-   "n": 20
+   "n": 17
   },
   "tidy.IP_INT.precision": {
    "value": 1,
-   "n": 20
+   "n": 17
   },
   "tidy.IP_INT.type": {
    "value": 1,
-   "n": 20
+   "n": 17
   },
   "tidy.GUID.recall": {
    "value": 1,
-   "n": 40
+   "n": 35
   },
   "tidy.GUID.precision": {
    "value": 1,
-   "n": 40
+   "n": 35
   },
   "tidy.GUID.type": {
    "value": 1,
-   "n": 40
+   "n": 35
   },
   "tidy.decoy.time": {
    "value": 1,
-   "n": 40
+   "n": 36
   },
   "tidy.decoy.button": {
    "value": 1,
-   "n": 20
+   "n": 18
   },
   "tidy.decoy.IOC IP": {
    "value": 1,
-   "n": 40
+   "n": 36
   },
   "tidy.decoy.Fixture 2 line": {
    "value": 1,
-   "n": 20
+   "n": 18
   },
   "tidy.decoy.alert title": {
    "value": 1,
-   "n": 20
+   "n": 18
   },
   "tidy.decoy.product name": {
    "value": 1,
-   "n": 20
+   "n": 18
   },
   "tidy.decoy.process name": {
    "value": 1,
-   "n": 80
+   "n": 68
   },
   "tidy.structure.restore": {
-   "value": 0.5142857142857142,
+   "value": 0.35714285714285715,
    "n": 140
   },
   "tidy.structure.restoreTokens": {
-   "value": 0.976,
-   "n": 750
+   "value": 0.9814323607427056,
+   "n": 754
   },
   "tidy.structure.restoreLate": {
    "value": 1,
@@ -896,7 +904,7 @@
   },
   "tidy.structure.around": {
    "value": 1,
-   "n": 750
+   "n": 754
   },
   "tidy.structure.aligned": {
    "value": 1,
@@ -1543,8 +1551,8 @@
  },
  "resolver": {
   "note": "The scores with the resolver of R15 on (node tests/benchmark.js --resolver --update).",
-  "version": "1.15.12",
-  "engineSha256": "e58b8cc44ebe6bdbd7c89620d6c0ecdbb243cc2a5dc65cdaf8a8e972e4dc3389",
+  "version": "1.15.29",
+  "engineSha256": "80d86289d541d26aa9dca48541e26a4195b1075fe560017758a2a3cce295d8b0",
   "gated": {
    "NAME.recall": {
     "value": 0.9671879791475008,
@@ -2287,144 +2295,152 @@
     "n": 160
    },
    "tidy.NAME.recall": {
-    "value": 0.967741935483871,
-    "n": 186
+    "value": 0.9244186046511628,
+    "n": 172
    },
    "tidy.NAME.precision": {
     "value": 1,
-    "n": 190
+    "n": 165
    },
    "tidy.NAME.consistency": {
     "value": 1,
-    "n": 58
+    "n": 51
    },
    "tidy.NAME.type": {
     "value": 1,
-    "n": 180
+    "n": 159
    },
    "tidy.USER.recall": {
-    "value": 0.8333333333333334,
-    "n": 180
+    "value": 0.8089171974522293,
+    "n": 157
    },
    "tidy.USER.precision": {
     "value": 1,
-    "n": 260
+    "n": 261
    },
    "tidy.USER.consistency": {
     "value": 1,
-    "n": 46
+    "n": 45
    },
    "tidy.USER.type": {
-    "value": 0.9333333333333333,
-    "n": 150
+    "value": 0.952755905511811,
+    "n": 127
    },
    "tidy.EMAIL.recall": {
     "value": 1,
-    "n": 120
+    "n": 140
+   },
+   "tidy.EMAIL.consistency": {
+    "value": 1,
+    "n": 17
    },
    "tidy.EMAIL.type": {
     "value": 1,
-    "n": 120
+    "n": 140
    },
    "tidy.HOST.recall": {
-    "value": 0.963855421686747,
-    "n": 166
+    "value": 0.92,
+    "n": 150
    },
    "tidy.HOST.precision": {
     "value": 1,
-    "n": 160
+    "n": 138
    },
    "tidy.HOST.consistency": {
     "value": 1,
-    "n": 62
+    "n": 56
    },
    "tidy.HOST.type": {
     "value": 1,
-    "n": 160
+    "n": 138
    },
    "tidy.DOMAIN.recall": {
     "value": 1,
-    "n": 60
+    "n": 121
    },
    "tidy.DOMAIN.precision": {
     "value": 1,
-    "n": 60
+    "n": 121
+   },
+   "tidy.DOMAIN.consistency": {
+    "value": 1,
+    "n": 17
    },
    "tidy.DOMAIN.type": {
     "value": 1,
-    "n": 60
+    "n": 121
    },
    "tidy.IP.recall": {
     "value": 1,
-    "n": 20
+    "n": 17
    },
    "tidy.IP.precision": {
     "value": 1,
-    "n": 20
+    "n": 17
    },
    "tidy.IP.type": {
     "value": 1,
-    "n": 20
+    "n": 17
    },
    "tidy.IP_INT.recall": {
     "value": 1,
-    "n": 20
+    "n": 17
    },
    "tidy.IP_INT.precision": {
     "value": 1,
-    "n": 20
+    "n": 17
    },
    "tidy.IP_INT.type": {
     "value": 1,
-    "n": 20
+    "n": 17
    },
    "tidy.GUID.recall": {
     "value": 1,
-    "n": 40
+    "n": 35
    },
    "tidy.GUID.precision": {
     "value": 1,
-    "n": 40
+    "n": 35
    },
    "tidy.GUID.type": {
     "value": 1,
-    "n": 40
+    "n": 35
    },
    "tidy.decoy.time": {
     "value": 1,
-    "n": 40
+    "n": 36
    },
    "tidy.decoy.button": {
     "value": 1,
-    "n": 20
+    "n": 18
    },
    "tidy.decoy.IOC IP": {
     "value": 1,
-    "n": 40
+    "n": 36
    },
    "tidy.decoy.Fixture 2 line": {
     "value": 1,
-    "n": 20
+    "n": 18
    },
    "tidy.decoy.alert title": {
     "value": 1,
-    "n": 20
+    "n": 18
    },
    "tidy.decoy.product name": {
     "value": 1,
-    "n": 20
+    "n": 18
    },
    "tidy.decoy.process name": {
     "value": 1,
-    "n": 80
+    "n": 68
    },
    "tidy.structure.restore": {
-    "value": 0.5142857142857142,
+    "value": 0.35714285714285715,
     "n": 140
    },
    "tidy.structure.restoreTokens": {
-    "value": 0.976,
-    "n": 750
+    "value": 0.9814323607427056,
+    "n": 754
    },
    "tidy.structure.restoreLate": {
     "value": 1,
@@ -2432,7 +2448,7 @@
    },
    "tidy.structure.around": {
     "value": 1,
-    "n": 750
+    "n": 754
    },
    "tidy.structure.aligned": {
     "value": 1,

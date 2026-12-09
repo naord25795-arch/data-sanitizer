@@ -375,6 +375,8 @@ async function part7(browser) {
   await sanitizeText(a, PASTE);
   await sanitizeText(a, 'Logon of CONTOSO\\mhadad on ws-fin-09');
   const b = await ctx.newPage();
+  // Two tabs of one profile on purpose: the one-tab hand-over (1.15.30, tests/one-tab.test.js) is left out of this one.
+  await b.addInitScript(() => { try { delete window.BroadcastChannel; } catch (e) {} });
   const errB = []; b.on('pageerror', e => errB.push(String(e)));
   b.__dialogs = []; b.__answer = true; b.on('dialog', async d => { b.__dialogs.push(d.message()); try { await d.accept(); } catch (e) {} });
   await b.goto(URL); await b.waitForFunction(() => typeof sanitize === 'function');

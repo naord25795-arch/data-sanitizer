@@ -955,6 +955,14 @@ const TIDY_SHAPES = {
       T`Description: Alert details:\\nUser: ${a.account(w + 'field after an escaped break')}\\nHost: ${c.host(0, w + 'field after an escaped break')}\\nSeverity: High\\n`,
       T`The user ${a.account(w + 'value before an escaped break')}\\nwas isolated on ${c.host(0, w + 'value before an escaped break')}\\r\\nContact ${p.full(w + 'name after an escaped break')}.\\n`,
       T`Process: ${D('process name', k.pick(PROCS))}\\nParent: ${D('process name', 'explorer.exe')}\\n\\tStatus: closed`]; },
+  // The suite's brief of 8 Dec 2026 (1.15.29): a leak alert's card rows and its table of found credentials, each key glued to its value.
+  'tidy: leak alert card': c => { const w = 'tidy: leak card: ', a = c.req;
+    const site = where => Object.assign(c.at('DOMAIN', 'portal.' + c.webDom, w + where, 'dom:portal'), { role: 'customer' });
+    return [
+      T`Login page: ${site('card row')}\n`,
+      T`Login page${site('card row glued')}\nMatched term${site('card row glued')}\n`,
+      T`email${a.email(w + 'table cell glued')}\tdomain${Object.assign(c.at('DOMAIN', c.webDom, w + 'table cell glued', 'dom:web'), { role: 'customer' })}\tpassword********\n`,
+      T`Leaked account: ${a.email(w + 'written plainly')}`]; },
 };
 const TIDY_SHAPE_NAMES = Object.keys(TIDY_SHAPES);
 function tidyCases(seed, n) {

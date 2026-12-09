@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.15.30 (8 Dec 2026), the Mistakes list; one Data Sanitizer tab
+
+At Naor's request, built by the leak-panel thread (`releases/1.15.30/NOTES.md`): part C of the leak-panel plan and the Zendesk SOC Suite's brief of 7 Dec 2026. A page release, not deployed; the engine is unchanged. Storage: the new key `sanitizer_mistakes_v1` (approved by Naor, 7 Dec 2026: the list is kept after the tab closes).
+
+- **The Mistakes list**: every mistake pointed out (Report a miss, Mask everywhere / Mask selected and Not a leak in the leak panel, "Should not be masked" and a re-tag on a token) in one list, with Export report (.txt) and Copy report. Synthetic blocks only, checked again by the guard at export; a false alarm's word only when ticked and confirmed. Each Undo takes its entry off.
+- **Token menu**: "Should not be masked" (Un-mask plus an entry) and "… and the N other <category> tokens" for a whole category, one entry, one Undo.
+- **Leak panel (the brief of 7 Dec)**: a count per value (×N) and per group, "Select all N" (ticks only) and "Not a leak for all N" (one Undo), the list folds once every row is decided, a Mistakes tab.
+- **One Data Sanitizer tab (the brief of 7 Dec)**: the newest tab takes over; an older tab hands over its cases' text and closes, or shows "Moved to your newer Data Sanitizer tab"; work not saved in Cases stays where it is. Inside the browser only (BroadcastChannel), nothing stored.
+- **Not built**: reporting a value through the feedback form (a network change, Naor's call); the export is the way to report.
+- **Tests**: tests/mistakes.test.js (75), tests/one-tab.test.js (27); one independent review round, its ten bugs and one risk fixed, each with a test.
+
+## 1.15.29 (8 Dec 2026), KQL column lists stay readable; the suite's MTE leaks
+
+At Naor's request, built by the leak-panel thread (`releases/1.15.29/NOTES.md`): part B of the leak-panel plan and the Zendesk SOC Suite's brief of 8 Dec 2026. An engine release, not deployed. No change to token formats, the header, interfaces or storage.
+
+- **KQL**: a `project`/`extend` list one column per line is no CSV header row (no more USER/GEO on column names); `tostring(InitiatedBy.app)` is no domain.
+- **Glued card rows and leak tables**: `Login pageportal…`, `Matched term…`, `emailj.doe77@…<TAB>domain…` are split in the paste cleanup, so each value gets the token it has elsewhere.
+- **The customer's short name glued by an underscore** (`SocMonitor_Contoso`, `Contoso_devices_keepalive`) is its ORG token; `portal.contoso.com` vouches for the name.
+- **A vendor's link to the customer's account**: the organization's and the alert's numbers are ID_REF (`/org/48213/alerts/99812`), also as references elsewhere.
+- **Tests**: fixture groups K and M (1346/1346 in Node), paste-cleanup cases, a benchmark shape; one independent review round, its four bugs and two risks fixed.
+
 ## 1.15.28 (7 Dec 2026), the leak panel becomes a review panel
 
 At Naor's request, built by the leak-panel chat (`releases/1.15.28/NOTES.md`). A page release, not deployed; the engine is unchanged. Storage: the new key `sanitizer_notleak_v1` (approved by Naor, 7 Dec 2026).

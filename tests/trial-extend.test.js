@@ -145,6 +145,8 @@ const statusHtml = page => page.$eval('#licStatus', e => e.innerHTML);
       check('the link starts the tour', await page.$('.tour-tip') !== null);
       check('no page errors', errors.length === 0, errors);
       const page2 = await ctx.newPage();
+      // The first visit's tab stays: the one-tab hand-over (1.15.30, tests/one-tab.test.js) is left out of this second tab.
+      await page2.addInitScript(() => { try { delete window.BroadcastChannel; } catch (e) {} });
       await page2.setViewportSize({ width: 1400, height: 900 });
       await page2.goto(URL);
       await page2.waitForFunction(() => typeof sanitize === 'function');

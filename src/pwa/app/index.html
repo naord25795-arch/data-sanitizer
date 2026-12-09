@@ -895,6 +895,8 @@
   #tokenMenu .tm-btns button{flex:1;font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text);cursor:pointer;}
   #tokenMenu .tm-btns button[data-act="unmask"]:hover{background:var(--red);border-color:var(--red);color:#1a0808;}
   #tokenMenu .tm-btns button:hover{background:var(--accent);border-color:var(--accent);color:#fff;}
+  #tokenMenu .tm-nm-all{font-size:11.5px;padding:4px 8px;border-radius:6px;border:1px dashed var(--border-strong);background:none;color:var(--text);cursor:pointer;text-align:left;}
+  #tokenMenu .tm-nm-all:hover{border-color:var(--accent);color:var(--accent);}
   #tokenMenu .tm-recat{font-size:10.5px;color:var(--text-dim);display:flex;flex-wrap:wrap;gap:4px;align-items:center;border-top:1px solid var(--border);padding-top:7px;}
   #tokenMenu .tm-recat span{text-transform:uppercase;letter-spacing:.5px;width:100%;}
   #tokenMenu .tm-recat button{font-size:11px;padding:3px 8px;border-radius:5px;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text);cursor:pointer;}
@@ -985,6 +987,48 @@
   #rptTray .rpt-item .rpt-state{font-size:10.5px;color:var(--text-dim);}
   #rptTray .rpt-item .rpt-btns{display:flex;gap:6px;justify-content:flex-end;}
   #rptTray .rpt-empty{font-size:11.5px;color:var(--text-dim);}
+  /* The Mistakes list (1.15.30): in its own panel and in the leak panel's Mistakes tab */
+  #btnMistakes .rpt-count{font-family:var(--mono);font-size:10.5px;font-weight:700;margin-left:3px;padding:0 5px;border-radius:9px;background:var(--bg);border:1px solid var(--border);}
+  #mkPanel{position:fixed;z-index:189;right:18px;bottom:18px;width:520px;max-width:calc(100vw - 24px);max-height:calc(100vh - 36px);overflow:auto;
+    background:var(--surface-pop);border:1px solid var(--border-strong);border-radius:12px;box-shadow:0 14px 38px rgba(0,0,0,.6);padding:11px 12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;}
+  #mkPanel .rp-head{display:flex;align-items:center;gap:8px;}
+  #mkPanel .rp-title{font-size:12.5px;font-weight:700;color:var(--text);}
+  #mkPanel .rv-x{margin-left:auto;background:none;border:0;color:var(--text-dim);font-size:15px;cursor:pointer;padding:0 3px;}
+  .mk-body{display:flex;flex-direction:column;gap:8px;color:var(--text);}
+  .mk-note{font-size:11.5px;color:var(--text);opacity:.85;line-height:1.45;}
+  .mk-list{display:flex;flex-direction:column;gap:6px;}
+  .mk-row{border:1px solid var(--border);border-radius:8px;padding:7px 9px;display:flex;flex-direction:column;gap:4px;background:var(--bg);}
+  .mk-row-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
+  .mk-kind{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:9px;border:1px solid var(--border-strong);white-space:nowrap;}
+  .mk-kind.k-leak{color:var(--red);border-color:var(--red);}
+  .mk-kind.k-fp,.mk-kind.k-alarm{color:var(--amber, #d99a2b);border-color:var(--amber, #d99a2b);}
+  .mk-kind.k-type,.mk-kind.k-split{color:var(--accent);border-color:var(--accent);}
+  .mk-val{font-family:var(--mono);font-size:12px;font-weight:600;word-break:break-all;}
+  .mk-sum{font-size:12px;color:var(--text);}
+  .mk-meta{font-size:11px;color:var(--text);opacity:.7;}
+  .mk-state.ok{color:var(--green);} .mk-state.warn{color:var(--amber, #d99a2b);}
+  .mk-row-btns{display:flex;gap:6px;justify-content:flex-end;align-items:center;flex-wrap:wrap;}
+  .mk-row-btns label{font-size:11.5px;display:inline-flex;gap:5px;align-items:center;margin-right:auto;}
+  .mk-body button{font-size:11.5px;padding:5px 10px;border-radius:7px;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text);cursor:pointer;}
+  .mk-body button.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .mk-body pre{margin:0;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:11px;line-height:1.45;background:var(--surface-pop);border:1px solid var(--border);border-radius:8px;padding:7px 8px;}
+  .mk-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;}
+  .mk-confirm{border:1px solid var(--accent);border-radius:8px;padding:8px 9px;display:flex;flex-direction:column;gap:6px;font-size:12px;}
+  .mk-confirm ul{margin:0;padding-left:18px;}
+  .leak-banner .lk-mk{color:var(--text);padding-top:4px;}
+  /* One Data Sanitizer tab (1.15.30): an older tab that could not close itself */
+  #tabMovedCover{position:fixed;inset:0;z-index:400;background:rgba(8,10,14,.92);display:flex;align-items:center;justify-content:center;}
+  #tabMovedCover[hidden]{display:none;}
+  #tabMovedCover .tmc-box{max-width:440px;padding:22px 24px;border-radius:14px;background:var(--surface-pop);border:1px solid var(--border-strong);display:flex;flex-direction:column;gap:10px;text-align:center;}
+  #tabMovedCover .tmc-title{font-size:16px;font-weight:700;color:var(--text);}
+  #tabMovedCover .tmc-sub{font-size:13px;color:var(--text);opacity:.85;line-height:1.5;}
+  #tabMovedCover .tmc-sub:empty{display:none;}
+  #tabMovedCover button{align-self:center;font-size:13px;padding:7px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;}
+  .leak-banner .lk-ghead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .leak-banner .lk-gcount{font-family:var(--mono);font-weight:700;margin-left:6px;padding:0 6px;border-radius:9px;background:rgba(239,106,106,.18);color:#ffd9d9;letter-spacing:0;}
+  .leak-banner .lk-gsel,.leak-banner .lk-gnl{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;border:1px solid rgba(217,221,228,.35);background:transparent;color:#d9dde4;cursor:pointer;}
+  .leak-banner .lk-gsel:hover,.leak-banner .lk-gnl:hover{border-color:rgba(217,221,228,.7);}
+  .leak-banner .lk-times{font-family:var(--mono);font-size:11px;font-weight:700;color:#ffb3b3;}
   /* Quality meter (R18): a small figure in the header and its detail */
   .q-meter{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;line-height:1.2;color:var(--text-dim);padding:3px 8px;border:1px solid var(--border);border-radius:20px;white-space:nowrap;background:none;cursor:pointer;}
   .q-meter:hover,.q-meter[aria-expanded="true"]{border-color:var(--accent);color:var(--text);}
@@ -2077,6 +2121,7 @@
         </button>
         <!-- The case's reports tray (R13c item 10): in the tab's memory only, never stored -->
         <button id="btnReports" type="button" hidden aria-expanded="false" aria-controls="rptTray" title="Reports of misses made in this case: synthetic &quot;Sanitizer:&quot; blocks, ready to copy">⚑ Reports <span class="rpt-count" id="rptCount">0</span></button>
+        <button id="btnMistakes" type="button" hidden aria-expanded="false" aria-controls="mkPanel" title="Every mistake you pointed out, kept on this browser: synthetic &quot;Sanitizer:&quot; blocks only, ready to export as one report">⚑ Mistakes <span class="rpt-count" id="mkCount">0</span></button>
         <span class="spacer" style="flex:1"></span>
         <label class="wrap-toggle" title="Prepend a short instruction telling the AI these are sanitized placeholder tokens to keep consistent, with Token notes: hints from name patterns (a domain controller, a service account…), never a real value"><input type="checkbox" id="chkPromptHeader" checked> <svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg><span>AI prompt header</span></label>
       </div>
@@ -2235,6 +2280,10 @@
       <button data-act="find">Find in table</button>
       <button data-act="unmask">Un-mask</button>
     </div>
+    <div class="tm-btns tm-nm">
+      <button data-act="notmasked" title="It should not be masked: readable again in this paste (as Un-mask) and on your Mistakes list, with a synthetic example to report">Should not be masked</button>
+    </div>
+    <button type="button" class="tm-nm-all" id="tmNmAll" data-act="notmasked-all" hidden></button>
     <div class="tm-recat"><span>Re-tag as</span>
       <div class="cat-menu" data-cat-menu="recat"></div>
     </div>
@@ -2281,6 +2330,12 @@
     <div id="rptList" class="rpt-list"></div>
     <div class="rp-note">In this tab's memory only: gone after a reload or a closed tab. Each block is checked again before it is copied.</div>
     <div class="rp-actions"><button type="button" id="btnRptCopyAll" class="primary">Copy all</button></div>
+  </div>
+
+  <!-- The Mistakes list (1.15.30): every mistake the analyst pointed out, look-alikes only, exported as one report -->
+  <div id="mkPanel" hidden role="dialog" aria-labelledby="mkTitle">
+    <div class="rp-head"><span class="rp-title" id="mkTitle">Mistakes to report</span><button type="button" class="rv-x" id="mkClose" title="Close (Esc)" aria-label="Close">✕</button></div>
+    <div id="mkBody" class="mk-body"></div>
   </div>
 
   <!-- Hover-inspection card for a token (Highlight mode) -->
@@ -2343,7 +2398,7 @@
 
 // The app's version: the one number bumped by hand at each release. tools/release.sh writes it into app/version.json and,
 // as ENGINE_VERSION, into engine.js (tools/stamp-engine-version.js). Declared first, so the engine check below can read it.
-const APP_VERSION = '1.15.28';
+const APP_VERSION = '1.15.30';
 
 // The engine must have loaded (R8, 1.14.5), and be the one built with this page (R10b, 1.14.8). When engine.js did not load (a
 // request that failed on the first load after a deploy, before the file is cached), or is from another version (an older copy
@@ -2736,9 +2791,10 @@ function removeMapping(key){
 function undoRemove(){
   rerunUndoPoint();   // all or nothing when its re-run goes to the worker (R13d review round 2)
   if(!undoStack.length){ toast('Nothing to undo.'); return; }
-  const { key, info } = undoStack.pop();
+  const { key, info, mistakeId } = undoStack.pop();
   ignoreSet.delete(key);
   if(info) mapping.set(key, info);
+  if(mistakeId && !undoStack.some(u => u.mistakeId === mistakeId) && typeof mistakeRemove === 'function') mistakeRemove(mistakeId);   // 1.15.30: "Should not be masked" undone
   refreshAfterMappingChange();
   toast('Undo — "' + (key.length>28?key.slice(0,28)+'…':key) + '" will be redacted again.');
 }
@@ -3427,6 +3483,7 @@ function restoreRerunUndo(u){
   { const l = scanOutputLeaks(); buildDetectSummary(l); renderLeakBanner(l); }
   renderReviewGutter(); if(reviewOpen) reviewRender(); updateOutputButtons();
   qualityRestoreUndo(u.quality);   // R18: the action's count goes back with the action
+  if(u.mistakes) mistakeDrop(u.mistakes);   // 1.15.30: so do the action's entries on the Mistakes list (independent review)
   scheduleAutosave();   // a save made during the run held the change: the case is saved again as it is now
 }
 // "Working…" on the button while a big run goes; returns what puts it back.
@@ -4238,6 +4295,11 @@ function leakContext(v){
   if(line.length > 120){ const a = Math.max(0, off - 50); line = (a ? '…' : '') + line.slice(a, a + 120) + (a + 120 < line.length ? '…' : ''); }
   return line.trim();
 }
+function leakOccurrences(v){
+  const re = new RegExp(wholeValueRegex(v).source, 'giu'), out = outputArea.value || '';   // as the panel groups values, letter case aside
+  let n = 0; while(re.exec(out) && n < 999) n++;
+  return n;
+}
 function leakCanMask(g){ return !(g.miss && ONE_WAY_LEAK_RE.test(g.prefix)); }
 function leakCanMarkNotLeak(g){ return !ONE_WAY_LEAK_RE.test(g.prefix); }   // a one-way value is never saved (docs/RULES.md rule 3)
 function leakCanSelect(g){ return leakCanMask(g) && !ONE_WAY_LEAK_RE.test(g.prefix); }   // a key asks on its own (Mask everywhere)
@@ -4258,10 +4320,13 @@ function renderLeakBanner(scanned){
   for(const k of [...leakSelected.keys()]) if(!live.has(k)) leakSelected.delete(k);
   const rowsOf = g => g.values.map(v => ({ v, low: String(v).toLowerCase() })).filter(r => live.has(r.low) || leakPaste.done.has(r.low));
   const shown = leakPaste.groups.filter(g => rowsOf(g).length);
-  if(!shown.length && !notLeakItems.length){ el.hidden = true; el.innerHTML = ''; return; }
-  if(!shown.length && leakTab !== 'notleak'){ el.hidden = true; el.innerHTML = ''; return; }
+  if(!shown.length && !(leakTab === 'notleak' && notLeakItems.length) && !(leakTab === 'mistakes' && mistakes.length)){ el.hidden = true; el.innerHTML = ''; return; }
   // Hidden for this paste (review round 1: it stays hidden through a redraw; a new paste or the summary's link shows it again).
   if(leakHiddenFor !== null && leakHiddenFor === rawInput.value){ el.hidden = true; el.innerHTML = ''; return; }
+  // 1.15.30 (7 Dec brief): once the last open row of the paste is decided, the list folds to its top line ("Show list" opens it).
+  const open = shown.reduce((n, g) => n + rowsOf(g).filter(r => live.has(r.low) && !leakPaste.done.has(r.low)).length, 0);
+  if(leakPaste.open > 0 && !open && leakPaste.done.size && leakTab === 'review') leakExpanded = false;
+  leakPaste.open = open;
   const high = found.filter(f => f.label !== LEAK_LOW_LABEL), low = found.filter(f => f.label === LEAK_LOW_LABEL);
   const lowN = low.reduce((n, f) => n + f.count, 0);
   const parts = high.map(f => '<b>' + f.count + '</b> ' + escHtml(f.label) + (f.count>1?'s':''));
@@ -4281,9 +4346,11 @@ function renderLeakBanner(scanned){
       '<div class="lk-tabs" role="tablist">' +
         '<button type="button" class="lk-tab" role="tab" data-tab="review" aria-selected="' + (leakTab === 'review') + '">To review</button>' +
         '<button type="button" class="lk-tab" role="tab" data-tab="notleak" aria-selected="' + (leakTab === 'notleak') + '">Not a leak <span class="count">' + notLeakItems.length + '</span></button>' +
+        '<button type="button" class="lk-tab" role="tab" data-tab="mistakes" aria-selected="' + (leakTab === 'mistakes') + '">Mistakes <span class="count">' + mistakes.length + '</span></button>' +
       '</div>' +
       '<div class="lk-review"' + (leakTab === 'review' ? '' : ' hidden') + '></div>' +
       '<div class="lk-nl"' + (leakTab === 'notleak' ? '' : ' hidden') + '></div>' +
+      '<div class="lk-mk mk-body"' + (leakTab === 'mistakes' ? '' : ' hidden') + '></div>' +
     '</div>';
   const rev = el.querySelector('.lk-review');
   // The confirmation of Mask selected, above the rows: nothing changes until its button.
@@ -4306,7 +4373,32 @@ function renderLeakBanner(scanned){
     const grp = document.createElement('div'); grp.className = 'lk-grp';
     const lbl = document.createElement('span'); lbl.className = 'lk-lbl';
     const rows = rowsOf(g);
-    lbl.textContent = g.label + (rows.length>1?'s':''); grp.appendChild(lbl);
+    lbl.textContent = g.label + (rows.length>1?'s':'');
+    const cnt = document.createElement('span'); cnt.className = 'lk-gcount'; cnt.textContent = rows.length; lbl.appendChild(cnt);
+    // 1.15.30 (7 Dec brief): bulk actions for the group's open rows. "Select all" only ticks (Mask selected still asks); "Not a leak for
+    // all" changes no output and has one Undo.
+    const openRows = rows.filter(r => live.has(r.low) && !leakPaste.done.has(r.low));
+    const head = document.createElement('div'); head.className = 'lk-ghead'; head.appendChild(lbl);
+    if(openRows.length > 1){
+      const selectable = leakCanSelect(g) ? openRows : [];
+      if(selectable.length){
+        const allOn = selectable.every(r => leakSelected.has(r.low));
+        const sa = document.createElement('button'); sa.type = 'button'; sa.className = 'lk-gsel'; sa.textContent = allOn ? 'Clear selection' : 'Select all ' + selectable.length;
+        sa.title = allOn ? 'Untick the rows of this group' : 'Tick every open row of this group: nothing changes until Mask selected, which asks first';
+        sa.addEventListener('click', () => {
+          for(const r of selectable){ if(allOn) leakSelected.delete(r.low); else leakSelected.set(r.low, { value: r.v, prefix: g.prefix, label: g.label }); }
+          leakConfirm = false; renderLeakBanner();
+        });
+        head.appendChild(sa);
+      }
+      if(leakCanMarkNotLeak(g)){
+        const na = document.createElement('button'); na.type = 'button'; na.className = 'lk-gnl'; na.textContent = 'Not a leak for all ' + openRows.length;
+        na.title = 'Mark every open row of this group "Not a leak": the output does not change (one Undo)';
+        na.addEventListener('click', () => markNotLeakMany(openRows.map(r => r.v), g));
+        head.appendChild(na);
+      }
+    }
+    grp.appendChild(head);
     for(const r of rows) grp.appendChild(leakRow(r.v, g, leakPaste.done.get(r.low) || null, live.has(r.low)));
     if(g.miss && ONE_WAY_LEAK_RE.test(g.prefix)){ const n = document.createElement('span'); n.className = 'lk-more'; n.textContent = 'Locate only: an ID number is never saved'; grp.appendChild(n); }
     if(g.more > 0){ const m = document.createElement('span'); m.className = 'lk-more'; m.textContent = '+' + g.more + ' more'; grp.appendChild(m); }
@@ -4324,6 +4416,7 @@ function renderLeakBanner(scanned){
   }
   if(!shown.length){ const e = document.createElement('div'); e.className = 'lk-more'; e.textContent = 'Nothing to review in this paste.'; rev.appendChild(e); }
   renderNotLeakList(el.querySelector('.lk-nl'));
+  if(leakTab === 'mistakes') renderMistakesInto(el.querySelector('.lk-mk'));
   el.querySelector('.lk-toggle').onclick = () => { leakExpanded = !leakExpanded; renderLeakBanner(); };
   el.querySelectorAll('.lk-tab').forEach(b => b.addEventListener('click', () => { leakTab = b.getAttribute('data-tab'); renderLeakBanner(); }));
   el.querySelector('.lk-masksel').onclick = () => { if(!leakSelected.size) return; leakExpanded = true; leakTab = 'review'; leakConfirm = true; renderLeakBanner(); };
@@ -4338,7 +4431,7 @@ function leakRow(v, g, done, isLive){
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'lk-sel'; cb.checked = leakSelected.has(low);
     cb.setAttribute('aria-label', 'Select “' + v + '”');
     cb.addEventListener('change', () => {
-      if(cb.checked) leakSelected.set(low, { value: v, prefix: g.prefix }); else leakSelected.delete(low);
+      if(cb.checked) leakSelected.set(low, { value: v, prefix: g.prefix, label: g.label }); else leakSelected.delete(low);
       // Only the button changes (no redraw under the pointer); an open question is redrawn, as it names the values.
       if(leakConfirm){ leakConfirm = false; renderLeakBanner(); return; }
       const b = $('leakBanner') && $('leakBanner').querySelector('.lk-masksel'); const n = leakSelected.size;
@@ -4352,6 +4445,8 @@ function leakRow(v, g, done, isLive){
   val.setAttribute('aria-label', 'Locate “' + v + '” in the output');
   val.addEventListener('click', () => locateLeakValue(v));
   mid.appendChild(val);
+  const times = isLive ? leakOccurrences(v) : 0;   // 1.15.30 (7 Dec brief): how many times it stands in the output
+  if(times > 1){ const n = document.createElement('span'); n.className = 'lk-times'; n.textContent = '\u00d7' + times; n.title = times + ' times in the output'; mid.appendChild(n); }
   if(done){
     const st = document.createElement('span'); st.className = 'lk-state';
     st.textContent = done.kind === 'mask' ? 'Masked everywhere as ' + done.prefix : 'Marked not a leak';
@@ -4368,7 +4463,7 @@ function leakRow(v, g, done, isLive){
       const mask = document.createElement('button'); mask.type = 'button'; mask.className = 'lk-mask'; mask.textContent = 'Mask everywhere';
       mask.title = 'Mask it everywhere as ' + g.prefix + ': adds “' + v + ' = ' + g.prefix + '” to the Watch List and sanitizes again (Undo in the row)';
       mask.setAttribute('aria-label', 'Mask “' + v + '” everywhere as ' + g.prefix);
-      mask.addEventListener('click', () => redactLeakValue(v, g.prefix));
+      mask.addEventListener('click', () => redactLeakValue(v, g.prefix, g.label));
       acts.appendChild(mask);
     }
     if(leakCanMarkNotLeak(g)){
@@ -4423,29 +4518,47 @@ function notLeakRefresh(){
   if(appMode === 'sanitize' && outputArea.value.trim()){ const l = scanOutputLeaks(); buildDetectSummary(l); renderLeakBanner(l); }
   renderNotLeakList($('notLeakList'));
 }
-function markNotLeak(v, label, prefix, fromRow){
+function markNotLeak(v, label, prefix, fromRow, batch){
   v = String(v).trim(); if(!v) return;
   if(ONE_WAY_LEAK_RE.test(prefix || '')) return;
   const low = v.toLowerCase();
   if(!notLeakSet.has(low)){
-    notLeakItems.push({ value: v, label: String(label || ''), prefix: String(prefix || ''), at: Date.now(), src: 'leak panel' });
+    // A time no other item has: a false alarm on the Mistakes list is tied to its item by it (independent review of 1.15.30).
+    const at = notLeakItems.reduce((t, x) => Math.max(t, (+x.at || 0) + 1), Date.now());
+    notLeakItems.push({ value: v, label: String(label || ''), prefix: String(prefix || ''), at, src: 'leak panel' });
     if(notLeakItems.length > NOTLEAK_MAX) notLeakItems = notLeakItems.slice(-NOTLEAK_MAX);
+    notLeakSet.add(low);
+    mistakeAlarm(v, label, prefix, at);   // 1.15.30: the panel's false alarm, on the Mistakes list
   }
   notLeakSave();
   leakNewPasteCheck();
   const undo = () => unmarkNotLeak(v, true);
   leakPaste.done.set(low, { kind: 'notleak', prefix, undo });
+  if(batch) return;
   leakExpanded = true;
   notLeakRefresh();
   if(fromRow){ const shown = v.length > 30 ? v.slice(0,30) + '…' : v; toast('"' + shown + '" is not a leak: it won’t be listed again. The output did not change.', true, { label: 'Undo', fn: undo }); }
 }
-function unmarkNotLeak(v, fromUndo){
+function unmarkNotLeak(v, fromUndo, batch){
   const low = String(v).toLowerCase();
+  const ats = new Set(notLeakItems.filter(x => String(x.value).toLowerCase() === low).map(x => x.at));
+  mistakeRemove(mistakes.filter(e => e.kind === 'alarm' && ats.has(e.nl)).map(e => e.id));
   notLeakItems = notLeakItems.filter(x => String(x.value).toLowerCase() !== low);
   notLeakSave();
   const d = leakPaste.done.get(low); if(d && d.kind === 'notleak') leakPaste.done.delete(low);
+  if(batch) return;
   notLeakRefresh();
   if(fromUndo){ const shown = v.length > 30 ? v.slice(0,30) + '…' : v; toast('"' + shown + '" will be listed again when it shows up.'); }
+}
+// "Not a leak for all" on a group (1.15.30, 7 Dec brief): every open row of it, one redraw, one Undo for all (each row keeps its own).
+function markNotLeakMany(values, g){
+  values = values.map(v => String(v).trim()).filter(Boolean);
+  if(!values.length || ONE_WAY_LEAK_RE.test(g.prefix || '')) return;
+  for(const v of values) markNotLeak(v, g.label, g.prefix, false, true);
+  leakExpanded = true;
+  notLeakRefresh();
+  const undoAll = () => { for(const v of values) unmarkNotLeak(v, false, true); notLeakRefresh(); toast(values.length + ' values will be listed again when they show up.'); };
+  toast(values.length + ' values are not a leak: they won\u2019t be listed again. The output did not change.', true, { label: 'Undo', fn: undoAll });
 }
 // The list, in the panel's "Not a leak" tab and in Rules → Not a leak: each value, its category, when and where it was marked, Remove.
 function renderNotLeakList(box){
@@ -4486,15 +4599,16 @@ function maskSelectedLeaks(){
   leakConfirm = false;
   if(!items.length){ renderLeakBanner(); return; }
   rerunUndoPoint();
-  const did = [];
-  for(const { value, prefix } of items){
+  const did = [], out = outputArea.value, raw = rawInput.value;
+  for(const { value, prefix, label } of items){
     const before = leakMaskBefore(value);
     if(!addLeakToWatchList(value, prefix)) break;
     qualityCount('everywhere', prefix);
-    did.push({ value, prefix, before });
+    did.push({ value, prefix, before, label });
   }
   leakSelected.clear();
   if(!did.length){ renderLeakBanner(); return; }
+  mistakesForMasked(did, out, raw);   // 1.15.30
   leakNewPasteCheck();
   const undoAll = () => leakUndoMask(did);
   for(const d of did) leakPaste.done.set(d.value.toLowerCase(), { kind: 'mask', prefix: d.prefix, undo: () => leakUndoMask([d]) });
@@ -4517,6 +4631,7 @@ function leakMaskBefore(val){
 }
 function leakUndoMask(list){
   rerunUndoPoint();
+  mistakeDrop(list.map(x => x.mistakeId).filter(Boolean));   // 1.15.30: off the Mistakes list (or never built)
   const ta = $('customTerms');
   const keyOf = l => { const t = l.trim(); const eq = t.lastIndexOf('='); return (eq > 0 ? t.slice(0, eq) : t).trim().replace(/\*$/, '').trim().toLowerCase(); };
   for(const { value, before } of list){
@@ -4621,15 +4736,16 @@ function addLeakToWatchList(val, prefix){
   return true;
 }
 // Mask everywhere, from the banner over the output: into the Watch List, then sanitize again.
-function redactLeakValue(val, prefix){
+function redactLeakValue(val, prefix, label){
   rerunUndoPoint();   // all or nothing when its re-run goes to the worker (R13d review round 2)
-  const before = leakMaskBefore(val);
+  const before = leakMaskBefore(val), out = outputArea.value, raw = rawInput.value;
   if(!addLeakToWatchList(val, prefix)) return;
   qualityCount('everywhere', prefix);                     // R18
   leakExpanded = true;                                    // keep the list open after re-sanitize
   // 1.15.28: the row stays in place, done, with Undo (the toast has it too).
   leakNewPasteCheck();
-  const d = [{ value: val, prefix, before }];
+  const d = [{ value: val, prefix, before, label }];
+  mistakesForMasked(d, out, raw);   // 1.15.30: a value the engine left readable, on the Mistakes list
   const undo = () => leakUndoMask(d);
   leakPaste.done.set(String(val).toLowerCase(), { kind: 'mask', prefix, undo });
   leakSelected.delete(String(val).toLowerCase());
@@ -5636,6 +5752,7 @@ document.addEventListener('keydown', e => {
     else if(!$('catPicker').hidden){ closeCatPicker(); }
     else if(!$('reportPanel').hidden){ closeReportPanel(); }
     else if(!$('rptTray').hidden){ closeReportsTray(); }
+    else if(!$('mkPanel').hidden){ closeMistakes(); }
     else if(!$('qualityPanel').hidden){ closeQualityPanel(); }
     else if(reviewOpen){ closeReviewMode(false); }
     else if(document.body.classList.contains('zen')){ toggleZen(false); }
@@ -5656,7 +5773,7 @@ const MOD = IS_MAC ? '⌘' : 'Ctrl';
 function shortcutBlockedByDialog(target){
   if(target && (target.isContentEditable || (target.closest && target.closest('[role="dialog"], [role="alertdialog"], dialog, .modal-backdrop')))) return true;
   if(document.querySelector('.modal-backdrop:not([hidden])')) return true;
-  return reviewOpen || ['reportPanel', 'rptTray', 'qualityPanel', 'catPicker', 'tokenMenu', 'selPopup'].some(id => { const el = $(id); return el && !el.hidden; });
+  return reviewOpen || ['reportPanel', 'rptTray', 'mkPanel', 'qualityPanel', 'catPicker', 'tokenMenu', 'selPopup'].some(id => { const el = $(id); return el && !el.hidden; });
 }
 const SHORTCUTS = [
   { keys:[MOD,'Enter'], lbl:'Sanitize / Restore (current mode)' },
@@ -6110,6 +6227,13 @@ function openTokenMenu(token, x, y, mark){
   const menu = $('tokenMenu'); if(!menu) return;
   collapseCategoryMenus(menu);
   $('tmTitle').textContent = token;
+  // 1.15.30: the other tokens of the same category in the output, for "… and the N other" (the 14 columns of a query).
+  const nmAll = $('tmNmAll');
+  if(nmAll){
+    const others = tokensLikeIn(token), info = mapping.get(keysForToken(token)[0] || '');
+    nmAll.hidden = !others.length;
+    if(others.length) nmAll.textContent = '\u2026 and the ' + others.length + ' other ' + (info ? info.category : '') + ' token' + (others.length === 1 ? '' : 's');
+  }
   menu.hidden = false;
   const w = menu.offsetWidth || 240, h = menu.offsetHeight || 120;
   menu.style.left = Math.max(8, Math.min(x, window.innerWidth - w - 10)) + 'px';
@@ -6135,13 +6259,14 @@ function tmUnmask(){
 }
 function tmRetag(newPrefix){
   rerunUndoPoint();   // all or nothing when its re-run goes to the worker (R13d review round 2)
-  const token = tmToken, keys = keysForToken(token); closeTokenMenu();
+  const token = tmToken, mk = tmMark, keys = keysForToken(token); closeTokenMenu();
   if(!keys.length) return;
   // A one-way value (SECRET, CARD, SSN, IBAN) lives in memory only. Re-tagging moves it into the
   // Watch List, which is saved, so ask first. Cancel changes nothing.
   if(keys.some(k => isOneWayCategory(mapping.get(k)))){
     if(!window.confirm('This value was detected as a secret. Changing its category saves it in the Watch List on this browser.')) return;
   } else if(!confirmOneWayTarget(newPrefix)) return;   // Secret, Card, SSN or IBAN chosen in a menu (R13c): asked the same way
+  const mkId = mistakeRetag(token, mk, newPrefix);   // 1.15.30: a wrong type, on the Mistakes list (from the output before the re-tag)
   qualityCount('retag', newPrefix);   // R18: a re-tag, counted by the category chosen
   keys.forEach(k => {
     const info = mapping.get(k); const orig = (info && info.displayOriginal) || k;
@@ -6151,7 +6276,7 @@ function tmRetag(newPrefix){
   $('optCustom').checked = true;
   renderWatch();
   refreshAfterMappingChange();
-  toast('Re-tagged ' + token + ' as ' + newPrefix + '.');
+  toast('Re-tagged ' + token + ' as ' + newPrefix + '.' + (mkId ? ' On your Mistakes list.' : ''));
 }
 $('outHighlight').addEventListener('click', (e)=>{
   const mk = e.target.closest('mark'); if(!mk) return;
@@ -6162,6 +6287,7 @@ $('tokenMenu').addEventListener('click', (e)=>{
   if(act){
     const a = act.getAttribute('data-act');
     if(a==='find') tmLocate(); else if(a==='unmask') tmUnmask();
+    else if(a==='notmasked') tmNotMasked(false); else if(a==='notmasked-all') tmNotMasked(true);
     else if(a==='report'){ const t = tmToken, mk = tmMark; closeTokenMenu(); if(t) openReportFromToken(t, mk); }
   }
   else if(recat){ tmRetag(recat.getAttribute('data-recat')); }
@@ -8783,12 +8909,13 @@ function upsertReport(s, r){
   const i = reportsTray.findIndex(x => x.id === e.id);
   if(i >= 0) reportsTray[i] = e; else reportsTray.push(e);
   s.entryId = e.id;
+  e.mistakeId = mistakeMirrorReport(s, r);   // 1.15.30: on the Mistakes list too
   renderReportsTray();
 }
 function removeReport(id){
   if(!id) return;
   const i = reportsTray.findIndex(x => x.id === id);
-  if(i >= 0){ reportsTray.splice(i, 1); renderReportsTray(); }
+  if(i >= 0){ const gone = reportsTray.splice(i, 1)[0]; if(gone && gone.mistakeId) mistakeRemove(gone.mistakeId); renderReportsTray(); }
 }
 // Copy: each block is checked again, against the case's real values now and those it was built with. A refused block is never
 // copied; when every block is refused, the clipboard is left as it was.
@@ -8822,6 +8949,362 @@ function renderReportsTray(){
 function openReportsTray(){ if(!reportsTray.length) return; $('rptTray').hidden = false; $('btnReports').setAttribute('aria-expanded', 'true'); renderReportsTray(); }
 function closeReportsTray(){ const t = $('rptTray'); if(t) t.hidden = true; const b = $('btnReports'); if(b) b.setAttribute('aria-expanded', 'false'); }
 $('btnReports').addEventListener('click', e => { e.stopPropagation(); if($('rptTray').hidden) openReportsTray(); else closeReportsTray(); });
+
+// ---- The Mistakes list (1.15.30) ----
+// Naor, 7 Dec 2026: "a clear list of where it errs (over-masking and misses), and at the end export one report to send you all the
+// mistakes"; kept after the tab closes (approved: "שתשמר גם אחרי הסגירה"). Every mistake the analyst points out goes in: a report of
+// Report a miss (the tray's entries join it), a value masked from the leak panel (the engine left it readable), a token marked "Should
+// not be masked" in the token menu (a false positive), a token re-tagged (a wrong type), a value marked "Not a leak" (the leak panel's
+// false alarm). Each entry keeps its synthetic "Sanitizer:" block only (look-alikes, checked by the guard), never a value of a case:
+// kept under "Remember on this browser" (sanitizer_mistakes_v1: { v: 1, items: [{ id, at, kind, source, summary, block, reproduces,
+// cause, version, nl, word }] }), in this tab's memory otherwise. The value an entry is about is shown from this tab's memory only
+// (mistakeSeen); a "Not a leak" entry shows its word from the Not a leak list (nl: the time it was marked there), and the report holds
+// that word only when the analyst ticks it and confirms the export.
+const MISTAKES_KEY = 'sanitizer_mistakes_v1';
+const MISTAKES_MAX = 500;
+const MISTAKE_KIND_TEXT = { leak: 'Missed', fp: 'Should not be masked', type: 'Wrong type', split: 'Two tokens', alarm: 'False alarm' };
+let mistakes = [];
+const mistakeSeen = new Map();   // entry id -> the value as this tab saw it (never saved)
+const mistakeGuard = new Map();  // entry id -> the case's values its block was checked against (never saved), as the tray keeps them
+let mistakeSeq = 0, mkConfirm = null, mkClearAsk = false;
+function mistakesLoad(){
+  try{
+    const o = JSON.parse(localStorage.getItem(MISTAKES_KEY) || 'null');
+    if(o && o.v === 1 && Array.isArray(o.items)) mistakes = o.items.filter(x => x && typeof x.id === 'string' && MISTAKE_KIND_TEXT[x.kind]).slice(-MISTAKES_MAX);
+  }catch(e){}
+}
+function mistakesSave(){
+  if(!$('chkRemember') || !$('chkRemember').checked || tabMoved) return;
+  try{ localStorage.setItem(MISTAKES_KEY, JSON.stringify({ v: 1, items: mistakes })); }catch(e){}
+}
+function mistakeNewId(){ return 'mistake-' + Date.now().toString(36) + '-' + (++mistakeSeq); }
+function mistakeUpsert(e, value){
+  const i = mistakes.findIndex(x => x.id === e.id);
+  if(i >= 0) mistakes[i] = Object.assign({}, mistakes[i], e, { at: mistakes[i].at }); else mistakes.push(e);
+  if(mistakes.length > MISTAKES_MAX) mistakes = mistakes.slice(-MISTAKES_MAX);
+  if(value != null) mistakeSeen.set(e.id, String(value));
+  mistakesSave(); renderMistakes();
+}
+function mistakeRemove(ids){
+  const set = new Set([].concat(ids || []));
+  if(!set.size) return;
+  const n = mistakes.length;
+  mistakes = mistakes.filter(x => !set.has(x.id));
+  for(const id of set){ mistakeSeen.delete(id); mistakeGuard.delete(id); }
+  if(mistakes.length !== n){ mistakesSave(); renderMistakes(); }
+}
+// An entry from a report of Report a miss, made without its panel: the same block, look-alikes and guard (buildMissReport()). `ctx` as
+// openReportPanel()'s; `out` and `raw` the panes the mistake was seen in (before the action that fixed it). Null when the value is not in
+// that output. A block the guard refuses is not kept: the entry then says so, with no example.
+function mistakeFromReport(ctx, source, out, raw, id){
+  const s = Object.assign({ seed: 0, expect: 'NAME', other: null, out: out == null ? outputArea.value : out, raw: raw == null ? rawInput.value : raw }, ctx);
+  let r = null;
+  try{ r = buildMissReport(s); }catch(err){ r = null; }
+  if(!r || !r.target) return null;
+  const e = { id: id || mistakeNewId(), at: Date.now(), kind: s.kind, source, version: APP_VERSION, reproduces: !!r.reproduces, cause: r.cause || null };
+  if(r.guard.ok){ e.block = r.block; e.summary = r.summary; mistakeGuard.set(e.id, r.real || []); }
+  else { e.block = ''; e.summary = MISTAKE_KIND_TEXT[s.kind] + ': no example could be written without a value of this case (use Report a miss on it, with another look-alike)'; }
+  return { entry: e, value: s.kind === 'leak' ? s.value : (s.token ? canonicalOriginal(s.token) : '') };
+}
+// The leak panel's false alarm: a value it listed that the analyst marked "Not a leak". The block names the list and the value's shape,
+// never the value; the word goes in only when the analyst ticks it (mistakeExportText()).
+function wordShape(v){
+  const t = String(v), letters = (t.match(/\p{L}/gu) || []).length, digits = (t.match(/\d/g) || []).length;
+  const kase = /^\p{Lu}+$/u.test(t.replace(/[^\p{L}]/gu, '')) ? 'in capitals' : /^\p{Lu}\p{Ll}/u.test(t) ? 'capitalised' : /\p{Lu}/u.test(t) ? 'mixed letter case' : 'in small letters';
+  const words = t.trim().split(/\s+/).length;
+  const everyday = typeof isEverydayForm === 'function' && /^\p{L}+$/u.test(t) && isEverydayForm(t.toLowerCase());
+  return (words > 1 ? words + ' words, ' : 'one word, ') + letters + ' letter' + (letters === 1 ? '' : 's') + (digits ? ' and ' + digits + ' digit' + (digits === 1 ? '' : 's') : '')
+    + ', ' + kase + (everyday ? ', an everyday word in the engine’s lists' : '');
+}
+function alarmBlock(v, label, prefix){
+  return ['Sanitizer: false alarm in the leak panel, ' + (label || 'a listed value'),
+    'App version: ' + APP_VERSION,
+    'Kind: the leak panel listed a value the analyst marked "Not a leak": the output was right to leave it readable',
+    'Listed as: ' + (label || 'a listed value') + (prefix && REPORT_KNOWN_PREFIXES.has(prefix) ? ' (' + prefix + ')' : ''),
+    'Value shape: ' + wordShape(v)].join('\n');
+}
+function mistakeAlarm(v, label, prefix, nlAt){
+  const e = { id: mistakeNewId(), at: Date.now(), kind: 'alarm', source: 'Leak panel: Not a leak', version: APP_VERSION, reproduces: true, cause: null,
+    block: alarmBlock(v, label, prefix), summary: 'False alarm: ' + (label || 'a listed value') + ' (' + wordShape(v) + ')', nl: nlAt || null, word: false };
+  mistakeUpsert(e, v);
+  return e.id;
+}
+// The word of a "Not a leak" entry, while it is known on this browser: this tab's memory, else the Not a leak list.
+function mistakeWord(e){
+  if(e.kind !== 'alarm') return null;
+  if(mistakeSeen.has(e.id)) return mistakeSeen.get(e.id);
+  const it = e.nl != null ? notLeakItems.find(x => x.at === e.nl) : null;
+  return it ? it.value : null;
+}
+// Entries built a little later, a few at a time, so the page keeps answering (Mask everywhere, Mask selected): each from the panes as they
+// were before the action. An Undo before then cancels its entry.
+const mistakeCancelled = new Set();
+var mistakeJobsPending = 0;   // entries still to build (a tab hands its work to a newer tab only when none is left)
+function mistakesBuildLater(jobs){
+  mistakeJobsPending += jobs.length;
+  const run = () => {
+    for(const j of jobs.splice(0, 2)){
+      mistakeJobsPending = Math.max(0, mistakeJobsPending - 1);
+      if(mistakeCancelled.delete(j.id)) continue;
+      let m = null; try{ m = mistakeFromReport(j.ctx, j.source, j.out, j.raw, j.id); }catch(e){}
+      if(m) mistakeUpsert(m.entry, m.value);
+    }
+    if(jobs.length) setTimeout(run, 0);
+  };
+  if(jobs.length) setTimeout(run, 0);
+}
+// An entry made by an action whose re-run goes to the worker: a cancelled run takes it off with the rest (restoreRerunUndo()).
+function mistakeNoteRerun(id){ if(id && _rerunUndo) (_rerunUndo.mistakes = _rerunUndo.mistakes || []).push(id); }
+function mistakeDrop(ids){
+  for(const id of [].concat(ids || [])) if(!mistakes.some(x => x.id === id)) mistakeCancelled.add(id);
+  mistakeRemove(ids);
+}
+// Mask everywhere and Mask selected in the leak panel: a value the engine left readable. A partial watch-term match is the analyst's own
+// term, not the engine's: no entry.
+function mistakesForMasked(list, out, raw){
+  const jobs = [];
+  for(const d of list){
+    if(d.label === LEAK_LOW_LABEL) continue;
+    const hit = wholeValueRegex(d.value).exec(out);
+    if(!hit) continue;
+    d.mistakeId = mistakeNewId(); mistakeNoteRerun(d.mistakeId);
+    jobs.push({ id: d.mistakeId, ctx: { kind: 'leak', value: d.value, pos: hit.index, expect: MENU_CATEGORIES.some(c => c.prefix === d.prefix) ? d.prefix : reportExpectGuess(d.value) }, source: 'Leak panel: Mask everywhere', out, raw });
+  }
+  mistakesBuildLater(jobs);
+}
+// The report: every entry's block, checked again by the guard against the open case's values (a block is never exported with one). The
+// words the analyst ticked go in as written.
+// `allowed`: the words the analyst confirmed for an export (lower case); without it, the block as the list shows it.
+function mistakeBlockText(e, allowed){
+  if(!e.block) return '';
+  let w = e.word ? mistakeWord(e) : null;
+  if(w && allowed && !allowed.has(w.toLowerCase())) w = null;
+  return e.block + (e.kind === 'alarm' ? '\n' + (w ? 'Word: ' + w + ' (included by the analyst)' : 'Word: left out') : '');
+}
+// The values the guard checks every block against: the open case's (its tokens' values, what the leak panel lists in the output) and
+// those this tab saw for the entries, with each entry's own from when it was built (in memory only).
+function mistakeGuardValues(){
+  const now = reportRealValues();
+  try{ if(outputArea.value.trim()) for(const f of scanOutputLeaks()) for(const v of f.values || []) now.add(String(v)); }catch(e){}
+  for(const v of mistakeSeen.values()) if(v) now.add(String(v));
+  for(const vs of mistakeGuard.values()) for(const v of vs) if(v) now.add(String(v));
+  return now;
+}
+function mistakesReportText(allowed){
+  allowed = allowed || new Set();
+  const now = mistakeGuardValues(), ok = [], left = [];
+  for(const e of mistakes){
+    const text = mistakeBlockText(e, allowed);
+    if(!text){ left.push(e); continue; }
+    let w = e.word ? mistakeWord(e) : null;
+    if(w && !allowed.has(w.toLowerCase())) w = null;
+    const vals = w ? new Set([...now].filter(v => String(v).toLowerCase() !== w.toLowerCase())) : now;
+    const g = guardReportBlock(w ? text.replace(/\nWord: [^\n]*$/, '') : text, vals, null, null);
+    (g.ok ? ok : left).push(g.ok ? text : e);
+  }
+  const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const head = ['Data Sanitizer mistakes report', 'App version: ' + APP_VERSION, 'Exported: ' + day,
+    'Mistakes: ' + ok.length + (left.length ? ' (' + left.length + ' left out: no example, or a value of the open case in it)' : ''),
+    'Every value in these blocks is a look-alike of the same class, never a value of a case; a line "Word:" holds a word the analyst chose to include.'].join('\n');
+  return { text: head + '\n\n' + ok.join('\n\n') + '\n', n: ok.length, left: left.length, day };
+}
+function mistakeWordsTicked(){ return mistakes.filter(e => e.word && mistakeWord(e)).map(e => mistakeWord(e)); }
+// `confirmed`: the words the analyst saw listed and confirmed; only those go in (a word ticked after the question does not).
+async function mistakesExport(how, confirmed){
+  if(!mistakes.length) return;
+  const words = mistakeWordsTicked();
+  if(words.length && !confirmed){ mkConfirm = { how, words }; renderMistakes(); return; }
+  mkConfirm = null;
+  const r = mistakesReportText(new Set((confirmed || []).map(w => String(w).toLowerCase())));
+  if(!r.n){ renderMistakes(); toast('Nothing to export: no entry has an example that passes the guard.'); return; }
+  if(how === 'copy'){
+    try{ await navigator.clipboard.writeText(r.text); }
+    catch(err){
+      const tmp = document.createElement('textarea'); tmp.value = r.text; tmp.style.position = 'fixed'; tmp.style.opacity = '0'; document.body.appendChild(tmp);
+      tmp.select(); const done = document.execCommand('copy'); document.body.removeChild(tmp);
+      if(!done){ renderMistakes(); toast('Copy failed: use Export report instead.'); return; }
+    }
+    renderMistakes();
+    toast('Report copied: ' + r.n + ' mistake' + (r.n === 1 ? '' : 's') + (r.left ? ', ' + r.left + ' left out' : '') + '. Paste it into the Data Sanitizer project.', true);
+    return;
+  }
+  download('data-sanitizer-mistakes-' + r.day + '.txt', r.text, 'text/plain;charset=utf-8');
+  renderMistakes();
+  toast('Report saved: ' + r.n + ' mistake' + (r.n === 1 ? '' : 's') + (r.left ? ', ' + r.left + ' left out' : '') + '. Send me the file.', true);
+}
+// The list, in its own panel and in the leak panel's Mistakes tab.
+function renderMistakesInto(box){
+  if(!box) return;
+  box.innerHTML = '';
+  const note = document.createElement('div'); note.className = 'mk-note';
+  note.textContent = mistakes.length
+    ? 'Every mistake you pointed out: Report a miss, Mask everywhere and Not a leak in the leak panel, Should not be masked and Re-tag on a token. '
+      + 'Each keeps a synthetic example only, never your values. ' + ($('chkRemember') && $('chkRemember').checked ? 'Kept on this browser.' : 'In this tab only: turn on "Remember on this browser" to keep it.')
+    : 'No mistakes yet. Click a token and choose "Should not be masked" or a new category, use Report a miss, or Mask / Not a leak in the leak panel.';
+  box.appendChild(note);
+  if(!mistakes.length) return;
+  if(mkConfirm){
+    const c = document.createElement('div'); c.className = 'mk-confirm';
+    const h = document.createElement('div'); h.textContent = 'These words go into the report as written. Only ordinary words, never a name or a customer’s value:';
+    const ul = document.createElement('ul'); for(const w of mkConfirm.words){ const li = document.createElement('li'); li.textContent = w; ul.appendChild(li); }
+    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'primary mk-confirm-yes'; yes.textContent = mkConfirm.how === 'copy' ? 'Copy report' : 'Export report';
+    const no = document.createElement('button'); no.type = 'button'; no.className = 'mk-confirm-no'; no.textContent = 'Cancel';
+    const how = mkConfirm.how, listed = mkConfirm.words.slice();
+    yes.addEventListener('click', () => mistakesExport(how, listed));
+    no.addEventListener('click', () => { mkConfirm = null; renderMistakes(); });
+    const bar = document.createElement('div'); bar.className = 'mk-actions'; bar.append(yes, no);
+    c.append(h, ul, bar); box.appendChild(c);
+  }
+  const list = document.createElement('div'); list.className = 'mk-list';
+  for(const e of mistakes.slice().reverse()){
+    const r = document.createElement('div'); r.className = 'mk-row'; r.setAttribute('data-id', e.id);
+    const top = document.createElement('div'); top.className = 'mk-row-top';
+    const k = document.createElement('span'); k.className = 'mk-kind k-' + e.kind; k.textContent = MISTAKE_KIND_TEXT[e.kind];
+    top.appendChild(k);
+    const seen = e.kind === 'alarm' ? mistakeWord(e) : mistakeSeen.get(e.id);
+    if(seen){ const v = document.createElement('span'); v.className = 'mk-val'; v.textContent = seen; v.title = 'As this browser saw it: never in the report'; top.appendChild(v); }
+    const sum = document.createElement('span'); sum.className = 'mk-sum'; sum.textContent = String(e.summary || '').replace(/^[^:]+: /, ''); top.appendChild(sum);
+    r.appendChild(top);
+    const meta = document.createElement('div'); meta.className = 'mk-meta';
+    let when = ''; try{ when = new Date(e.at).toLocaleDateString(); }catch(err){}
+    const st = document.createElement('span');
+    st.className = 'mk-state ' + (e.block && (e.reproduces || e.kind === 'alarm') ? 'ok' : 'warn');
+    st.textContent = !e.block ? 'No example' : e.kind === 'alarm' ? 'Ready' : e.reproduces ? 'Ready: reproduces on ' + e.version : 'Does not reproduce on ' + e.version + (e.cause === 'rule' ? ' (your own rule)' : e.cause === 'case' ? ' (an earlier paste of the case)' : '');
+    meta.append(document.createTextNode([e.source, when].filter(Boolean).join(' · ') + ' · '), st);
+    r.appendChild(meta);
+    const btns = document.createElement('div'); btns.className = 'mk-row-btns';
+    if(e.kind === 'alarm' && mistakeWord(e)){
+      const lab = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'mk-word'; cb.checked = !!e.word;
+      cb.addEventListener('change', () => { e.word = cb.checked; mistakesSave(); if(mkConfirm){ mkConfirm = null; renderMistakes(); } });   // a changed tick asks again
+      lab.append(cb, document.createTextNode('Include the word in the report'));
+      btns.appendChild(lab);
+    }
+    if(e.block){
+      const det = document.createElement('details'); const sm = document.createElement('summary'); sm.textContent = 'Show the block'; const pre = document.createElement('pre'); pre.textContent = mistakeBlockText(e);
+      det.append(sm, pre); det.addEventListener('toggle', () => { pre.textContent = mistakeBlockText(e); }); r.appendChild(det);
+    }
+    const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mk-remove'; rm.textContent = 'Remove';
+    rm.addEventListener('click', () => { mistakeRemove(e.id); toast('Taken off the Mistakes list.', true); });
+    btns.appendChild(rm);
+    r.appendChild(btns);
+    list.appendChild(r);
+  }
+  box.appendChild(list);
+  const acts = document.createElement('div'); acts.className = 'mk-actions';
+  if(mkClearAsk){
+    const q = document.createElement('span'); q.className = 'mk-note'; q.textContent = 'Clear all ' + mistakes.length + '?';
+    const y = document.createElement('button'); y.type = 'button'; y.className = 'mk-clear-yes'; y.textContent = 'Clear';
+    const n = document.createElement('button'); n.type = 'button'; n.className = 'mk-clear-no'; n.textContent = 'Cancel';
+    y.addEventListener('click', () => { const old = mistakes.slice(), seen = new Map(mistakeSeen); mkClearAsk = false; mistakes = []; mistakeSeen.clear(); mistakesSave(); renderMistakes();
+      toast('Mistakes list cleared.', true, { label: 'Undo', fn: () => { mistakes = old.concat(mistakes); for(const [k, v] of seen) mistakeSeen.set(k, v); mistakesSave(); renderMistakes(); } }); });
+    n.addEventListener('click', () => { mkClearAsk = false; renderMistakes(); });
+    acts.append(q, y, n);
+  } else {
+    const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'mk-clear'; clr.textContent = 'Clear list';
+    clr.addEventListener('click', () => { mkClearAsk = true; renderMistakes(); });
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'mk-copy'; cp.textContent = 'Copy report';
+    cp.addEventListener('click', () => mistakesExport('copy'));
+    const ex = document.createElement('button'); ex.type = 'button'; ex.className = 'primary mk-export'; ex.textContent = 'Export report (.txt)';
+    ex.addEventListener('click', () => mistakesExport('file'));
+    acts.append(clr, cp, ex);
+  }
+  box.appendChild(acts);
+}
+function renderMistakes(){
+  const n = mistakes.length, b = $('btnMistakes');
+  if($('mkCount')) $('mkCount').textContent = n;
+  if(b) b.hidden = !n;
+  if($('mkPanel') && !$('mkPanel').hidden) renderMistakesInto($('mkBody'));
+  const lb = $('leakBanner');
+  if(lb && !lb.hidden){
+    const t = lb.querySelector('.lk-tab[data-tab="mistakes"] .count'); if(t) t.textContent = n;
+    if(leakTab === 'mistakes') renderMistakesInto(lb.querySelector('.lk-mk'));
+  }
+}
+// Another tab of this browser changed the stored list: this tab reads it again, so its next save does not write an older list back.
+window.addEventListener('storage', e => {
+  try{ if(e.storageArea && e.storageArea !== localStorage) return; }catch(err){ return; }
+  if(e.key === MISTAKES_KEY && e.newValue){ mistakesLoad(); renderMistakes(); }
+});
+function openMistakes(){ closeR13cPanels(); $('mkPanel').hidden = false; $('btnMistakes').setAttribute('aria-expanded', 'true'); renderMistakesInto($('mkBody')); }
+function closeMistakes(){ const p = $('mkPanel'); if(p) p.hidden = true; mkConfirm = null; mkClearAsk = false; const b = $('btnMistakes'); if(b) b.setAttribute('aria-expanded', 'false'); }
+$('btnMistakes').addEventListener('click', e => { e.stopPropagation(); if($('mkPanel').hidden) openMistakes(); else closeMistakes(); });
+$('mkClose').addEventListener('click', closeMistakes);
+// Should not be masked, from the token menu: the token's false-positive entry, then Un-mask (readable again in this paste, Ctrl+Z).
+// With `all`, every other token of the output with the same category too ("Username (field)" on the 14 columns of a query): one entry
+// for them all, one Undo.
+function tokensLikeIn(token){
+  const k = keysForToken(token)[0], info = k ? mapping.get(k) : null;
+  if(!info || isOneWayCategory(info)) return [];
+  const inOut = new Set(outputArea.value.match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_\d+\b/g) || []);
+  const seen = new Set();
+  for(const v of mapping.values()){
+    if(v.token === token || v.category !== info.category || !inOut.has(v.token) || isOneWayCategory(v)) continue;
+    seen.add(v.token);
+    if(seen.size >= 200) break;
+  }
+  return [...seen];
+}
+function tmNotMasked(all){
+  const token = tmToken, mk = tmMark, keys = keysForToken(token || '');
+  if(!token || !keys.length){ closeTokenMenu(); return; }
+  const info = mapping.get(keys[0]);
+  const others = all ? tokensLikeIn(token) : [];
+  const out = outputArea.value, raw = rawInput.value;
+  let pos = markOffset(mk);
+  if(pos < 0 || out.substr(pos, token.length) !== token){ const hit = wholeValueRegex(token).exec(out); pos = hit ? hit.index : 0; }
+  rerunUndoPoint();
+  const m = isOneWayCategory(info) ? null : mistakeFromReport({ kind: 'fp', token, pos }, 'Token: Should not be masked', out, raw);
+  if(m){
+    if(others.length){
+      // A custom Watch List prefix is never named in a block (formatReportBlock() does the same): the category only when it is the engine's.
+      const cat = REPORT_KNOWN_PREFIXES.has(info.prefix) && !/^Custom\b/.test(String(info.category || '')) ? 'of "' + info.category + '"' : 'of the same custom Watch List category';
+      const what = others.length + ' more token' + (others.length === 1 ? '' : 's') + ' ' + cat;
+      m.entry.summary += ' (and ' + what + ')';
+      if(m.entry.block) m.entry.block += '\nSame output: ' + what + ' marked "Should not be masked" too';
+    }
+    mistakeUpsert(m.entry, m.value);
+    mistakeNoteRerun(m.entry.id);
+  }
+  const mid = m ? m.entry.id : null;
+  const pushed = [];
+  for(const t of others) for(const k of keysForToken(t)){ const i = mapping.get(k); const u = { key: k, info: i, mistakeId: mid }; undoStack.push(u); pushed.push(u); mapping.delete(k); ignoreSet.add(k); }
+  const mainInfo = keys.map(k => mapping.get(k));
+  tmUnmask();   // the clicked token as Un-mask does it (its count, its Ctrl+Z), and one re-run for every token
+  // Its items on the undo stack carry the entry too: Ctrl+Z on the last of them takes the entry off (independent review of 1.15.30).
+  keys.forEach((k, i) => { const u = undoStack.slice().reverse().find(x => x.key === k && x.info === mainInfo[i]); if(u){ u.mistakeId = mid; pushed.push(u); } else pushed.push({ key: k, info: mainInfo[i] }); });
+  const n = 1 + others.length;
+  toast((n === 1 ? token + ' is' : n + ' tokens are') + ' readable again' + (m ? ' and on your Mistakes list' : '') + ' (Ctrl+Z masks ' + (n === 1 ? 'it' : 'them one by one') + ' again).', true,
+    { label: 'Undo', fn: () => {
+      if(m) mistakeRemove(m.entry.id);
+      rerunUndoPoint();
+      for(const p of pushed){
+        ignoreSet.delete(p.key); if(p.info) mapping.set(p.key, p.info);
+        const i = undoStack.indexOf(p) >= 0 ? undoStack.indexOf(p) : undoStack.findIndex(u => u.key === p.key && u.info === p.info); if(i >= 0) undoStack.splice(i, 1);
+      }
+      refreshAfterMappingChange();
+      toast('Undone: ' + (n === 1 ? token + ' is' : n + ' tokens are') + ' masked again' + (m ? ' and off the Mistakes list' : '') + '.');
+    } });
+}
+// A re-tag: the token's wrong-type entry, from the panes before it (called by tmRetag() once the re-tag is confirmed).
+function mistakeRetag(token, mk, newPrefix){
+  const keys = keysForToken(token || ''); if(!keys.length) return null;
+  if(isOneWayCategory(mapping.get(keys[0])) || !MENU_CATEGORIES.some(c => c.prefix === newPrefix)) return null;
+  const out = outputArea.value;
+  let pos = markOffset(mk);
+  if(pos < 0 || out.substr(pos, token.length) !== token){ const hit = wholeValueRegex(token).exec(out); pos = hit ? hit.index : 0; }
+  const m = mistakeFromReport({ kind: 'type', token, pos, expect: newPrefix }, 'Token: Re-tag as ' + newPrefix, out, rawInput.value);
+  if(m){ mistakeUpsert(m.entry, m.value); mistakeNoteRerun(m.entry.id); }
+  return m ? m.entry.id : null;
+}
+// The tray's reports join the list: the same entry while the report is rewritten (another look-alike, another kind), gone with it.
+function mistakeMirrorReport(s, r){
+  if(!s.mistakeId) s.mistakeId = mistakeNewId();
+  mistakeGuard.set(s.mistakeId, r.real || []);
+  mistakeUpsert({ id: s.mistakeId, at: Date.now(), kind: s.kind, source: 'Report a miss', version: APP_VERSION, block: r.block, summary: r.summary,
+    reproduces: !!r.reproduces, cause: r.cause || null }, s.kind === 'leak' ? s.value : (s.token && !isOneWayCategory(mapping.get(keysForToken(s.token)[0] || '')) ? canonicalOriginal(s.token) : null));
+  return s.mistakeId;
+}
 $('rptClose').addEventListener('click', closeReportsTray);
 $('btnRptCopyAll').addEventListener('click', () => copyReports(reportsTray.slice()));
 $('rptList').addEventListener('click', e => {
@@ -9077,7 +9560,7 @@ function setHistWipeOnClose(on){
 // 'pagehide' fires reliably on tab close (including mobile, unlike 'beforeunload'). IndexedDB
 // writes started here are best-effort — the page may be gone before they land — but that's
 // the nature of "clear on close": the point is nothing should be trusted to survive anyway.
-window.addEventListener('pagehide', () => { if(histWipeOnClose()) try{ histClearAll(); }catch(e){} });
+window.addEventListener('pagehide', () => { if(histWipeOnClose() && !tabMoved) try{ histClearAll(); }catch(e){} });   // 1.15.30: a tab that moved to a newer one leaves Cases to it
 
 // ---- Optional passphrase encryption (Phase 6) ----
 // AES-GCM-256, key derived with PBKDF2-SHA256 from a passphrase that is NEVER stored —
@@ -9335,7 +9818,7 @@ function histUpdate(id, change){
   return histReq('readwrite', st => { const rq = st.get(id); rq.onsuccess = ()=>{ const rec = change(rq.result); if(rec) st.put(rec); }; return rq; });
 }
 async function saveCaseNow(){
-  if(!historyPersists() || mapping.size === 0) return;
+  if(!historyPersists() || mapping.size === 0 || tabMoved) return;   // 1.15.30: a tab that moved to a newer one writes nothing
   const now = Date.now();
   if(!currentCaseId){ currentCaseId = 'case-' + now.toString(36) + Math.random().toString(36).slice(2,6); }
   // Everything this save writes is read now, before any wait: the open case can change while it runs.
@@ -10022,12 +10505,16 @@ $('btnCaseTimeline').addEventListener('click', () => {
 // #case=<bundle code> (from the suite's "Open in case"): switches to that case, or starts it, without a reload. Only the code is ever in
 // the address; the hash is taken away once read, so the same link works again later (the next link is a new hash: a hashchange).
 function caseCodeFromHash(){ const m = /^#case=(cfc-[a-z0-9]{6})$/i.exec(location.hash || ''); return m ? m[1].toLowerCase() : ''; }
+var _routePending = '';   // the code of a link being followed, until its case is open (1.15.30: a hand-over from another tab waits for it)
 async function caseRouteHash(){
   const code = caseCodeFromHash(); if(!code) return;
-  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
-  // Review of 1.15.26: a paste still being sanitized (in the background, or being filed) finishes first; the link never cancels it.
-  for(let i = 0; i < 600 && (engineJob || engineFinishing || _caseRouting || _caseBusy); i++) await new Promise(r => setTimeout(r, 100));
-  await caseOpenByCode(code);
+  _routePending = code;
+  try{
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    // Review of 1.15.26: a paste still being sanitized (in the background, or being filed) finishes first; the link never cancels it.
+    for(let i = 0; i < 600 && (engineJob || engineFinishing || _caseRouting || _caseBusy); i++) await new Promise(r => setTimeout(r, 100));
+    await caseOpenByCode(code);
+  } finally { if(_routePending === code) _routePending = ''; }
 }
 async function caseOpenByCode(code){
   if(code === currentCaseCode){ toast(`Case ${code} is open.`, true); return; }
@@ -10050,6 +10537,122 @@ async function caseOpenByCode(code){
 }
 window.addEventListener('hashchange', () => { caseRouteHash(); });
 setTimeout(() => { caseRouteHash(); }, 0);
+// ---- One Data Sanitizer tab (1.15.30, the Zendesk suite's brief of 7 Dec 2026, Naor: "there's one tab always") ----
+// The newest tab wins. A tab that opens tells the other Data Sanitizer tabs of this browser (a BroadcastChannel: inside the browser,
+// nothing leaves it). Each older tab hands over its work to the newest tab it knows, then closes itself, or, when the browser does not
+// let it close (a tab opened by hand, the installed app's window), covers itself with "Moved to your newer Data Sanitizer tab" and keeps
+// nothing editable. The hand-over is the text of its cases (in memory only, as switching cases keeps it: docs/RULES.md, rule 11), never
+// written anywhere; the tokens are in Cases already, so only work saved in Cases is handed over. Work that is not (Remember off, the
+// free plan, a paste not sanitized yet, cases waiting for Unlock, lists kept in the tab only) stays in its tab as today, and the new
+// tab says so. Two steps, so a case is never in two working tabs (independent review of 1.15.30): the older tab offers, the newer one
+// accepts (or declines when it is moving itself), and the newer tab takes the texts only on the commit the older tab sends once it has
+// stopped; an older tab that hears no answer in time cancels and stays.
+const TAB_CHANNEL = 'ds-tabs-v1';
+const TAB_ME = { id: 'tab-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), at: Date.now() };
+var tabChan = null, tabMoved = false, tabHanding = false, tabNewest = null, tabAnswers = new Map(), tabOffers = new Map();   // var: saveCaseNow() and mistakesSave() read tabMoved
+const tabNewer = (m, than) => !!m && typeof m.at === 'number' && (m.at > than.at || (m.at === than.at && String(m.id) > String(than.id)));
+function tabPost(m){ try{ if(tabChan) tabChan.postMessage(Object.assign({ from: TAB_ME.id }, m)); }catch(e){} }
+const tabIdle = () => !(engineJob || engineFinishing || _caseRouting || _caseBusy || _routePending || mistakeJobsPending);
+async function tabWaitIdle(ms){ for(let i = 0; i < ms / 100 && !tabIdle(); i++) await new Promise(r => setTimeout(r, 100)); return tabIdle(); }
+// Why this tab's work cannot go to another tab, or '' when it can (nothing to hand over is fine too).
+function tabKeepReason(){
+  if(histPendingSaves.size) return 'locked';   // saved when you unlock, in this tab's memory only
+  const t = captureCaseText(), hasWork = mapping.size > 0 || caseHasText(t);
+  if(hasWork && !(currentCaseId && historyPersists())) return 'unsaved';
+  if(!historyPersists() && [...caseTexts.values()].some(caseHasText)) return 'unsaved';
+  const remember = $('chkRemember') && $('chkRemember').checked;
+  if(!remember && (mistakes.length || notLeakItems.length)) return 'unsaved';   // the Mistakes and Not a leak lists in this tab only
+  return '';
+}
+async function tabHandOver(){
+  if(tabMoved || tabHanding) return;
+  tabHanding = true;
+  try{
+    for(let round = 0; round < 4 && !tabMoved; round++){
+      const to = tabNewest;
+      if(!tabNewer(to, TAB_ME)) return;
+      if(!(await tabWaitIdle(10000))){ tabPost({ t: 'stay', to: to.id, why: 'busy' }); return; }
+      if(tabNewest !== to) continue;   // a newer tab came while this one waited: offer to that one
+      await flushAutosave();   // a save still waiting for its 0.7 s is written first
+      const why = tabKeepReason();
+      if(why){ tabPost({ t: 'stay', to: to.id, why }); return; }
+      clearTimeout(_autoT);
+      if(reviewOpen) closeReviewMode();
+      const texts = [...caseTexts].filter(([, t]) => caseHasText(t));
+      const here = captureCaseText();
+      if(currentCaseId && caseHasText(here)) texts.push([currentCaseId, here]);
+      tabMovedCover(true);   // nothing changes here while the newer tab answers
+      const answer = new Promise(res => { tabAnswers.set(to.id, res); setTimeout(() => res('none'), 3000); });
+      tabPost({ t: 'offer', to: to.id, current: currentCaseId, texts });
+      const a = await answer; tabAnswers.delete(to.id);
+      if(a === 'accept'){
+        tabMoved = true;
+        clearTimeout(_autosaveT); _autosaveT = null;
+        tabPost({ t: 'commit', to: to.id });
+        try{ window.close(); }catch(e){}
+        setTimeout(() => { if(!window.closed) tabMovedCover(true, true); }, 300);
+        return;
+      }
+      tabPost({ t: 'cancel', to: to.id });
+      tabMovedCover(false);
+      if(tabNewest === to){ if(a === 'none') tabPost({ t: 'stay', to: to.id, why: 'busy' }); return; }
+    }
+  } finally { tabHanding = false; }
+}
+// The cover of a moved tab: one line, the newer tab is the one to use; "Work here instead" reloads, which makes this the newest tab.
+function tabMovedCover(on, moved){
+  let c = $('tabMovedCover');
+  if(!on){ if(c) c.hidden = true; return; }
+  if(!c){
+    c = document.createElement('div'); c.id = 'tabMovedCover'; c.setAttribute('role', 'alertdialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-labelledby', 'tmcTitle');
+    c.innerHTML = '<div class="tmc-box"><div class="tmc-title" id="tmcTitle"></div><div class="tmc-sub"></div><button type="button" class="primary" id="tmcHere">Work here instead</button></div>';
+    document.body.appendChild(c);
+    c.querySelector('#tmcHere').addEventListener('click', () => { location.reload(); });
+  }
+  c.querySelector('.tmc-title').textContent = moved ? 'Moved to your newer Data Sanitizer tab' : 'Moving to your newer Data Sanitizer tab…';
+  c.querySelector('.tmc-sub').textContent = moved ? 'Your cases and their text went with it. This tab keeps nothing: you can close it.' : '';
+  c.querySelector('#tmcHere').hidden = !moved;
+  c.hidden = false;
+  if(moved) setTimeout(() => { const b = $('tmcHere'); if(b) b.focus(); }, 0);
+}
+// The newer tab, on the commit: the texts join this tab's (a case's text here wins); the case the older tab had on screen opens here
+// when this tab has nothing open and no link of its own to follow, or gets its text back when it is the case open here.
+async function tabTakeOver(m){
+  const got = new Map((Array.isArray(m.texts) ? m.texts : []).filter(x => Array.isArray(x) && typeof x[0] === 'string' && x[1] && x[1].san));
+  for(const [id, t] of got) if(id !== currentCaseId && !caseTexts.has(id)) caseTexts.set(id, t);
+  await tabWaitIdle(60000);
+  if(tabMoved) return;
+  const cur = m.current && got.get(m.current);
+  if(cur && m.current === currentCaseId){
+    if(!caseHasText(captureCaseText())){ restoreCaseSecrets(cur); applyCaseText(cur); caseTexts.delete(currentCaseId); refreshCaseView(); }
+  } else if(m.current && currentCaseId === null && caseIsFresh() && !currentCaseCode && !caseCodeFromHash() && !_routePending){
+    await openCase(m.current);
+  }
+  renderHistory();
+  toast('Your other Data Sanitizer tab moved here' + (got.size ? ', with the text of ' + got.size + ' case' + (got.size === 1 ? '' : 's') : '') + '.', true);
+}
+function tabOnMessage(e){
+  const m = e && e.data; if(!m || typeof m !== 'object' || m.from === TAB_ME.id) return;
+  if(m.t === 'hello'){
+    if(tabNewer(m, TAB_ME) && (!tabNewest || tabNewer(m, tabNewest))) tabNewest = { id: m.id, at: m.at };
+    if(tabNewest && !tabMoved) tabHandOver();
+    return;
+  }
+  if(m.to !== TAB_ME.id) return;
+  if(m.t === 'offer'){
+    // A tab that is moving (or has moved) takes nothing: the older tab then offers to the newest tab it knows, or stays.
+    if(tabMoved || tabHanding){ tabPost({ t: 'decline', to: m.from }); return; }
+    tabOffers.set(m.from, m); tabPost({ t: 'accept', to: m.from });
+  } else if(m.t === 'accept' || m.t === 'decline'){ const r = tabAnswers.get(m.from); if(r) r(m.t); }
+  else if(m.t === 'commit'){ const o = tabOffers.get(m.from); tabOffers.delete(m.from); if(o && !tabMoved) tabTakeOver(o); }
+  else if(m.t === 'cancel'){ tabOffers.delete(m.from); }
+  else if(m.t === 'stay' && !tabMoved){
+    toast(m.why === 'locked' ? 'Your other Data Sanitizer tab stays open: it has cases waiting for Unlock. Unlock there, then close it.'
+      : m.why === 'busy' ? 'Your other Data Sanitizer tab stays open: it was busy. Close it when you are done there.'
+      : 'Your other Data Sanitizer tab stays open: its work is not saved in Cases (turn on "Remember on this browser", or finish there).', false, null, 9000);
+  }
+}
+try{ if(typeof BroadcastChannel === 'function'){ tabChan = new BroadcastChannel(TAB_CHANNEL); tabChan.onmessage = tabOnMessage; setTimeout(() => tabPost({ t: 'hello', id: TAB_ME.id, at: TAB_ME.at }), 0); } }catch(e){ tabChan = null; }
 
 // Collapse to a thin strip on wide screens (remembered on this browser), a drawer on narrow ones.
 const CASES_COLLAPSE_KEY = 'sanitizer_cases_collapsed_v1';
@@ -11174,8 +11777,8 @@ updateRuleTabCounts();
 OPT_IDS.forEach(id=> $(id).addEventListener('change', ()=>{ $('profileSelect').value=''; updateOptMeta(); saveConfig(); autoSanitize(); }));
 $('chkPersist').addEventListener('change', saveConfig);
 $('chkRemember').addEventListener('change', ()=>{
-  if($('chkRemember').checked){ saveConfig(); qualitySave(); notLeakSave(); toast('Settings will be remembered on this browser.'); }
-  else { try{ localStorage.removeItem(CFG_KEY); localStorage.removeItem(QUALITY_KEY); localStorage.removeItem(NOTLEAK_KEY); }catch(e){} toast('Stopped remembering settings on this browser.'); }   // R18: the meter's counts too (kept in memory for this tab)
+  if($('chkRemember').checked){ saveConfig(); qualitySave(); notLeakSave(); mistakesSave(); renderMistakes(); toast('Settings will be remembered on this browser.'); }
+  else { try{ localStorage.removeItem(CFG_KEY); localStorage.removeItem(QUALITY_KEY); localStorage.removeItem(NOTLEAK_KEY); localStorage.removeItem(MISTAKES_KEY); }catch(e){} renderMistakes(); toast('Stopped remembering settings on this browser.'); }   // R18: the meter's counts too (kept in memory for this tab)
 });
 // also save after watch add/remove & manual sanitize (they mutate #customTerms without an input event)
 ['btnWatchAdd'].forEach(id=> $(id).addEventListener('click', ()=> setTimeout(saveConfig,0)));
@@ -12063,6 +12666,7 @@ $('btnMapCollapse').addEventListener('click', ()=> setMapCollapsed(!document.bod
 setCustomPanel(false);
 setOptionsPanel(false);
 loadConfig();          // restore saved rules/settings for this browser
+mistakesLoad(); renderMistakes();   // 1.15.30: the Mistakes list
 notLeakLoad();         // 1.15.28: the values marked "Not a leak" in the leak panel
 loadUsage();           // restore today's free-usage meter
 loadLicense();         // restore Pro state, then re-verify in the background

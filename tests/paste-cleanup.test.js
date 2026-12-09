@@ -51,6 +51,10 @@ const kinds = t => t.edits.flatMap(e => e.kinds);
     ['a sentence glued after an everyday word', 'It was me.Please close it.', 'breaks', 'It was me.\nPlease close it.'],
     ['a format character inside a value', 'User: jr​oe', 'format', 'User: jroe'],
     ['a direction mark right after a label', 'User: ‎jroe', 'format', 'User: jroe'],
+    // The suite's brief of 8 Dec 2026 (1.15.29): a leak alert's card rows and its table of found credentials, the key glued to the value.
+    ['a card row of a two-word key glued to its value (a site, a list of sites)', 'Login pageportal.contoso.com\nCustomer entitiescontoso.com, portal.contoso.com', 'pairs', 'Login page: portal.contoso.com\nCustomer entities: contoso.com, portal.contoso.com'],
+    ['table cells of two keys glued to their values, after a label of the row', 'BOT table: emailj.doe77@fabrikam-mail.example\tdomainfabrikam-mail.com\tpassword********', 'pairs', 'BOT table: email: j.doe77@fabrikam-mail.example\tdomain: fabrikam-mail.com\tpassword: ********'],
+    ['a glued cell before a cell of another kind gets a space, not a colon', 'emailj.doe77@fabrikam-mail.example\tdomainfabrikam-mail.com\tCombolist 2026', 'pairs', 'email: j.doe77@fabrikam-mail.example\tdomain fabrikam-mail.com\tCombolist 2026'],
     ['a label glued to its value after a byte order mark', '\uFEFFDisplay nameDana Brenner\nDevice nameWS-FIN-07', 'pairs', '\uFEFFDisplay name: Dana Brenner\nDevice name: WS-FIN-07'],
     // Gaps of 9 to 23 Nov 2026 (1.15.9): line breaks written as literal \n, \r\n and \t in an export or a JSON value pasted alone.
     ['line breaks written as \\n (two, a capital after each), \\r\\n as one, \\t as a tab', 'User: jroe\\nHost: ws-fin-07\\r\\nTime: 09:14\\n\\tStatus: closed', 'escapes', 'User: jroe\nHost: ws-fin-07\nTime: 09:14\n\tStatus: closed'],
@@ -75,6 +79,9 @@ const kinds = t => t.edits.flatMap(e => e.kinds);
     ['a dotted or numbered name before a glued sentence', 'We isolated ws-fin-07.Please reset jroe.adm.Thanks'],
     ['an author line the engine reads glued (a copy button)', 'Contoso - Dana BrennerCopy as close note\nContoso - Dana BrennerCopy'],
     ['a single label line and value', 'User\njroe'],
+    // 1.15.29: a cell of one key alone (a site called domaintools), a key and its separator, a value of another shape.
+    ['a cell of one glued key alone, a key with its separator, a value of another shape', 'domaintools.com\tblocked\nemail: jroe@contoso.example\temail jroe@contoso.example\nLogin pageant 2026\nemailjs.com'],
+    ['one-word keys on two rows, file names of key words, a process list', 'urlscan.io\tclean\ndomaintools.com\tclean\nurls.txt\tpasswords.txt\nLoginUI.exe\turlmon.dll'],
     ['JSON, CSV and TSV', '{"UserName":"jroe","DeviceName":"ws-fin-07"}\nUser,Device\njroe,ws-fin-07\nUser\tDevice\njroe\tws-fin-07'],
     ['a word joiner before a capitalised word, beside a space or a tab, at a line end', 'User on source device - jroe⁠Domain controller - dc01\nName⁠ | Title\nשם\t‏דנה לוי‏\njroe⁠'],
     ['a byte order mark before a plain field (a file from a spreadsheet)', '\uFEFFHost Name: ws-fin-07\nUser: jroe'],

@@ -3550,6 +3550,79 @@ const QUERY_1130 = [
   { name: 'C5 a Blink execution table: a host and a user named in an output cell take the tokens the copy gives them', input: '=== CONSOLE COPY v1 · Blink · Execution · Bundle: cfc-ab12cd ===\n=== INPUTS ===\nHost: WS-FIN-007\nUser: jdoe\n=== STEPS ===\nStep\tStatus\tOutput\nIsolate host\tSuccess\tWS-FIN-007 isolated\nDisable user\tSuccess\tjdoe disabled\n=== END · SOC Console Tools v0.1.0 · 2026-11-30 10:00 ===',
     gone: ['WS-FIN-007', 'jdoe'], keep: ['Step\tStatus\tOutput\nIsolate host\tSuccess\tHOST_', 'Disable user\tSuccess\tUSER_'] },
 ];
+// Naor's KQL of 7 Dec 2026 (1.15.29): a query's column names and functions stay, one per line in a project list too, and a property
+// path such as InitiatedBy.app is no domain. Made-up queries in the shape of his screenshots.
+const QUERY_1207 = [
+  { name: 'K1 a project list one column per line, after an extend block: no column is a USER token', input: "SigninLogs\n| where TimeGenerated > ago(7d)\n| extend\n    Country    = tostring(LocationDetails.countryOrRegion),\n    DevOS      = tostring(DeviceDetail.operatingSystem),\n    DevBrowser = tostring(DeviceDetail.browser),\n    DevName    = tostring(DeviceDetail.displayName),\n    DevCompliant = tobool(DeviceDetail.isCompliant)\n| extend DevPresent = isnotempty(DevName) or isnotempty(DevTrust)\n| mv-expand step = AuthenticationDetails\n| extend\n    AuthMethod  = tostring(step.authenticationMethod),\n    AuthResult  = tostring(step.authenticationStepResult)\n| extend IpAddress = tostring(parse_json(tostring(InitiatedBy.user)).ipAddress)\n| extend TargetResourceName = tolower(tostring(TargetResources[0].displayName))\n| project\n    TimeGenerated,\n    ResultDescription,\n    UserPrincipalName,\n    AppDisplayName,\n    ResourceDisplayName,\n    ConditionalAccessStatus,\n    RiskLevelAggregated,\n    RiskDetail,\n    CorrelationId,\n    Location,\n    DevOS,\n    DevBrowser,\n    AuthMethod,\n    AuthResult,\n    HttpMethod,\n    ListenerName,\n    BackendPoolName,\n    TimeTaken\n| order by TimeGenerated desc", exact: true },
+  { name: 'K2 a project list one per line under City, State, Country: no column is a GEO token', input: "SigninLogs\n| project\n    TimeGenerated,\n    IPAddress,\n    City,\n    State,\n    Country,\n    AuthStepTime,\n    AuthSucceeded,\n    AuthMethod,\n    AuthMethodDetail,\n    AuthRequirement,\n    AuthResult,\n    AuthResultDetail,\n    DevState,\n    UserAgent,\n    ResultType,\n    ResultDescription,\n    UserPrincipalName,\n    AppDisplayName\n| order by TimeGenerated desc, AuthStepTime asc", exact: true },
+  { name: 'K3 a property path in a function call (InitiatedBy.app) is no domain; parse_json and tolower stay',
+    input: '| extend IpAddress = iff(isnotempty(tostring(parse_json(tostring(InitiatedBy.user)).ipAddress)), tostring(parse_json(tostring(InitiatedBy.app)).ipAddress), "")\n| extend TargetResourceName = tolower(tostring(TargetResources.[0].displayName))', exact: true },
+  { name: 'K4 the same query still masks a literal compared with an account column, and a real domain in it',
+    input: '| where UserPrincipalName == "jdoe@contoso.example"\n| project\n    TimeGenerated,\n    UserPrincipalName,\n    AppDisplayName',
+    gone: ['jdoe', 'contoso'], keep: ['| project\n    TimeGenerated,\n    UserPrincipalName,\n    AppDisplayName'] },
+  { name: 'K5 near miss: a real CSV with a header row still gives its accounts and hosts',
+    input: 'UserPrincipalName,DeviceName\njdoe@contoso.example,WS-FIN-07\nkroe@contoso.example,WS-FIN-08', gone: ['jdoe', 'kroe', 'WS-FIN-07', 'WS-FIN-08'] },
+  { name: 'K6 near miss: a domain written in a sentence with capitals stays a domain', input: 'The phishing page was hosted on ContosoShop.app last week.', gone: ['ContosoShop'] },
+  // Independent review of 1.15.29: in parentheses, in a markdown row, a one-column export.
+  { name: 'K7 near misses: a CamelCase domain in parentheses or a markdown row stays a domain',
+    input: 'The phishing page (ContosoShop.com) was taken down.\nBlocked (ContosoShop.com, FabrikamPay.net).\n| ContosoShop.com, FabrikamPay.net | phishing |', gone: ['ContosoShop', 'FabrikamPay'] },
+  { name: 'K8 near miss: a one-column export (a name and a comma, then its values) is still a table',
+    input: 'Export of the affected accounts\nAccount,\nqzx7k,\nvbn9p,', gone: ['qzx7k', 'vbn9p'] },
+  { name: 'K9 a project list one per line, not indented, under its operator: no column is a token',
+    input: '| project\nTimeGenerated,\nCountry,\nUserPrincipalName', exact: true },
+];
+// The suite's brief of 8 Dec 2026 (MTE tickets, 1.15.29): a leak alert's card rows and its table of found credentials copied with the
+// key glued to the value, the customer's short name glued into requester and group names, and a threat-intel platform's alert link.
+// Made-up stand-ins only.
+const MTE_1208 = [
+  { name: 'M1 card rows glued to their values (Login page, Customer entities, Matched term): the plain row\'s DOMAIN token, the label kept',
+    input: 'Login page: portal.contoso.com\nLogin pageportal.contoso.com\nCustomer entitiescontoso.com, portal.contoso.com\nMatched termportal.contoso.com',
+    gone: ['contoso'], must: [/^Login page DOMAIN_\d+$/m, /^Customer entities DOMAIN_\d+, DOMAIN_\d+$/m, /^Matched term DOMAIN_\d+$/m],
+    check: o => { const t = (o.match(/^Login page: (DOMAIN_\d+)$/m) || [])[1]; return t && o.split(t).length === 5 ? '' : 'portal host has more than one token'; } },
+  { name: 'M2 a table of found credentials glued (email, domain, password): the address is the plain address\'s USER token',
+    input: 'emailj.doe77@fabrikam-mail.example\tdomainfabrikam-mail.com\tpassword********\nLeaked account: j.doe77@fabrikam-mail.example',
+    gone: ['j.doe77'], must: [/^email USER_\d+\tdomain DOMAIN_\d+\tpassword\*{8}$/m],
+    check: o => { const a = o.match(/USER_\d+/g) || []; return a.length === 2 && a[0] === a[1] ? '' : 'two tokens ' + a.join(' '); } },
+  { name: 'M3 the table row after a label of its own ("BOT table: emailj.doe77@…"), a cell of another kind after it',
+    input: 'BOT table: emailj.doe77@fabrikam-mail.example\tdomainfabrikam-mail.com\tCombolist 2026\nSender domain: fabrikam-mail.com',
+    gone: ['j.doe77', 'fabrikam'], must: [/^BOT table: email USER_\d+\tdomain (DOMAIN_\d+)\tCombolist 2026$/m],
+    check: o => { const d = o.match(/DOMAIN_\d+/g) || []; return d.length === 2 && d[0] === d[1] ? '' : 'two domain tokens ' + d.join(' '); } },
+  { name: 'M4 near miss: a cell of one key alone stays one name (a site called domaintools)',
+    input: 'domaintools.com\tblocked\nLogin: jroe1', must: [/^DOMAIN_\d+\tblocked$/m] },
+  // Independent review of 1.15.29: one-word keys on two rows, file names, a process list, a host whose first word is a key.
+  { name: 'M4b near misses: public tools on two rows, file names of key words, a process list stay as 1.15.28 gave them',
+    input: 'urlscan.io\tclean\ndomaintools.com\tclean\nFiles found:\nurls.txt\npasswords.txt\nFile: usernames.csv\nImage\tPID\nLoginUI.exe\t4321\nurlmon.dll\t4321',
+    must: [/^DOMAIN_\d+\tclean\nDOMAIN_\d+\tclean$/m, /^urls\.txt\npasswords\.txt\nFile: usernames\.csv$/m, /^LoginUI\.exe\t4321\nurlmon\.dll\t4321$/m] },
+  { name: 'M4c near miss: a site whose name starts with a key word keeps one token in its field and its link',
+    input: 'Site: loginportal.contoso.com\nFile: passwords.txt\nopened https://loginportal.contoso.com/sso',
+    check: o => { const a = (o.match(/^Site: (DOMAIN_\d+)$/m) || [])[1]; return a && o.includes('https://' + a + '/sso') ? '' : 'two tokens'; } },
+  { name: 'M5 the customer\'s short name in a subject, a requester\'s and a group\'s name glued by an underscore: one ORG token',
+    input: 'Organization: Contoso Holdings Ltd\nLogin page: portal.contoso.com\nSubject: MTE Alert (Contoso) - Leak of Contoso customer credentials\nSocMonitor_Contoso commented\nOther tabs: Contoso_devices_keepalive - DSM agent offline',
+    gone: ['Contoso'], roundTrip: true,
+    check: o => { const t = (o.match(/MTE Alert \((ORG_\d+)\)/) || [])[1]; return t && o.includes('SocMonitor_' + t + ' commented') && o.includes(t + '_devices_keepalive') ? '' : 'short name ' + t; } },
+  // Restore gives the name back in the case's spelling (Contoso), as for any value of the case written in capitals elsewhere.
+  { name: 'M5b the short name in capitals or small letters glued by an underscore: the same ORG token',
+    input: 'Customer entities: contoso.com\nOrganization: Contoso Holdings Ltd\nSubject: MTE Alert (Contoso)\nQueue SOC_CONTOSO_Alerts\ngroup contoso_dsm_keepalive\nlog SocMonitor_Contoso.log',
+    gone: ['Contoso'],
+    check: o => { const t = (o.match(/MTE Alert \((ORG_\d+)\)/) || [])[1]; return t && o.includes('SOC_' + t + '_Alerts') && o.includes('group ' + t + '_dsm_keepalive') && o.includes('log SocMonitor_' + t + '.log') ? '' : 'short name ' + t; } },
+  { name: 'M6 the customer\'s site only glued to its row: the short name in the subject is still the customer\'s',
+    input: 'Organization: Contoso Holdings Ltd\nSubject: MTE Alert (Contoso)\nLogin pageportal.contoso.com\nCustomer entitiescontoso.com',
+    gone: ['Contoso'], must: [/^Subject: MTE Alert \(ORG_\d+\)$/m] },
+  { name: 'M7 a threat-intel platform\'s alert link: the organization\'s and the alert\'s numbers are ID_REF, also as the alert\'s reference',
+    input: 'INDICATORS: https://intel.threatvendor-example.io/org/48213/alerts/99812, portal.contoso.com\nintel.threatvendor-example.io/org/48213/alerts/99812\nAlert 99812 was raised.',
+    gone: ['48213', '99812'], must: [/\/org\/ID_REF_\d+\/alerts\/ID_REF_\d+, DOMAIN_\d+$/m, /^Alert ID_REF_\d+ was raised\.$/m] },
+  { name: 'M8 External domains off: the platform\'s host stays readable, its numbers are still ID_REF', opts: EXT_OFF,
+    input: 'Alert link: https://intel.threatvendor-example.io/org/48213/alerts/99812.',
+    must: [/^Alert link: https:\/\/intel\.threatvendor-example\.io\/org\/ID_REF_\d+\/alerts\/ID_REF_\d+\.$/] },
+  { name: 'M7b the organization\'s number after its label and in prose, a link at a sentence\'s end: the link\'s ID_REF',
+    input: 'Organization ID: 48213\nThe tenant 48213 raised alert 99812.\nLink: https://intel.threatvendor-example.io/org/48213/alerts/99812\nSee https://intel.threatvendor-example.io/org/48213.',
+    gone: ['48213', '99812'], must: [/^See https:\/\/DOMAIN_\d+\/org\/ID_REF_\d+\.$/m] },
+  { name: 'M7c near misses: an AWS account in its console link stays the ARN\'s CLOUD token; a year after /events/ stays',
+    input: 'arn:aws:iam::123456789012:root\nhttps://us-east-1.console.aws.amazon.com/organizations/v2/home/accounts/123456789012\nNext https://intel.threatvendor-example.io/org/48213/events/2024/12',
+    gone: ['123456789012', '48213'], mustNot: [/ID_REF_\d+(?=.*\n.*accounts)/], must: [/accounts\/CLOUD_\d+$/m, /\/events\/2024\/12$/m] },
+  { name: 'M9 near misses: a year after /customers/, a name after /orgs/, a defanged indicator stay as written', opts: EXT_OFF,
+    input: 'https://blog.example.com/customers/2024/story\nhttps://github.com/orgs/example/people\nIOC hxxps://intel[.]threatvendor-example[.]io/org/48213/alerts/99812', exact: true },
+];
 const FIX_1155 = [
   { name: '1155.1 CloudTrail: an ARN whose resource is a learned user name: the account a CLOUD token, the user its own token',
     input: '{"userIdentity":{"type":"IAMUser","arn":"arn:aws:iam::123456789012:user/svc-scan"},"userName":"svc-scan"}',
@@ -3872,7 +3945,7 @@ const R13B = [
 
   // Runner page gaps and R2: the same checks plus earlier pastes, a Watch List, a poisoned map, checkbox overrides,
   // custom checks, the review queue and a Restore round trip.
-  for (const [group, list] of [['Runner page gaps', RUNNER], ['R2 false positives, links and ids', R2], ['MDI entity blocks', MDI], ['External domains', EXT], ['R7 names, organizations and hosts', R7], ['R10 rule breaks and command lines', R10], ['R10b structured fields and links', R10B], ['R11 names and places', R11], ['R11b files', R11B], ['Gaps of 8 Nov: hosts and schema names', GAPS_1108], ['Gaps of 8 Nov: name (IP) in a field', NAME_IP], ['R12 one field dictionary', R12], ['R13 one entity layer', R13], ['R13b token notes', R13B], ['1.15.5 default-engine fixes', FIX_1155], ['R17 paste cleanup', R17], ['R18 date-stamped labels', R18], ['R19 formats beyond Microsoft', R19], ['R19 leftover leaks', R19_LEFT], ['1.15.8 independent review', RV158], ['Gaps of 9 to 23 Nov 2026', GAPS_1123], ['Gaps of 24 Nov 2026', GAPS_1124], ["Naor's answers of 24 Nov 2026", ANSWERS_1124], ['Gaps of 27 Nov 2026', GAPS_1127], ['Request of 26 Nov 2026', LOOP_1126], ['Own domains of 30 Nov 2026', OWN_1130], ['Gaps of 30 Nov 2026', GAPS_1130], ['Gaps of 29 Nov 2026', GAPS_1129], ['Zendesk page of 28 Nov 2026', PAGE_1128], ['Gaps of 1 Dec 2026', GAPS_1201], ['Afternoon gaps of 30 Nov 2026', AFT_1130], ['File names of 1 Dec 2026', FILE_1201], ['Query code and console copies of 30 Nov 2026', QUERY_1130]]) for (const c of list) {
+  for (const [group, list] of [['Runner page gaps', RUNNER], ['R2 false positives, links and ids', R2], ['MDI entity blocks', MDI], ['External domains', EXT], ['R7 names, organizations and hosts', R7], ['R10 rule breaks and command lines', R10], ['R10b structured fields and links', R10B], ['R11 names and places', R11], ['R11b files', R11B], ['Gaps of 8 Nov: hosts and schema names', GAPS_1108], ['Gaps of 8 Nov: name (IP) in a field', NAME_IP], ['R12 one field dictionary', R12], ['R13 one entity layer', R13], ['R13b token notes', R13B], ['1.15.5 default-engine fixes', FIX_1155], ['R17 paste cleanup', R17], ['R18 date-stamped labels', R18], ['R19 formats beyond Microsoft', R19], ['R19 leftover leaks', R19_LEFT], ['1.15.8 independent review', RV158], ['Gaps of 9 to 23 Nov 2026', GAPS_1123], ['Gaps of 24 Nov 2026', GAPS_1124], ["Naor's answers of 24 Nov 2026", ANSWERS_1124], ['Gaps of 27 Nov 2026', GAPS_1127], ['Request of 26 Nov 2026', LOOP_1126], ['Own domains of 30 Nov 2026', OWN_1130], ['Gaps of 30 Nov 2026', GAPS_1130], ['Gaps of 29 Nov 2026', GAPS_1129], ['Zendesk page of 28 Nov 2026', PAGE_1128], ['Gaps of 1 Dec 2026', GAPS_1201], ['Afternoon gaps of 30 Nov 2026', AFT_1130], ['File names of 1 Dec 2026', FILE_1201], ['Query code and console copies of 30 Nov 2026', QUERY_1130], ['KQL of 7 Dec 2026', QUERY_1207], ['MTE tickets of 8 Dec 2026', MTE_1208]]) for (const c of list) {
     const r = await page.evaluate(({ c }) => {
       const ct = document.getElementById('customTerms'), had = ct.value;
       ct.value = c.terms || '';
