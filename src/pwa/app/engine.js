@@ -10,7 +10,7 @@
 
 // The version of this engine (R10b, 1.14.8). Never edited by hand: tools/stamp-engine-version.js writes it from APP_VERSION in
 // index.html (tools/release.sh and tests/run-all.js run it first). The page refuses to run with an engine of another version.
-const ENGINE_VERSION = '1.15.30';
+const ENGINE_VERSION = '1.15.31';
 
 // ---- Mapping state (deterministic) ----
 // key = lowercased original value, value = { token, category, prefix, css, displayOriginal }
@@ -181,7 +181,8 @@ function tokenShieldRegex(){
   if(_shieldCache.key !== alt){
     // A token may follow a percent-escape (%2FHOST_02): "2F" is not a word glued to the token.
     // It may also follow another token directly: the doubled org of a ticket header bar is ORG_01ORG_01.
-    const src = '(?:(?<![A-Za-z0-9])|(?<=%[0-9A-Fa-f]{2})|(?<=(?:' + alt + ')_\\d{2,}))(?:' + alt + ')_\\d{2,}(?!\\d)';
+    // 1.15.31: the look-ahead first, so a long run of digits is not looked back over at every digit (the same matches).
+    const src = '(?=(?:' + alt + ')_\\d)(?:(?<![A-Za-z0-9])|(?<=%[0-9A-Fa-f]{2})|(?<=(?:' + alt + ')_\\d{2,}))(?:' + alt + ')_\\d{2,}(?!\\d)';
     _shieldCache = { key: alt, re: new RegExp(src, 'g'), test: new RegExp(src), whole: new RegExp('^(?:' + alt + ')_\\d+$', 'i') };
   }
   _shieldCache.re.lastIndex = 0;
@@ -284,10 +285,21 @@ function threatNameSpans(text){
 //   - a Windows device setup or interface class GUID, the value of a class GUID key (action_device_class_guid = "36fc9e60-…", ClassGuid:
 //     {4d36e967-…}): a public constant, and a token broke the query that holds it (item 2).
 const BUNDLE_CODE_RE = /\bBundle:[ \t]*(cfc-[A-Za-z0-9]{6})(?=[ \t\r\n,;)\]]|$)/g;   // never glued to a domain or an address (review of 1.15.13)
+// The suite's stable customer code after "code:" (Family line: "Customer: Contoso Ltd · code: cust-k7q2", the SOC audit's brief of 10 Dec 2026):
+// a keyed hash of the organization's Zendesk id, never its name; the SOC project files its notes under it. Only after the label, so a
+// customer's own host named cust-… elsewhere keeps its token; never glued to a domain, an address or a longer name.
+const CUSTOMER_CODE_RE = /(?<=(?:^|[·•|,;])[^\S\n]*)[Cc]ode:[^\S\n]*(cust-[a-z0-9]{4,6})(?![A-Za-z0-9_\-]|[.@][A-Za-z0-9])/gm;
 const CLASS_GUID_RE = /\b(?:[A-Za-z_]*device_class_guid|[A-Za-z]*DeviceClassGuid|ClassGuid|ClassGUID|class_guid|InterfaceClassGuid|interface_class_guid)["']?[ \t]*(?:==?|:|=~)[ \t]*["']?\{?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\}?/gi;
 function constantSpans(text){
   const spans = []; let m;
   if(text.includes('Bundle:')){ const re = new RegExp(BUNDLE_CODE_RE.source, 'g'); while((m = re.exec(text)) !== null){ const s0 = m.index + m[0].length - m[1].length; spans.push([s0, s0 + m[1].length]); } }
+  if(/[Cc]ode:[^\S\n]*cust-/.test(text)){
+    // a code the paste also names elsewhere (a host of the same name) is no code here: its token would show the real name (review of
+    // 1.15.31); each code's two counts once per text (review round 2: once per match was slow on many code lines)
+    const re = new RegExp(CUSTOMER_CODE_RE.source, 'gm'), found = [], labelled = new Map();
+    while((m = re.exec(text)) !== null){ found.push([m.index + m[0].length - m[1].length, m[1]]); labelled.set(m[1], (labelled.get(m[1]) || 0) + 1); }
+    const all = new Map(); for(const code of labelled.keys()) all.set(code, text.split(code).length - 1);
+    for(const [s0, code] of found) if(all.get(code) === labelled.get(code)) spans.push([s0, s0 + code.length]); }
   if(/class_?guid|ClassGuid/i.test(text)){ const re = new RegExp(CLASS_GUID_RE.source, 'gi'); while((m = re.exec(text)) !== null){ const s0 = m.index + m[0].indexOf(m[1], m[0].length - m[1].length - 2); spans.push([s0, s0 + m[1].length]); } }
   return spans;
 }
@@ -627,7 +639,8 @@ function passStreetAddress(m, lead, q2, q1, bare){
 // A query's literal compared with an account or a host column (since 1.15.25, the SOC audit's brief of 30 Nov 2026 on query code):
 // KQL `where Account == "jdoe"`, `DeviceName =~ 'ws-fin-07'`, `has`, `contains`, `startswith`, `in ("…"`; XQL `filter agent_hostname =
 // "…"`; Lucene `user.name:"jdoe"`. Only a quoted literal; identifiers, table names, functions and aliases are never touched.
-const QUERY_LITERAL_HINT_RE = /(?:==|=~|!=|\b(?:has|has_cs|contains|startswith|endswith|in~?)\b|[A-Za-z_.]+[ \t]*[:=][ \t]*["'])/;
+// 1.15.31: a field name is tried from its first letter only (the same answer, linear on a long run of letters).
+const QUERY_LITERAL_HINT_RE = /(?:==|=~|!=|\b(?:has|has_cs|contains|startswith|endswith|in~?)\b|(?<![A-Za-z_.])[A-Za-z_.]+[ \t]*[:=][ \t]*["'])/;
 const QUERY_LITERAL_RE = /\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)([ \t]+(?:has_cs|has|contains|startswith|endswith)[ \t]+|[ \t]*(?:==|=~|!=|=|:)[ \t]*)(["'])([^"'\r\n\\*?]{2,120})\3(?![^\s,)|;])/g;
 // An "in (…)" or "!in (…)" list after an account or a host column, over several lines too: each quoted item on its own (review of 1.15.25).
 const QUERY_IN_LIST_RE = /\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)([ \t]+!?in~?[ \t]*\()([^()]{1,4000})\)/g;
@@ -1035,7 +1048,7 @@ const CORP_SUFFIX_ALT = 'Inc\\.?|L\\.?L\\.?C\\.?|Ltd\\.?|Limited|Corp\\.?|Corpor
   'e\\.V\\.|AG|KGaA|KG|SE|S\\.p\\.A\\.|SpA|S\\.r\\.l\\.|Srl|AB|Oy|ApS|A\\/S|gGmbH|eG|AöR|KdöR';
 const COMPANY_SUFFIX_RE = new RegExp(
   // [ \t] and not \s: a company name never runs across a line break ("Lukas Brenner⏎Northwind-IT GmbH", R7).
-  '(?<![A-Za-z0-9])([A-Z][A-Za-z&\'\\-]{1,30}(?:[ \\t]+(?:[A-Z][A-Za-z&\'\\-]{1,30}|of|and|the|&))*[ \\t]+(?:' + CORP_SUFFIX_ALT + '))(?![A-Za-z0-9])',
+  '(?<![A-Za-z0-9])([A-Z][A-Za-z&\'\\-]{1,30}(?:[ \\t]+(?:[A-Z][A-Za-z&\'\\-]{1,30}|of|and|the|&)){0,11}[ \\t]+(?:' + CORP_SUFFIX_ALT + '))(?![A-Za-z0-9])',
   'g'
 );
 
@@ -1068,6 +1081,23 @@ const HOST_ROLE_CODES = new Set([
 // Kept lowercase; the asset-tag detector below skips anything in here.
 const PROGRAM_VERSION_RE = /^(?:python|py|perl|php|java|jdk|jre|ruby|node|nodejs|dotnet|office|msoffice|vcredist|msvc|mysql|postgres|postgresql|pgsql|tomcat|openssl|golang|go|lua|tcl|qt)\d{2,4}$/i;
 // The run of non-space characters around a match.
+// 1.15.31: the WAF rule-set test of a run, kept per run of the string being replaced, so a long run with many matches is read once.
+const _ruleRunMemo = { str: null, off: 0, a: 0, at: new Map() };
+function ruleSetRun(str, off, len){
+  const m = _ruleRunMemo;
+  let a;
+  if(m.str === str && off >= m.off){   // the matches of a replace come in order: read on from the last one
+    a = m.a; for(let i = m.off; i < off; i++) if(/\s/.test(str.charAt(i))) a = i + 1;
+  } else {
+    if(m.str !== str){ m.str = str; m.at = new Map(); }
+    a = off; while(a > 0 && !/\s/.test(str.charAt(a - 1))) a--;
+  }
+  m.off = off; m.a = a;
+  if(m.at.has(a)) return m.at.get(a);
+  const r = /RuleSet-?\d|[_-](?:OWASP|CRS|DRS)[_-]?\d/i.test(runAround(str, a, off + len - a));
+  m.at.set(a, r);
+  return r;
+}
 function runAround(str, off, len){ let a = off, b = off + len; while(a > 0 && !/\s/.test(str.charAt(a - 1))) a--; while(b < str.length && !/\s/.test(str.charAt(b))) b++; return str.slice(a, b); }
 const HOST_TECH_DENY = new Set([
   'md4','md5','sha1','sha2','sha3','sha224','sha256','sha384','sha512','ripemd160','blake2','blake3',
@@ -1238,7 +1268,17 @@ function autoHostRedact(text, dateHeadHosts){
 }
 // The "#Fields:" line of a W3C extended log (IIS, many proxies) names its columns (s-computername, sc-win32-status): never a host
 // (1.15.8, R19).
-function onW3cFieldsLine(str, off){ const ls = str.lastIndexOf('\n', off - 1) + 1; return str.charCodeAt(ls) === 35 && /^#Fields:/i.test(str.slice(ls, ls + 8)); }
+// 1.15.31: the line's start is read on from the last call of the same replace (its matches come in order), not looked back for each
+// match: on one long line every match looked back to its start (independent review of 1.15.31).
+const _lineStartMemo = { str: null, off: 0, ls: 0 };
+function lineStartOf(str, off){
+  const m = _lineStartMemo;
+  if(m.str === str && off >= m.off){ for(let i = m.off; i < off; i++) if(str.charCodeAt(i) === 10) m.ls = i + 1; }
+  else { m.str = str; m.ls = str.lastIndexOf('\n', off - 1) + 1; }
+  m.off = off;
+  return m.ls;
+}
+function onW3cFieldsLine(str, off){ const ls = lineStartOf(str, off); return str.charCodeAt(ls) === 35 && /^#Fields:/i.test(str.slice(ls, ls + 8)); }
 function autoHostRedactCore(text, dateHeadHosts){
   let out = text.replace(/\b[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+){1,5}\b/g, (tok, off, str) => {
     const segs = tok.split('-');
@@ -1295,7 +1335,7 @@ function autoHostRedactCore(text, dateHeadHosts){
     // A program with its version (Python311, the folder of `...\Programs\Python\Python311\python.exe`) and a rule of a web application
     // firewall's rule set (`Microsoft_BotManagerRuleSet-1.0-UnknownBots-Bot100200`): never a host (the SOC audit of 30 Nov 2026, items 7, 8).
     if(PROGRAM_VERSION_RE.test(tok)) return tok;
-    if(/RuleSet-?\d|[_-](?:OWASP|CRS|DRS)[_-]?\d/i.test(runAround(str, off, tok.length))) return tok;
+    if(ruleSetRun(str, off, tok.length)) return tok;
     if(/[a-z]/.test(letters) && digits.length < 3) return tok; // mixed/lowercase needs a longer number
     return tokenFor(tok, 'HOST');
   });
@@ -1903,7 +1943,7 @@ function extractLearnedFields(text){
     // normalizeLearned() cuts the note (1.14.11). Only when the name before the note holds no other label and no pipe: "reception
     // Status: Isolated - 192.0.2.5" ends at "Status:" as before (independent review of 1.14.11).
     { const core = withoutIpNote(cleanFieldValue(raw));
-      if(core && !/\|/.test(core) && !/(?:^|\s)[\p{L}][\p{L}\p{N}_\-]*(?:\s[\p{L}\p{N}_\-]+){0,3}\s*[:=](?:\s|$)/u.test(core)){ add(raw, cat); continue; } }
+      if(core && !/\||\s*[·•]\s*[\p{L}][\p{L}\p{N}_\-]*(?:[ \t][\p{L}\p{N}_\-]+){0,2}[ \t]*:/u.test(core) && !/(?:^|\s)[\p{L}][\p{L}\p{N}_\-]*(?:\s[\p{L}\p{N}_\-]+){0,3}\s*[:=](?:\s|$)/u.test(core)){ add(raw, cat); continue; } }
     // Where a host value ends (R12, item 8 tail): a host name is one word, so a host-shaped first word (a digit, a dash, a dot or an
     // underscore in it, or all in capitals) ends at the first space or comma, with an IP note right after it kept for the IP pass
     // ("PC07-ABCD is offline", "PC07-ABCD (192.0.2.25) contacted DC01", "PC07-ABCD, offline"): the words after it stay text and the
@@ -1928,7 +1968,10 @@ function extractLearnedFields(text){
     // "Label: value" — stop at a following generic "Other Label: " or a hard delimiter.
     // The pipe first ("Hostname: PC01 | Severity: High"): cut after the label, it left " |" in the value (1.14.11). A pipe glued to the
     // value is left in it, as before ("Contoso|Fabrikam" is one value).
+    // A spaced middle dot or bullet ends it the same way: the suite's Family line "Customer: Contoso Ltd · code: cust-k7q2" left " ·" in the
+    // organization's value, so the dot went into its token (the SOC audit's brief of 10 Dec 2026). With or without spaces, a no-break space too.
     raw = raw.replace(/[ \t]+\|(?:[ \t].*)?$/, '')
+             .replace(/\s*[·•]\s*[\p{L}][\p{L}\p{N}_\-]*(?:[ \t][\p{L}\p{N}_\-]+){0,2}[ \t]*:.*$/u, '')   // only before a label: "Contoso · Fabrikam" stays one value
              .replace(/\|[\p{L}][\p{L}\p{N}_\-]*[:=](?:\s|$).*$/u, '')   // "PC01|Severity: High": a pipe glued before a one-word label ends the value too (R12)
              .replace(/\s+[\p{L}][\p{L}\p{N}_\-]*(?:\s[\p{L}\p{N}_\-]+){0,3}\s*[:=]\s.*$/u, '')
              .replace(/[ \t]+$/, '');
@@ -2222,7 +2265,7 @@ function scriptOrgNames(text, known, orgs){
   }
   // A list of quoted names, one of them a company of the case ('Contoso','Fabrikam'), or the list a customers' variable holds
   // ($customers = @('Adatum','Tailspin')): every name of it (independent review of 1.15.10).
-  { const list = /((?:\$?["']?[\p{L}_][\p{L}\p{N}_]*["']?[ \t]*[=:][ \t]*@?[(\[][ \t]*)?)((?:(["'])[\p{L}\p{N}&'’ ._\-]{2,40}\3[ \t]*,[ \t]*){1,30}(["'])[\p{L}\p{N}&'’ ._\-]{2,40}\4)/gu;
+  { const list = /((?:(?<![\p{L}_])\$?["']?[\p{L}_][\p{L}\p{N}_]{0,200}["']?[ \t]*[=:][ \t]*@?[(\[][ \t]*)?)((?:(["'])[\p{L}\p{N}&'’ ._\-]{2,40}\3[ \t]*,[ \t]*){1,30}(["'])[\p{L}\p{N}&'’ ._\-]{2,40}\4)/gu;
     while((m = list.exec(text)) !== null){
       const parts = [...m[2].matchAll(/(["'])([^"']{2,40})\1/g)].map(x => x[2].trim());
       // A customers' variable, or a full company of the case in the list (a brand alone is no such evidence for a list of words).
@@ -2427,7 +2470,9 @@ function splitDelim(line, delim){
 // Orgs and job titles that sit on their own: agent and customer labels, "Label" on one line
 // with its value on the next, signature lines, and French organization names in free text.
 const JOB_WORD_RE = /(?:^|[\s'’\-])(?:responsable|directeur|directrice|dirigeant|gérant|gerant|chef|manager|ingénieur|ingenieur|technicien|technicienne|consultant|consultante|analyste|administrateur|administratrice|assistant|assistante|président|presidente|comptable|juriste|acheteur|acheteuse|head|director|engineer|officer|lead|specialist|analyst|administrator|architect|coordinator|supervisor|rssi|dsi|dpo|ciso|cto|cio|ceo|cfo)(?:$|[\s,.])/i;
-const ORG_FR_RE = /(?<![\p{L}\p{N}])(?:(?:Groupe|Société|Societe|Mutuelle|Mutualité|Banque|Fondation|Clinique|Hôpital|Hopital|Université|Universite)(?:[ \t]+(?:de|du|des|la|le|d'|l')?[ \t]*\p{Lu}[\p{L}'’\-]+){1,4}|(?:Association|Assurances?|Compagnie)[ \t]+(?:de|du|des|la|le|d'|l')[ \t]*\p{Lu}[\p{L}'’\-]+(?:[ \t]+\p{Lu}[\p{L}'’\-]+){0,3})(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])\p{Lu}[\p{L}'’\-]+(?:[ \t]+\p{Lu}[\p{L}'’\-]+){0,3}[ \t]+(?:SAS|SARL|SASU|EURL|SCOP|GIE)(?![\p{L}\p{N}])/gu;
+// 1.15.31: each word of 41 characters at most, so a long run of capitals after dashes or apostrophes is not read again from each one
+// (independent review of 1.15.31: "A’" repeated took minutes).
+const ORG_FR_RE = /(?<![\p{L}\p{N}])(?:(?:Groupe|Société|Societe|Mutuelle|Mutualité|Banque|Fondation|Clinique|Hôpital|Hopital|Université|Universite)(?:[ \t]+(?:de|du|des|la|le|d'|l')?[ \t]*\p{Lu}[\p{L}'’\-]{1,40}){1,4}|(?:Association|Assurances?|Compagnie)[ \t]+(?:de|du|des|la|le|d'|l')[ \t]*\p{Lu}[\p{L}'’\-]{1,40}(?:[ \t]+\p{Lu}[\p{L}'’\-]{1,40}){0,3})(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])\p{Lu}[\p{L}'’\-]{1,40}(?:[ \t]+\p{Lu}[\p{L}'’\-]{1,40}){0,3}[ \t]+(?:SAS|SARL|SASU|EURL|SCOP|GIE)(?![\p{L}\p{N}])/gu;
 // A group path ("User AD group: People > Contoso Harbor Park > Contoso"): words after a known org in one
 // segment name a site or an office, unless they are a group word (Users, Admins, Finance…).
 const GROUP_PATH_ROW_RE = /\bgroups?\b[^:\r\n]{0,20}:[ \t]*([^\r\n]*>[^\r\n]*)$/i;
@@ -2489,7 +2534,7 @@ function extractDocumentFields(text, knownOrgs){
   // (Server room (Basement), Microsoft Azure (Cloud)).
   const geoWords = v => { const w = String(v).split(/[ \t\-]+/).filter(Boolean);
     return !w.every(x => isEverydayForm(x) || isProtectedWord(x) || /^\d+$/.test(x)) && !w.some(x => NOT_TOWN_WORDS.has(x.toLowerCase())); };
-  { const re = /^[ \t>*\-]*(?:last[ \t]+)?(?:sign[ \t-]?in|log[ \t-]?in|log[ \t-]?on|geo)?[ \t_-]*location[ \t]*(?:[:=\t][ \t]*(?:\r?\n[ \t]*){0,2}|(?:\r?\n[ \t]*){1,2})(\p{Lu}[\p{L}'’.\- ]{1,40}?)(?:[ \t]*\((\p{Lu}[\p{L}'’.\- ]{1,40}?)\))?((?:[ \t]*,[ \t]*[\p{L}][\p{L}'’.\- ]{0,40}?){1,2})[ \t]*$/gimu;
+  { const re = /^[ \t>*\-]{0,200}(?:last[ \t]+)?(?:sign[ \t-]?in|log[ \t-]?in|log[ \t-]?on|geo)?[ \t_-]*location[ \t]*(?:[:=\t][ \t]*(?:\r?\n[ \t]*){0,2}|(?:\r?\n[ \t]*){1,2})(\p{Lu}[\p{L}'’.\- ]{1,40}?)(?:[ \t]*\((\p{Lu}[\p{L}'’.\- ]{1,40}?)\))?((?:[ \t]*,[ \t]*[\p{L}][\p{L}'’.\- ]{0,40}?){1,2})[ \t]*$/gimu;
     let mm; while((mm = re.exec(text)) !== null){
       const parts = mm[3].split(',').map(x => x.trim()).filter(Boolean), last = parts[parts.length - 1], town = mm[1].trim();
       if(!(/^[A-Z]{2}$/.test(last) || COUNTRY_WORDS.has(last.toLowerCase()))) continue;
@@ -4152,7 +4197,7 @@ function redactSecrets(text){
   out = out.replace(/(\s-p)([A-Za-z0-9@#$%!._\-]{4,64})(?=\s|$)/g,
                     (full, flag, pw) => /[A-Za-z@#$%!]/.test(pw) ? flag + tokenFor(pw, 'SECRET') : full);
   // domain/user:PASSWORD@host  (impacket, smbclient) — redact both the user and the password.
-  out = out.replace(/([A-Za-z0-9.\-]+\/)([A-Za-z0-9_.\-]{1,64})(:)([^\s@\/"']{3,128})@/g,
+  out = out.replace(/(?<![A-Za-z0-9.\-])([A-Za-z0-9.\-]+\/)([A-Za-z0-9_.\-]{1,64})(:)([^\s@\/"']{3,128})@/g,   // 1.15.31: tried from a run's start only (the same matches, linear on a long run)
                     (full, dom, user, colon, pw) => dom + tokenFor(user, 'USER_NAME') + colon + tokenFor(pw, 'SECRET') + '@');
   // net use … PASSWORD /user:  — the argument right before /user: is the password.
   // The password is a whole word: never the value of another switch (wmic /node:ws-fin-07 /user:…, R11).
@@ -4899,7 +4944,8 @@ function redactPlaces(text){
   }
   // Never inside a link (a query string of a public link stays byte for byte, rule 9: ?q=Haifa) nor on a time zone line.
   const skip = [];
-  { const re = /\b(?:h[tx]{2}ps?|ftp):\/\/[^\s"'<>]+|\bwww\.[^\s"'<>]+|\b[a-z0-9.\-]+\.[a-z]{2,24}\/[^\s"'<>]*/gi; let u; while((u = re.exec(text)) !== null) skip.push([u.index, u.index + u[0].length]); }
+  { const re = /\b(?:h[tx]{2}ps?|ftp):\/\/[^\s"'<>]+|\bwww\.[^\s"'<>]+|\b[a-z0-9.\-]{1,253}\.[a-z]{2,24}\/[^\s"'<>]*/gi; let u;   // 1.15.31: a host name of 253 characters at most (linear on a long dotted run)
+    while((u = re.exec(text)) !== null) skip.push([u.index, u.index + u[0].length]); }
   { let ls = 0; for(const line of text.split('\n')){ if(TIME_ZONE_LINE_RE.test(line)) skip.push([ls, ls + line.length]); ls += line.length + 1; } }
   const skipped = (a, b) => skip.some(([x, y]) => a < y && b > x);
   const scan = (m, off, str, words, hebrew) => {
@@ -5054,7 +5100,9 @@ const GREETING_NAME_RE = /(?<![\p{L}\p{N}])((?:hello|hi|hey|dear|hallo|hoi|hej|h
 const SIGN_SINGLE_RE = new RegExp('(^[ \\t>]*(?:' + SIGN_OFF_WORDS + ')[ \\t]*[,.!]?[ \\t]*\\r?\\n(?:[ \\t]*\\r?\\n){0,2}[ \\t]*)(\\p{L}[\\p{L}\'’\\-]+)(?=[ \\t]*[,.]?[ \\t]*\\r?$)');
 // A name after a role and a dash: "Domain Admin - Lukas Brenner", "| IT Manager - Dana Levi".
 const ROLE_WORDS = 'Admin|Administrator|Manager|Owner|Officer|Engineer|Analyst|Lead|Director|Contact|CISO|CIO|CTO|Head|Supervisor|Architect|Consultant|Specialist|Technician|Coordinator|Operator|Reader|Agent';
-const ROLE_PERSON_RE = new RegExp('(?:^|[|,;(:]|[ \\t]{2,}|\\t)[ \\t]*((?:\\p{Lu}[\\p{L}]*[ \\t]+){0,3}(?:' + ROLE_WORDS + '))[ \\t]*[-–—:][ \\t]*' +
+// 1.15.31: a run of spaces or tabs counts as the separator only from its first character, so a long run is read once, not once per
+// character (10,000 spaces took 139 s; the matches are the same: a match inside the run is also one from its start).
+const ROLE_PERSON_RE = new RegExp('(?:^|[|,;(:]|(?<![ \\t])[ \\t]{2}|(?<![ \\t])\\t)[ \\t]*((?:\\p{Lu}[\\p{L}]*[ \\t]+){0,3}(?:' + ROLE_WORDS + '))[ \\t]*[-–—:][ \\t]*' +
   '(\\p{Lu}[\\p{L}\'’\\-]+(?:[ \\t]+\\p{Lu}[\\p{L}\'’\\-]+){1,2})(?=[ \\t]*(?:$|[|,;.)(])|[ \\t]+\\p{Ll})', 'mu');
 // The same with the name first, after an account cell: "jbrenner | Lukas Brenner - Domain Admin".
 const PERSON_ROLE_RE = new RegExp('\\|[ \\t]*(\\p{Lu}[\\p{L}\'’\\-]+(?:[ \\t]+\\p{Lu}[\\p{L}\'’\\-]+){1,2})[ \\t]*[-–][ \\t]*((?:\\p{Lu}[\\p{L}]*[ \\t]+){0,3}(?:' + ROLE_WORDS + '))(?=[ \\t]*(?:$|[|,;.)]))', 'mu');
@@ -7434,7 +7482,7 @@ function ensureCanonical(wanted){
 // ORG (it was readable, or USER), in the paste in the spelling written: the attached PDF's name, the requester line, a greeting. One
 // word only, an acronym or a proper name: never a report's own word (Firewall, Summary, Overview…), a protected or everyday word, a
 // country, or a word the paste also writes in small letters (then it is a word, not a name; independent review of 1.15.19).
-const REPORT_SUBJECT_ORG_RE = /(?:^|[\n:>|\]])[ \t]*(?:(?:Fwd|Fw|Re|TR|WG|AW):[ \t]*|\[[^\]\n]{1,20}\][ \t]*)*(?:Cortex[ \t]+(?:XDR|XSIAM|XSOAR)|Prisma[ \t]+Cloud|Microsoft[ \t]+Sentinel|Sentinel|Defender|CrowdStrike|SentinelOne|Splunk|QRadar|Darktrace|MDR|SOC)[ \t]+(?:(?:Daily|Weekly|Monthly|Scheduled)[ \t]+)?[Rr]eport[ \t]*[-–—][ \t]*([A-Z][A-Za-z0-9&'’]{1,30})[ \t]*[-–—][ \t]*\S/g;
+const REPORT_SUBJECT_ORG_RE = /(?:^|[\n:>|\]])[ \t]*(?:(?:Fwd|Fw|Re|TR|WG|AW):[ \t]*|\[[^\]\n]{1,20}\][ \t]*){0,6}(?:Cortex[ \t]+(?:XDR|XSIAM|XSOAR)|Prisma[ \t]+Cloud|Microsoft[ \t]+Sentinel|Sentinel|Defender|CrowdStrike|SentinelOne|Splunk|QRadar|Darktrace|MDR|SOC)[ \t]+(?:(?:Daily|Weekly|Monthly|Scheduled)[ \t]+)?[Rr]eport[ \t]*[-–—][ \t]*([A-Z][A-Za-z0-9&'’]{1,30})[ \t]*[-–—][ \t]*\S/g;
 const REPORT_TITLE_WORDS = new Set('firewall summary overview compliance vulnerabilities vulnerability highlights trends trend kpi kpis sla slas executive phishing endpoint endpoints incidents incident alerts alerts malware network email identity cloud daily weekly monthly quarterly annual top risky threat threats hunting offenses activity activities logins login signins audit health status posture exposure inventory assets devices users report reports patch patching update updates sophos zscaler okta intune exchange ransomware'.split(' '));
 function reportSubjectOrgs(text){
   const out = []; let m; const re = new RegExp(REPORT_SUBJECT_ORG_RE.source, 'g');
@@ -8071,7 +8119,9 @@ function linkGuestUpns(){
 // customer's tenant: it becomes an ID_REF token, in a full link and in link text with no scheme.
 // The host's dots may be defanged with brackets (security[.]microsoft[.]com, R10b, 1.14.8): the [.] stays as written.
 const DEFENDER_LINK_RE = new RegExp('h(?:tt|xx)ps?:\\/\\/(?:[a-z0-9-]+' + MS_DOT + ')*security' + MS_DOT + 'microsoft' + MS_DOT + '(?:com|us)\\/[^\\s"\'<>]+', 'gi');
-const DEFENDER_HOST = '(?:[a-z0-9-]+' + MS_DOT + ')*security' + MS_DOT + 'microsoft' + MS_DOT + '(?:com|us)';
+// 1.15.31: the labels before security.microsoft are tried from a label's start and at most eight of them, so a long hex or dotted run
+// is not read again from every character.
+const DEFENDER_HOST = '(?:(?<![a-z0-9-])(?:[a-z0-9-]+' + MS_DOT + '){1,8})?security' + MS_DOT + 'microsoft' + MS_DOT + '(?:com|us)';
 const DEFENDER_NUM_PATH = 'security' + MS_DOT + 'microsoft' + MS_DOT + '(?:com|us)(?:\\/|%2F)(?:alerts|incidents|incident2?)(?:\\/|%2F)';
 const DEFENDER_NUM_RE = new RegExp('(' + DEFENDER_NUM_PATH + ')(\\d+)(?![\\w\\-])', 'gi');
 // The defanged indicators of a text that are not console links: an IOC stays byte for byte, so a console host inside one
@@ -8184,7 +8234,8 @@ function redactVendorOrgLinks(text, opt){
 // first and looked back from, so a token inside the title (a Watch List term) does not block it. A ServiceNow
 // record number is one whole ID_REF token, a sys_id a GUID token; both are distinctive, so they sweep as any
 // value does. Everything here follows the GUIDs option, like the Defender ids. Decision of 6 Nov 2026.
-const XSIAM_REF_RE = new RegExp('(?<!\\d)(\\d{3,})(?<=(?:' + [
+// 1.15.31: the digits are taken whole (a shorter part is never a match: a digit follows it), so a long digit run is not tried at every length.
+const XSIAM_REF_RE = new RegExp('(?<!\\d)(?=(\\d{3,}))\\1(?<=(?:' + [
   '\\b(?:Cortex[ \\t]+(?:XSIAM|XDR)|XSIAM)\\b[^\\n]{0,80}·[^\\n#]{0,80}(?<!(?:Pending|Open|New|On-hold|Hold|Solved|Closed)[ \\t]?)\\b(?:[Ii]ncident|[Cc]ase|[Aa]lert)[ \\t]*#[ \\t]*',
   '(?:^|\\n)[ \\t]*[Oo]pen[ \\t]+investigation[ \\t]*#[ \\t]*',
   '[?&](?:[Cc]ase|[Ii]ncident|[Aa]lert)_?[Ii][Dd]=',

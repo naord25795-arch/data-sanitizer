@@ -51,6 +51,9 @@ const steps = [
   // baseline corpus), the one-pass readings give what the patterns gave, Cancel changes nothing; and the timing harness's gate.
   ['huge pastes (Node and PWA)', ['tests/huge-paste.test.js', 'src/pwa/app/index.html']],
   ['timing gate (Node and PWA)', ['tests/timing.test.js', 'src/pwa/app/index.html']],
+  // Since 1.15.31 (Naor, 10 Dec 2026: a 320,000-character log could not be sanitized): long runs with no break (spaces, hex, digits…)
+  // at 320,000 and 1,000,000 characters in Node inside a budget; three log shapes pasted, copied, restored and opened as a file.
+  ['big logs (Node and PWA)', ['tests/big-log.test.js', 'src/pwa/app/index.html']],
   // Since 1.15.6 (release R17): the paste cleanup. The rules and their near misses, the output keeping the paste's text outside the
   // tokens, going back to the paste as it is when the tokens cannot be laid over it, the note over the input, the worker.
   ['paste cleanup (Node and PWA)', ['tests/paste-cleanup.test.js', 'src/pwa/app/index.html']],

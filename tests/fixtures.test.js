@@ -3623,6 +3623,32 @@ const MTE_1208 = [
   { name: 'M9 near misses: a year after /customers/, a name after /orgs/, a defanged indicator stay as written', opts: EXT_OFF,
     input: 'https://blog.example.com/customers/2024/story\nhttps://github.com/orgs/example/people\nIOC hxxps://intel[.]threatvendor-example[.]io/org/48213/alerts/99812', exact: true },
 ];
+// The SOC audit's brief of 10 Dec 2026 (1.15.31): the Zendesk SOC Suite's stable customer code after "code:" on the bundle's Family line
+// stays readable, and the organization's name beside it keeps its token without the " ·" that separates them. Made-up values only.
+const CUST_1210 = [
+  { name: 'C1 the Family line of a bundle: the customer code stays, the organization is ORG, the " · " stays between them',
+    input: '=== ZENDESK ALERT BUNDLE v1 · Bundle: cfc-ab12cd ===\nFamily: Identity sign-in risk | Platform: Microsoft Sentinel | Customer: Fabrikam · code: cust-k7q2\nUser: jdoe@contoso.example\nFabrikam asked for the block.',
+    gone: ['Fabrikam', 'jdoe'], keep: ['code: cust-k7q2', 'Bundle: cfc-ab12cd'], must: [/\| Customer: (ORG_\d+) · code: cust-k7q2\n/, /\n(ORG_\d+) asked for the block\.$/] },
+  { name: 'C1 codes of 4 to 6 characters, a label in capitals: kept; the organization\'s token is the same as without the code',
+    input: 'Customer: Fabrikam · code: cust-a1b2c3\nCode: cust-9x8w\nFabrikam confirmed.', gone: ['Fabrikam'], keep: ['code: cust-a1b2c3', 'Code: cust-9x8w'],
+    must: [/^Customer: (ORG_\d+) · code: cust-a1b2c3\nCode: cust-9x8w\n\1 confirmed\.$/] },
+  { name: 'C1n near misses: a host named cust-… under a host label, a code glued to a domain or longer than 6 keep their tokens',
+    input: 'Hostname: cust-web1\nTarget: cust-web1 was isolated\ncode: cust-k7q2.corp.contoso.example\ncode: cust-k7q2abcd9',
+    gone: ['cust-web1', 'cust-k7q2.corp', 'cust-k7q2abcd9'] },
+  // Independent review of 1.15.31, round 1.
+  { name: 'C2 review: a middle dot with no space or with no-break spaces still ends the organization; the code stays',
+    input: 'Customer: Fabrikam·code: cust-k7q2\nCustomer: Fabrikam\u00a0·\u00a0code: cust-k7q2\nFabrikam ok', gone: ['Fabrikam'],
+    must: [/^Customer: (ORG_\d+)·code: cust-k7q2\nCustomer: \1\u00a0·\u00a0code: cust-k7q2\n\1 ok$/] },
+  { name: 'C2 review round 2: a narrow no-break space around the dot: the organization is ORG, the code stays',
+    input: 'Customer: Fabrikam\u202f·\u202fcode: cust-k7q2', gone: ['Fabrikam'], keep: ['code: cust-k7q2'] },
+  { name: 'C2 review: two organizations joined by a spaced dot stay one value, as before',
+    input: 'Customer: Contoso · Fabrikam\nOrganization: Woodgrove Bank · Litware', gone: ['Contoso', 'Fabrikam', 'Woodgrove', 'Litware'] },
+  { name: 'C2 review: "code:" after another word, or a code the paste also names as a host, keeps its token',
+    input: 'Auth code: cust-pw99\nHostname: cust-k7q2\nCustomer: Fabrikam · code: cust-k7q2', gone: ['cust-pw99', 'cust-k7q2', 'Fabrikam'] },
+  { name: 'C2 review: a company name of eleven words before Ltd, and a sign-in location after 44 spaces, as before 1.15.31',
+    input: 'Vendor: Global Logistics Shipping And Freight Forwarding Services Of Northern Europe Ltd\n' + ' '.repeat(44) + 'Sign-in location: Kleinstadt (Musterkreis), Baden-Wuerttemberg, DE',
+    gone: ['Global', 'Logistics', 'Kleinstadt', 'Musterkreis'] },
+];
 const FIX_1155 = [
   { name: '1155.1 CloudTrail: an ARN whose resource is a learned user name: the account a CLOUD token, the user its own token',
     input: '{"userIdentity":{"type":"IAMUser","arn":"arn:aws:iam::123456789012:user/svc-scan"},"userName":"svc-scan"}',
@@ -3945,7 +3971,7 @@ const R13B = [
 
   // Runner page gaps and R2: the same checks plus earlier pastes, a Watch List, a poisoned map, checkbox overrides,
   // custom checks, the review queue and a Restore round trip.
-  for (const [group, list] of [['Runner page gaps', RUNNER], ['R2 false positives, links and ids', R2], ['MDI entity blocks', MDI], ['External domains', EXT], ['R7 names, organizations and hosts', R7], ['R10 rule breaks and command lines', R10], ['R10b structured fields and links', R10B], ['R11 names and places', R11], ['R11b files', R11B], ['Gaps of 8 Nov: hosts and schema names', GAPS_1108], ['Gaps of 8 Nov: name (IP) in a field', NAME_IP], ['R12 one field dictionary', R12], ['R13 one entity layer', R13], ['R13b token notes', R13B], ['1.15.5 default-engine fixes', FIX_1155], ['R17 paste cleanup', R17], ['R18 date-stamped labels', R18], ['R19 formats beyond Microsoft', R19], ['R19 leftover leaks', R19_LEFT], ['1.15.8 independent review', RV158], ['Gaps of 9 to 23 Nov 2026', GAPS_1123], ['Gaps of 24 Nov 2026', GAPS_1124], ["Naor's answers of 24 Nov 2026", ANSWERS_1124], ['Gaps of 27 Nov 2026', GAPS_1127], ['Request of 26 Nov 2026', LOOP_1126], ['Own domains of 30 Nov 2026', OWN_1130], ['Gaps of 30 Nov 2026', GAPS_1130], ['Gaps of 29 Nov 2026', GAPS_1129], ['Zendesk page of 28 Nov 2026', PAGE_1128], ['Gaps of 1 Dec 2026', GAPS_1201], ['Afternoon gaps of 30 Nov 2026', AFT_1130], ['File names of 1 Dec 2026', FILE_1201], ['Query code and console copies of 30 Nov 2026', QUERY_1130], ['KQL of 7 Dec 2026', QUERY_1207], ['MTE tickets of 8 Dec 2026', MTE_1208]]) for (const c of list) {
+  for (const [group, list] of [['Runner page gaps', RUNNER], ['R2 false positives, links and ids', R2], ['MDI entity blocks', MDI], ['External domains', EXT], ['R7 names, organizations and hosts', R7], ['R10 rule breaks and command lines', R10], ['R10b structured fields and links', R10B], ['R11 names and places', R11], ['R11b files', R11B], ['Gaps of 8 Nov: hosts and schema names', GAPS_1108], ['Gaps of 8 Nov: name (IP) in a field', NAME_IP], ['R12 one field dictionary', R12], ['R13 one entity layer', R13], ['R13b token notes', R13B], ['1.15.5 default-engine fixes', FIX_1155], ['R17 paste cleanup', R17], ['R18 date-stamped labels', R18], ['R19 formats beyond Microsoft', R19], ['R19 leftover leaks', R19_LEFT], ['1.15.8 independent review', RV158], ['Gaps of 9 to 23 Nov 2026', GAPS_1123], ['Gaps of 24 Nov 2026', GAPS_1124], ["Naor's answers of 24 Nov 2026", ANSWERS_1124], ['Gaps of 27 Nov 2026', GAPS_1127], ['Request of 26 Nov 2026', LOOP_1126], ['Own domains of 30 Nov 2026', OWN_1130], ['Gaps of 30 Nov 2026', GAPS_1130], ['Gaps of 29 Nov 2026', GAPS_1129], ['Zendesk page of 28 Nov 2026', PAGE_1128], ['Gaps of 1 Dec 2026', GAPS_1201], ['Afternoon gaps of 30 Nov 2026', AFT_1130], ['File names of 1 Dec 2026', FILE_1201], ['Query code and console copies of 30 Nov 2026', QUERY_1130], ['KQL of 7 Dec 2026', QUERY_1207], ['MTE tickets of 8 Dec 2026', MTE_1208], ['Customer code of 10 Dec 2026', CUST_1210]]) for (const c of list) {
     const r = await page.evaluate(({ c }) => {
       const ct = document.getElementById('customTerms'), had = ct.value;
       ct.value = c.terms || '';

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.31 (10 Dec 2026), big logs no longer hang; the suite's customer code stays readable
+
+At Naor's request, built by the "Fix 320K-character log" thread (`releases/1.15.31/NOTES.md`): Naor's brief of 10 Dec 2026 (a 320,000-character log could not be sanitized) and the SOC audit's brief of the same day (the suite's `cust-xxxx` code). Not deployed. Engine and the page's leak scan; token formats, header, interfaces, storage and billing unchanged.
+
+- **Big logs**: a long run with no break (padding spaces, hex, digits, dotted labels, capitalised words…) was read again from every character by 15 engine patterns and 2 of the leak scan (10,000 spaces took 139 s). Each run is read once now: 320,000 characters of any shape tried in under 2.5 s in Node, 1 to 3.5 s in the page with Copy, Restore and the file path. Byte-identical baseline unchanged.
+- **Customer code**: `code: cust-` + 4 to 6 small letters or digits stays readable on the bundle's Family line (at a line's start or after `·`, `•`, `|`, `,`, `;`; not when the paste names the same code elsewhere); the organization before it no longer takes the " ·" into its token.
+- **Tests**: tests/big-log.test.js (66, a run-all step), 8 fixtures in "Customer code of 10 Dec 2026"; two independent review rounds, their findings fixed with tests.
+
 ## 1.15.30 (8 Dec 2026), the Mistakes list; one Data Sanitizer tab
 
 At Naor's request, built by the leak-panel thread (`releases/1.15.30/NOTES.md`): part C of the leak-panel plan and the Zendesk SOC Suite's brief of 7 Dec 2026. A page release, not deployed; the engine is unchanged. Storage: the new key `sanitizer_mistakes_v1` (approved by Naor, 7 Dec 2026: the list is kept after the tab closes).

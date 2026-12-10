@@ -2398,7 +2398,7 @@
 
 // The app's version: the one number bumped by hand at each release. tools/release.sh writes it into app/version.json and,
 // as ENGINE_VERSION, into engine.js (tools/stamp-engine-version.js). Declared first, so the engine check below can read it.
-const APP_VERSION = '1.15.30';
+const APP_VERSION = '1.15.31';
 
 // The engine must have loaded (R8, 1.14.5), and be the one built with this page (R10b, 1.14.8). When engine.js did not load (a
 // request that failed on the first load after a deploy, before the file is cached), or is from another version (an older copy
@@ -3831,7 +3831,7 @@ function findLikelyMisses(text){
   // so every position stays where it was (review round 2).
   for(const [s, e] of outsideDefangedIocs(text)) text = text.slice(0, s) + ' '.repeat(e - s) + text.slice(e);
   // Other ways to defang a dot, which the engine does not know: [dot], (dot), (.), {.} (review round 3). The banner only.
-  text = text.replace(/[\w\-]+(?:(?:\[dot\]|\(dot\)|\(\.\)|\{\.\}|\{dot\})[\w\-]+)+(?:\/[^\s"'<>]*)?/gi, m => ' '.repeat(m.length));
+  text = text.replace(/(?<![\w\-])[\w\-]+(?:(?:\[dot\]|\(dot\)|\(\.\)|\{\.\}|\{dot\})[\w\-]+)+(?:\/[^\s"'<>]*)?/gi, m => ' '.repeat(m.length));
   const R = findLikelyMisses.re || (findLikelyMisses.re = (() => {
     const TOK = '[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_\\d{2,}(?!\\d)';
     const W = "\\p{Lu}\\p{Ll}+(?:['’\\-]\\p{Lu}?\\p{Ll}+)*";        // a name word: Jane, O'Brien, Smith-Jones (no inner capital: SharmaCopy is two words)
@@ -4220,7 +4220,7 @@ function scanLeaks(text, opts){
       du.push(m[2] + '\\' + m[3]);
     }
     push(du, 'domain\\user', 'optDomainUser', 'USER'); }
-  push((text.match(/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/gi) || []).filter(x => !containsToken(x)), 'email', 'optEmail', 'USER');
+  push((text.match(/\b[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/gi) || []).filter(x => !containsToken(x)), 'email', 'optEmail', 'USER');
   // Watch terms seen glued inside a longer word that wasn't safe to auto-promote
   // ("acmeagent", "ACMEs" for a 4-letter "ACME") — the analyst decides, one click each.
   { const byPrefix = new Map();
