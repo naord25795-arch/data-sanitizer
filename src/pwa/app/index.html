@@ -2398,7 +2398,7 @@
 
 // The app's version: the one number bumped by hand at each release. tools/release.sh writes it into app/version.json and,
 // as ENGINE_VERSION, into engine.js (tools/stamp-engine-version.js). Declared first, so the engine check below can read it.
-const APP_VERSION = '1.15.31';
+const APP_VERSION = '1.15.33';
 
 // The engine must have loaded (R8, 1.14.5), and be the one built with this page (R10b, 1.14.8). When engine.js did not load (a
 // request that failed on the first load after a deploy, before the file is cached), or is from another version (an older copy
@@ -2780,25 +2780,59 @@ mapBody.addEventListener('change', e => {
 // session ignore list (so the engine won't re-tag it), and un-redact it live.
 let undoStack = [];
 function removeMapping(key){
-  rerunUndoPoint();   // all or nothing when its re-run goes to the worker (R13d review round 2)
+  if(!_removeBatch) rerunUndoPoint();   // all or nothing when its re-run goes to the worker (R13d review round 2); a batch keeps its first one
   const info = mapping.get(key);
   undoStack.push({ key, info });        // remember so it can be undone
   mapping.delete(key);
   ignoreSet.add(key);
-  refreshAfterMappingChange();
+  for(const tr of mapBody.querySelectorAll('tr.map-row')) if(tr.dataset.orig === key){ tr.remove(); break; }   // 1.15.33: the row leaves at once
+  scheduleRemoveRefresh();
   toast('Removed "' + (key.length>28?key.slice(0,28)+'…':key) + '" — won\'t be redacted again. Press Ctrl+Z to undo.');
 }
 function undoRemove(){
-  rerunUndoPoint();   // all or nothing when its re-run goes to the worker (R13d review round 2)
+  if(!_removeBatch) rerunUndoPoint();   // all or nothing when its re-run goes to the worker (R13d review round 2)
   if(!undoStack.length){ toast('Nothing to undo.'); return; }
   const { key, info, mistakeId } = undoStack.pop();
   ignoreSet.delete(key);
   if(info) mapping.set(key, info);
   if(mistakeId && !undoStack.some(u => u.mistakeId === mistakeId) && typeof mistakeRemove === 'function') mistakeRemove(mistakeId);   // 1.15.30: "Should not be masked" undone
-  refreshAfterMappingChange();
+  if(_removeBatch) flushRemoveRefresh();   // removals still waiting: one re-run for them and this undo
+  else refreshAfterMappingChange();
   toast('Undo — "' + (key.length>28?key.slice(0,28)+'…':key) + '" will be redacted again.');
 }
+// 1.15.33 (Naor, 16 Dec 2026: Remove was laggy): the table's ✕ re-ran the whole engine inside the click, so each click froze the page
+// for as long as a Sanitize (about half a second on a 150 KB paste) and five removals froze it five times. Now the click only changes
+// the case (mapping, ignore list, Undo), takes the row out and shows its toast; the re-run comes once the clicks stop (REMOVE_SETTLE_MS),
+// one for all the removals of a burst, with the same result as before. Any other click or key runs it first (flushRemoveRefresh() in a
+// capture listener), so Copy, Download, Sanitize and every other action see the up-to-date output. A batch keeps the undo point of its
+// first removal, so a cancelled re-run in the worker puts the case back as it was before the burst. The waiting output only holds
+// more tokens than it should, never fewer.
+const REMOVE_SETTLE_MS = 400;
+let _removeBatch = null;   // { timer, undo } while removals wait for their re-run
+function scheduleRemoveRefresh(){
+  if(!rawInput.value.trim()){ refreshAfterMappingChange(); return; }   // nothing to re-run: the table redraws at once
+  if(_removeBatch) clearTimeout(_removeBatch.timer);
+  else _removeBatch = { timer: 0, undo: _rerunUndo };
+  _removeBatch.timer = setTimeout(flushRemoveRefresh, REMOVE_SETTLE_MS);
+  updateOutputButtons();   // Undo is available at once
+}
+function flushRemoveRefresh(){
+  const b = _removeBatch; if(!b) return;
+  clearTimeout(b.timer); _removeBatch = null;
+  if(b.undo) _rerunUndo = b.undo;
+  refreshAfterMappingChange();
+  if(_rerunUndo === b.undo) _rerunUndo = null;
+}
+for(const type of ['pointerdown', 'keydown']) document.addEventListener(type, e => {
+  if(!_removeBatch) return;
+  if(type === 'pointerdown' && e.target && e.target.closest && e.target.closest('#mapBody .row-x, #btnUndo')) return;   // another ✕ or Undo: the batch goes on
+  if(type === 'keydown' && /^(Control|Meta|Shift|Alt|AltGraph|CapsLock)$/.test(e.key)) return;                              // a modifier alone does nothing yet
+  if(type === 'keydown' && (e.ctrlKey || e.metaKey) && !e.shiftKey && String(e.key).toLowerCase() === 'z') return;      // Undo joins the batch
+  flushRemoveRefresh();
+}, true);
+window.addEventListener('pagehide', () => flushRemoveRefresh());
 function refreshAfterMappingChange(){
+  if(_removeBatch){ clearTimeout(_removeBatch.timer); _removeBatch = null; }   // this run covers the waiting removals
   if(rawInput.value.trim()){ rerunSanitize(); }   // in the worker on a big input (R13d review round 1)
   else {
     renderTable($('mapFilter').value);

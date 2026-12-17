@@ -10,7 +10,7 @@
 
 // The version of this engine (R10b, 1.14.8). Never edited by hand: tools/stamp-engine-version.js writes it from APP_VERSION in
 // index.html (tools/release.sh and tests/run-all.js run it first). The page refuses to run with an engine of another version.
-const ENGINE_VERSION = '1.15.31';
+const ENGINE_VERSION = '1.15.33';
 
 // ---- Mapping state (deterministic) ----
 // key = lowercased original value, value = { token, category, prefix, css, displayOriginal }
@@ -3175,6 +3175,17 @@ function readStructure(text){
       if(/^[ \t]/.test(line)) return null;
       let p = i - 1; while(p >= 0 && !clean(lines[p]).trim()) p--;
       if(p >= 0 && /^[ \t]*\||,[ \t]*$/.test(clean(lines[p]))) return null;
+    }
+    // Several names a line in a query's list ("| project" then "    Category, Resource, ResourceGroup,"; mistakes report of 16 Dec
+    // 2026): an indented line that ends with a comma, under a query operator line ("| project", "| summarize by") with only such lines
+    // between, is a list item, never a header row, so the next line of the list is never read as its row (a column name became a Cloud
+    // Resource ID). Both lines hold names alone (no space, dot or dash in a cell). An indented export with trailing commas under any
+    // other line ("Hi team,", a markdown row "| Count |"), or whose next line holds values ("Dana Levi, Finance,"), is still a table.
+    if(d === ',' && /^[ \t]/.test(line) && /,[ \t]*$/.test(line) && isQueryNameList(line)){
+      let p = i - 1;
+      while(p >= 0 && (!clean(lines[p]).trim() || /^[ \t]+\S.*,[ \t]*$/.test(clean(lines[p])))) p--;
+      let q = i + 1; while(q < lines.length && !clean(lines[q]).trim()) q++;
+      if(p >= 0 && QUERY_LIST_LINE_RE.test(clean(lines[p])) && q < lines.length && isQueryNameList(clean(lines[q]))) return null;
     }
     if(!cells.every(c => !c || (c.length <= 48 && isHeaderCell(c) || /^[\p{Lu}][\p{L}]*(?:[ _\-][\p{L}]+){0,4}$/u.test(c)))) return null;
     const cats = cells.map(dictColumnCat);
@@ -8728,6 +8739,7 @@ function sweepKnownValues(text){
     if(info && info.prefix === 'ID_REF' && /^\d+$/.test(m) && typeof str === 'string' && zendeskTicketRowAt(str, off)) return m;   // a Zendesk ticket's number (Naor, 24 Nov 2026)
     if(geoSweepBlocked(info, m, str, off)) return m;   // a place keeps its letter case (R10b), and stands where a place stands (R11)
     if(quotedNameSweepBlocked(info, m)) return m;   // a quoted first name stays a word in lower case (SOC_LOOP, review round 3)
+    if(info && typeof str === 'string' && isQueryCallName(str, off, off + m.length)) return m;   // a query's function name (mistakes report of 16 Dec 2026)
     if(isOrgSplitRow(info)){ const sp = orgRawBase(m) && ENTITY_ORG_SPLIT_RE.exec(m); if(sp) return info.token + sp[2]; }   // the suffix stays readable (R13)
     const tok = info && isEarlierTokenRow(info) && survivorOf(info) ? survivorOf(info) : info && info.token;   // a retired token's row: its survivor
     return info ? tok + (info.prefix === 'USER' ? externalEmailTail(m) : '') : m;
@@ -9050,6 +9062,25 @@ function wildcardTermRegex(term){
   // Term at an identifier boundary, then the rest of the connected identifier ([\w.-])
   return new RegExp('(?<![\\w.\\-])' + escapeRegExp(term) + '[\\w.\\-]*', 'gi');
 }
+// A function's name in a query line (mistakes report of 16 Dec 2026): `| extend Steps = parse_json(Details)`, `| where tolower(Upn) ==
+// tolower("…")`. An identifier glued to "(" on a Kusto operator line ("| where", "| extend"; KQL_OPERATOR_LINE_RE), outside quotes, is
+// the query's code, never a host or a customer's value, so neither a Watch List term nor a value the case holds is replaced there.
+// Not on a markdown row, a shell or Splunk pipeline (no Kusto operator after the pipe), nor "acme (EMEA)" with a space, nor in quotes.
+function isQueryCallName(str, off, end){
+  if(str.charAt(end) !== '(' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(str.slice(off, end))) return false;
+  const ls = str.lastIndexOf('\n', off - 1) + 1, before = str.slice(ls, off);
+  if(!QUERY_CALL_LINE_RE.test(before) || before.includes('//')) return false;   // after "//" is a comment
+  return (before.match(/"/g) || []).length % 2 === 0 && (before.match(/'/g) || []).length % 2 === 0;
+}
+// The Kusto operators these two read (lower case, as Kusto writes them, then a space or the line's end): a markdown row whose first
+// cell is "Order" or "Count", a shell's "| sort -u" or "| filter", or prose after a pipe ("| Limit reached") is no query line.
+const QUERY_CALL_LINE_RE = /^[ \t]*\|[ \t]*(?:where|extend|project(?:-away|-keep|-rename|-reorder)?|summarize|parse(?:-where)?|mv-expand|mv-apply|make-series|evaluate|invoke|distinct|join|lookup|order[ \t]+by|sort[ \t]+by)(?=[ \t]|$)/;
+const QUERY_LIST_LINE_RE = /^[ \t]*\|[ \t]*(?:project(?:-away|-keep|-reorder)?|summarize|distinct|extend|order[ \t]+by|sort[ \t]+by)(?:[ \t]+[^|]*)?$/;
+// A line of a query's column list: names alone, each a column's name (letters, digits and "_"), and a trailing comma.
+function isQueryNameList(line){
+  const cells = String(line).replace(/,[ \t]*$/, '').split(',').map(c => c.trim());
+  return cells.length >= 1 && cells.every(c => /^[A-Za-z_][A-Za-z0-9_]*$/.test(c));
+}
 function applyWatchTermsPhaseA(text, terms){
   let out = text;
   // A host a field names whole (HostName: CONTOSO-ITREQUEST): a term inside it waits for phase B, so the host is one HOST token (gaps of
@@ -9067,6 +9098,7 @@ function applyWatchTermsPhaseA(text, terms){
       const a = arguments, off = a[a.length - 2];
       if(overlapsSpans(sp, off, off + m.length) && !isWholeSpan(sp, off, off + m.length)) return m;   // inside an email/URL/dotted name → phase B
       if(hostSp && overlapsSpans(hostSp, off, off + m.length) && !isWholeSpan(hostSp, off, off + m.length)) return m;
+      if(isQueryCallName(typeof a[a.length - 1] === 'object' ? a[a.length - 2] : a[a.length - 1], off, off + m.length)) return m;
       return customToken(term, prefix, label, css);
     });
   }
@@ -9119,12 +9151,17 @@ function applyWatchTermsPhaseB(text, terms){
   for(const {term, prefix, label, wildcard, css, re: termRe} of terms){
     if(wildcard) continue;
     // 1) bounded leftovers (deferred compounds that no detector claimed, e.g. acme.co.il)
-    out = replaceOutsideTokens(out, termRe ? new RegExp(termRe.source, termRe.flags) : boundedTermRegex(term), () => customToken(term, prefix, label, css));
+    out = replaceOutsideTokens(out, termRe ? new RegExp(termRe.source, termRe.flags) : boundedTermRegex(term), function(m){
+      const a = arguments, n = a.length, named = typeof a[n - 1] === 'object', off = named ? a[n - 3] : a[n - 2];
+      return isQueryCallName(named ? a[n - 2] : a[n - 1], off, off + m.length) ? m : customToken(term, prefix, label, css);
+    });
     // 2) glued identifiers: the whole letter/digit run that contains the term. Only for
     //    word-like terms — "10.1.2.3" glued to a digit is a DIFFERENT value (10.1.2.30).
     if(!isWordLikeTerm(term)) continue;
     const re = new RegExp('[' + WORDCH + ']*' + escapeRegExp(term) + '[' + WORDCH + ']*', 'gi');
-    out = replaceOutsideTokens(out, re, run => {
+    out = replaceOutsideTokens(out, re, function(run){
+      const a = arguments, n = a.length, named = typeof a[n - 1] === 'object', off = named ? a[n - 3] : a[n - 2];
+      if(isQueryCallName(named ? a[n - 2] : a[n - 1], off, off + run.length)) return run;
       const idx = run.toLowerCase().indexOf(term.toLowerCase());
       if(run.length === term.length) return customToken(term, prefix, label);
       const safe = gluedIsSafe(term, run, idx);

@@ -199,7 +199,7 @@ Tabs: Mappings `#tabMapping`, Watch List `#tabWatch` (`showBottomTab()`). Collap
 | Save case, Open case | `#btnSaveCase`, `#btnOpenCase` | | The case file, with the mapping and the rules, `REAL-DATA-case-<case name>-<time>.json` (1.14.10; the menu marks it "real values"). A file opens whatever its name. Open case (`#fileCase`) adds its tokens to the open case. Its saved rules are not applied: the Watch List and the other rules stay as they are (1.14.0, docs/RULES.md, rule 10) |
 | Import mapping | `#btnImport` | | Continues a case with the same tokens |
 
-A row's ✕ removes one mapping (`removeMapping()`), with Undo. Since 1.15.3 a row's ▾ beside its category (`.cat-pick`, one per token) opens the category picker (`#catPicker`, `openCatPicker()`), which re-tags as the token menu does (`tmRetag()`).
+A row's ✕ removes one mapping (`removeMapping()`), with Undo. Since 1.15.33 the click only changes the case and takes the row out; the re-run comes once the clicks stop (`REMOVE_SETTLE_MS`, 400 ms), one for a burst of removals (`scheduleRemoveRefresh()`), or at once at any other click or key (`flushRemoveRefresh()`, a capture listener; Ctrl/⌘+Z and the Undo button join the burst). A batch keeps its first removal's undo point for a cancelled re-run in the worker. With an empty input the table redraws at once. Since 1.15.3 a row's ▾ beside its category (`.cat-pick`, one per token) opens the category picker (`#catPicker`, `openCatPicker()`), which re-tags as the token menu does (`tmRetag()`).
 
 ### Watch List tab
 

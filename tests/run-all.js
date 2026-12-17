@@ -65,6 +65,8 @@ const steps = [
   ['AI reply (PWA)', ['tests/reply.test.js', 'src/pwa/app/index.html']],
   // Since 1.15.15: the extra trial week for an email, a first visit with nothing on top of the empty screen, the install nudge's wait.
   ['trial and first visit (PWA)', ['tests/trial-extend.test.js', 'src/pwa/app/index.html']],
+  // Since 1.15.33 (Naor, 16 Dec 2026: Remove in the mapping table was laggy): the ✕ answers at once, quick removals are one re-run.
+  ['mapping table Remove (PWA)', ['tests/table-remove.test.js', 'src/pwa/app/index.html']],
   // Since 28 Nov 2026: the lite Chrome extension (src/extension-lite/), built and loaded in Chromium.
   ['lite extension (Chromium)', ['tests/extension-lite.test.js']],
 ];

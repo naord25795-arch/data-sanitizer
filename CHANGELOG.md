@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.15.33 (16 Dec 2026), Remove in the mapping table answers at once
+
+At Naor's request ("removing from here is so laggy"), built by the "Fix laggy remove in mappings table" thread (`releases/1.15.33/NOTES.md`). Not deployed. Page only; the engine, token formats, the header, interfaces, storage and billing unchanged.
+
+- **Remove (✕)**: every click re-ran the whole engine on the paste inside the click (about 0.2 s on a 60 KB paste, 0.4 s plus drawing on 150 KB; a 200 KB+ paste showed the progress overlay on each click). Now the row leaves and the toast shows at once; the re-run comes once the clicks stop (400 ms), one run for a burst of removals, with the same output and mapping as before. Any other click or key runs it first, so Copy and every other action see the up-to-date output. Ctrl/⌘+Z and Undo join the burst.
+- **Tests**: tests/table-remove.test.js (15, a run-all step).
+
+## 1.15.32 (16 Dec 2026), query column lists and function names stay readable
+
+At Naor's request, built by the "Fix false CLOUD and HOST tokens" thread (`releases/1.15.32/NOTES.md`): Naor's mistakes report of 16 Dec 2026 (19 false positives). Not deployed. Engine only; token formats, the header, interfaces, storage and billing unchanged.
+
+- **Column lists**: a Kusto list several names a line, indented with trailing commas under `| project` and similar, is no CSV table any more (a column name under `ResourceGroup` was a CLOUD token).
+- **Function names**: a Watch List term or a value the case holds stays readable as a function's name on a Kusto operator line (`| where tolower(x)`), outside quotes and comments; masked as before everywhere else.
+- **Not changed**: a host name in a CSV's Domain column keeps the token an earlier paste of the case gave it (same value, same token).
+- **Tests**: 10 fixtures in "Mistakes report of 16 Dec 2026"; two independent review rounds, their findings fixed with fixtures.
+
 ## 1.15.31 (10 Dec 2026), big logs no longer hang; the suite's customer code stays readable
 
 At Naor's request, built by the "Fix 320K-character log" thread (`releases/1.15.31/NOTES.md`): Naor's brief of 10 Dec 2026 (a 320,000-character log could not be sanitized) and the SOC audit's brief of the same day (the suite's `cust-xxxx` code). Not deployed. Engine and the page's leak scan; token formats, header, interfaces, storage and billing unchanged.

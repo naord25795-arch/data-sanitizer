@@ -3649,6 +3649,42 @@ const CUST_1210 = [
     input: 'Vendor: Global Logistics Shipping And Freight Forwarding Services Of Northern Europe Ltd\n' + ' '.repeat(44) + 'Sign-in location: Kleinstadt (Musterkreis), Baden-Wuerttemberg, DE',
     gone: ['Global', 'Logistics', 'Kleinstadt', 'Musterkreis'] },
 ];
+// The mistakes report of 16 Dec 2026 (1.15.32): a query's column list, several names a line with a trailing comma, was read as a CSV
+// table, so a column name under "ResourceGroup" became a CLOUD token; and a Watch List term hit a function's name in a query line
+// (HOST). Made-up names in the shape of the report's look-alikes.
+const MIST_1216 = [
+  { name: 'D1 a column list several names a line under a pipe line: no column name is a CLOUD token',
+    input: '| project\n    Category, OperationName, Resource, ResourceGroup, ResourceId, ResourceProvider, ResourceType,\n    SourceSystem, SubscriptionId, TenantId, TimeGenerated, Type, _ResourceId,\n    ErrorInfo_s, Host_s, clientStatus_s, qorvanDelimo_m, clientIp_s, wafPolicyRule_s, clientPort_s,\n    domain_s, edgeActionsRuleType_s, edgeActionsStatusCode_s, endpoint_s, dhost,\n    httpMethod_s, httpStatusCode_d, httpStatusDetails_s, httpVersion_s,', exact: true },
+  { name: 'D2 a one-line column list with a short suffixed name (word_x), after an earlier list in the case: stays readable',
+    pre: ['| project\n    Category, Resource, ResourceGroup, ResourceId,\n    TimeGenerated, Type, TenantId, _ResourceId,\n    clientIp_s, set_w, fax_r, requestUri_s,'],
+    input: '    originIp_s, originHost_s, originUrl_s, set_w, fax_r, requestUri_s, requestProtocol_s,\n    hug_j                   = column_ifexists(\'hug_j\', \'\'),', exact: true },
+  { name: 'D3 near miss: a real CSV export with a ResourceGroup column, not indented, still gives its resource group',
+    input: 'Category,ResourceGroup,ResourceId\nAudit,rg-fin-prod-07,/subscriptions/x\nAudit,rg-hr-dev-02,/subscriptions/y', gone: ['rg-fin-prod-07', 'rg-hr-dev-02'] },
+  { name: 'D4 a Watch List term that is a function name in a query line stays readable there, and is still masked in prose',
+    terms: 'zelvorn_pak = HOST\nquimtar = HOST\nbrelix_onu = HOST',
+    input: '| extend IpAddress = iff(isnotempty(zelvorn_pak(tostring(InitiatedBy.user)).ipAddress), "", "")\n| where quimtar(UserPrincipalName) == quimtar("x")\n| extend Steps = brelix_onu(Details)\nThe server quimtar and zelvorn_pak were rebooted.',
+    keep: ['zelvorn_pak(tostring', 'quimtar(UserPrincipalName) == quimtar("x")', 'brelix_onu(Details)'], must: [/The server HOST_\d+ and HOST_\d+ were rebooted\./] },
+  { name: 'D5 near miss: a Watch List host before a parenthesis outside a query line is still masked',
+    terms: 'quimtar = HOST', input: 'Ping quimtar(203.0.113.9) failed.', gone: ['quimtar'] },
+  { name: 'D6 a host the case already holds (an earlier paste) is not swept into a function name of a later query',
+    pre: ['Hostname: vexdorap\nAction: isolated'], input: '| extend Name = vexdorap(DeviceName)\nvexdorap was isolated.',
+    keep: ['vexdorap(DeviceName)'], gone: ['vexdorap was'] },
+  // Independent review of 1.15.32: an indented export after a greeting or a markdown row, and pipes that are no Kusto query.
+  { name: 'D7 near miss: an indented CSV with trailing commas after a greeting or a markdown row is still a table',
+    input: 'Hi team,\n    DeviceName, AccountName, ResourceGroup,\n    wkstn-fin-042, qzjdoe, rg-payments-prod,\n\n| report |\n    DeviceName, AccountName, ResourceGroup,\n    wkstn-hr-017, vbkroe, rg-hr-dev-02,',
+    gone: ['wkstn-fin-042', 'qzjdoe', 'rg-payments-prod', 'wkstn-hr-017', 'vbkroe', 'rg-hr-dev-02'] },
+  { name: 'D8 near misses: a Watch List term before "(" on a markdown row, a shell or Splunk pipe, in quotes, with a space, or an IP term, is still masked',
+    terms: 'quimtar = HOST\nzelvorn = CUSTOMER\n203.0.113.50 = IP',
+    input: '| quimtar(prod) | up |\n  | quimtar(1234) running\n| eval a=1 | where quimtar(y)\n| where AccountDisplayName == "zelvorn(EMEA)"\n| where Name == \'zelvorn(old)\'\n| where Account == zelvorn (EMEA)\n| where IPAddress == 203.0.113.50(x)',
+    gone: ['quimtar', 'zelvorn', '203.0.113.50'] },
+  // Independent review of 1.15.32, round 2: an operator word in a markdown cell, a shell's sort or filter, prose after a pipe, a comment.
+  { name: 'D9 near misses: "| Order |", "| sort -u", "| filter", "| Limit reached", a // comment: a Watch List term before "(" is still masked',
+    terms: 'quimtar = HOST',
+    input: '| Order | quimtar(EMEA) |\n| sort -u quimtar(x)\n| filter quimtar(x)\n| Limit reached for quimtar(x)\n| where x > 1 // ticket for quimtar(EMEA)',
+    gone: ['quimtar'] },
+  { name: 'D10 near miss: names, then a row of values under a query line, is still a table (the row\'s values are tokens)',
+    input: '| project\n    DeviceName, ResourceGroup,\n    wkstn-fin-042, rg-payments-prod,', gone: ['wkstn-fin-042', 'rg-payments-prod'] },
+];
 const FIX_1155 = [
   { name: '1155.1 CloudTrail: an ARN whose resource is a learned user name: the account a CLOUD token, the user its own token',
     input: '{"userIdentity":{"type":"IAMUser","arn":"arn:aws:iam::123456789012:user/svc-scan"},"userName":"svc-scan"}',
@@ -3971,7 +4007,7 @@ const R13B = [
 
   // Runner page gaps and R2: the same checks plus earlier pastes, a Watch List, a poisoned map, checkbox overrides,
   // custom checks, the review queue and a Restore round trip.
-  for (const [group, list] of [['Runner page gaps', RUNNER], ['R2 false positives, links and ids', R2], ['MDI entity blocks', MDI], ['External domains', EXT], ['R7 names, organizations and hosts', R7], ['R10 rule breaks and command lines', R10], ['R10b structured fields and links', R10B], ['R11 names and places', R11], ['R11b files', R11B], ['Gaps of 8 Nov: hosts and schema names', GAPS_1108], ['Gaps of 8 Nov: name (IP) in a field', NAME_IP], ['R12 one field dictionary', R12], ['R13 one entity layer', R13], ['R13b token notes', R13B], ['1.15.5 default-engine fixes', FIX_1155], ['R17 paste cleanup', R17], ['R18 date-stamped labels', R18], ['R19 formats beyond Microsoft', R19], ['R19 leftover leaks', R19_LEFT], ['1.15.8 independent review', RV158], ['Gaps of 9 to 23 Nov 2026', GAPS_1123], ['Gaps of 24 Nov 2026', GAPS_1124], ["Naor's answers of 24 Nov 2026", ANSWERS_1124], ['Gaps of 27 Nov 2026', GAPS_1127], ['Request of 26 Nov 2026', LOOP_1126], ['Own domains of 30 Nov 2026', OWN_1130], ['Gaps of 30 Nov 2026', GAPS_1130], ['Gaps of 29 Nov 2026', GAPS_1129], ['Zendesk page of 28 Nov 2026', PAGE_1128], ['Gaps of 1 Dec 2026', GAPS_1201], ['Afternoon gaps of 30 Nov 2026', AFT_1130], ['File names of 1 Dec 2026', FILE_1201], ['Query code and console copies of 30 Nov 2026', QUERY_1130], ['KQL of 7 Dec 2026', QUERY_1207], ['MTE tickets of 8 Dec 2026', MTE_1208], ['Customer code of 10 Dec 2026', CUST_1210]]) for (const c of list) {
+  for (const [group, list] of [['Runner page gaps', RUNNER], ['R2 false positives, links and ids', R2], ['MDI entity blocks', MDI], ['External domains', EXT], ['R7 names, organizations and hosts', R7], ['R10 rule breaks and command lines', R10], ['R10b structured fields and links', R10B], ['R11 names and places', R11], ['R11b files', R11B], ['Gaps of 8 Nov: hosts and schema names', GAPS_1108], ['Gaps of 8 Nov: name (IP) in a field', NAME_IP], ['R12 one field dictionary', R12], ['R13 one entity layer', R13], ['R13b token notes', R13B], ['1.15.5 default-engine fixes', FIX_1155], ['R17 paste cleanup', R17], ['R18 date-stamped labels', R18], ['R19 formats beyond Microsoft', R19], ['R19 leftover leaks', R19_LEFT], ['1.15.8 independent review', RV158], ['Gaps of 9 to 23 Nov 2026', GAPS_1123], ['Gaps of 24 Nov 2026', GAPS_1124], ["Naor's answers of 24 Nov 2026", ANSWERS_1124], ['Gaps of 27 Nov 2026', GAPS_1127], ['Request of 26 Nov 2026', LOOP_1126], ['Own domains of 30 Nov 2026', OWN_1130], ['Gaps of 30 Nov 2026', GAPS_1130], ['Gaps of 29 Nov 2026', GAPS_1129], ['Zendesk page of 28 Nov 2026', PAGE_1128], ['Gaps of 1 Dec 2026', GAPS_1201], ['Afternoon gaps of 30 Nov 2026', AFT_1130], ['File names of 1 Dec 2026', FILE_1201], ['Query code and console copies of 30 Nov 2026', QUERY_1130], ['KQL of 7 Dec 2026', QUERY_1207], ['MTE tickets of 8 Dec 2026', MTE_1208], ['Customer code of 10 Dec 2026', CUST_1210], ['Mistakes report of 16 Dec 2026', MIST_1216]]) for (const c of list) {
     const r = await page.evaluate(({ c }) => {
       const ct = document.getElementById('customTerms'), had = ct.value;
       ct.value = c.terms || '';
